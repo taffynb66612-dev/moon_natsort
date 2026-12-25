@@ -31,7 +31,10 @@ test "leading zeros only break ties" {
 
 ///|
 test "case-insensitive option" {
-  let ci : @moon_natsort.Options = { ignore_case: true, }
+  let ci : @moon_natsort.Options = {
+    ..@moon_natsort.Options::default(),
+    ignore_case: true,
+  }
   assert_true(@moon_natsort.compare("File2", "file10", opts=ci) < 0)
   assert_eq(@moon_natsort.compare("ABC", "abc", opts=ci), 0)
   // Without the option, upper case and lower case stay different.

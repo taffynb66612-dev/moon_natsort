@@ -20,6 +20,7 @@ pub fn[T] sorted_by_key(Array[T], (T) -> String, opts? : Options) -> Array[T]
 #derive(Eq, @debug.Debug)
 pub(all) struct Options {
   ignore_case : Bool
+  descending : Bool
 }
 pub fn Options::default() -> Self
 

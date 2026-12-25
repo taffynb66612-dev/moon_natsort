@@ -4,12 +4,14 @@
 pub(all) struct Options {
   /// Compare ASCII letters without regard to case (`A` == `a`).
   ignore_case : Bool
+  /// Reverse the order without reversing ties.
+  descending : Bool
 }
 
 ///|
-/// Default options: case-sensitive comparison.
+/// Default options: ascending, case-sensitive comparison.
 pub fn Options::default() -> Options {
-  { ignore_case: false, }
+  { ignore_case: false, descending: false, }
 }
 
 ///|
@@ -85,6 +87,16 @@ pub fn compare(
   b : String,
   opts~ : Options = Options::default(),
 ) -> Int32 {
+  // Swap operands so all decisions (including padding) reverse together.
+  if opts.descending {
+    compare_forward(b, a, opts)
+  } else {
+    compare_forward(a, b, opts)
+  }
+}
+
+///|
+fn compare_forward(a : String, b : String, opts : Options) -> Int32 {
   let mut i = 0
   let mut j = 0
   let mut zero_tie = 0

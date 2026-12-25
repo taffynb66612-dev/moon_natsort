@@ -45,7 +45,7 @@ let files = ["file10.txt", "file2.txt", "file1.txt", "file02.txt"]
 let ordered = @natsort.sorted(files)
 // => ["file1.txt", "file2.txt", "file02.txt", "file10.txt"]
 
-let ci : @natsort.Options = { ignore_case: true }
+let ci : @natsort.Options = { ..@natsort.Options::default(), ignore_case: true }
 let ignore_case = @natsort.compare("File2", "file10", opts=ci) < 0
 // => true
 ```
