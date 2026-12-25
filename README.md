@@ -17,10 +17,10 @@ Ordinary string sorting compares character by character, so `"file10"` comes bef
 
 | 普通排序 / Lexical | 自然排序 / Natural |
 | --- | --- |
-| file1.txt | file1.txt |
-| file10.txt | file2.txt |
-| file2.txt | file02.txt |
-| file02.txt | file10.txt |
+| file02.txt | file1.txt |
+| file1.txt | file2.txt |
+| file10.txt | file02.txt |
+| file2.txt | file10.txt |
 
 在 mooncakes.io 上检索（2026-12-25，共 4,786 个模块）没有找到专门的自然排序库；`cli/sort -V` 提供的是命令行版本号排序，不是可复用的库 API。
 
@@ -73,11 +73,32 @@ moon run cmd/main
 
 ## 排序规则 / Ordering rules
 
-1. 把字符串切成交替的「数字段」（ASCII `0-9`）和「非数字段」。Split into alternating digit / non-digit runs.
-2. 逐段比较：数字段按数值比较（不转成整数，超长数字也精确）；文本段按字符比较。Digit runs compare numerically (exact for arbitrarily long numbers); text runs compare as text.
-3. 前面各段都相等时，段数少的排前面（`"a"` < `"a0"`）。If all shared runs are equal, fewer runs comes first.
-4. 仍相等时，前导零少的排前面（`"1"` < `"01"` < `"001"`）。Then fewer leading zeros comes first.
-5. 否则视为相等，稳定排序保留原顺序。Otherwise equal; stable sort keeps input order.
+1. 从左向右切分连续 ASCII 数字和其余文本。空串没有段，升序最先。Only ASCII `0–9` form numbers. Empty strings come first.
+2. 逐段比较。数字与文本相遇时按原文比较首字符，标点也参与排序。Compare runs left to right. Mixed runs use text order.
+3. 两个数字段先跳过前导零（全零保留一个零），再比有效位数，最后逐位比。无需转换成整数。Compare significant lengths then digits, without integer overflow.
+4. 文本按 MoonBit 字符串顺序比较。`ignore_case` 只折叠 ASCII 大小写。Text uses string order with optional ASCII case folding, without locale or Unicode normalization.
+5. 公共段相等时，先结束的排前。段数也一致时，回看第一处零填充差异，零少的优先。Shorter sequences win before the first differing zero count breaks ties.
+6. 比较结果相等时保留输入顺序。Equal keys retain input order.
+
+每行左侧为普通字典序，右侧为自然升序。Each pair shows lexical vs natural order.
+
+| Lexical | Natural | 原因 / Reason |
+| --- | --- | --- |
+| `file10 < file2` | `file2 < file10` | 数值 / value |
+| `10 < 9` | `9 < 10` | 位数 / length |
+| `00 < 000` | `00 < 000` | 全零 / zeros |
+| `a01 < a1` | `a1 < a01` | 填充 / padding |
+| `a01z < a1b` | `a1b < a01z` | 后缀优先 / suffix |
+| `v1.10 < v1.2` | `v1.2 < v1.10` | 多段 / multiple runs |
+| `a < a0` | `a < a0` | 前缀 / prefix |
+| `2a < a2` | `2a < a2` | 混合 / mixed |
+| `第12章 < 第3章` | `第3章 < 第12章` | 中文 / Chinese |
+| `-10 < -2` | `-2 < -10` | 符号属于文本 / literal sign |
+
+### 与 cli/sort -V 的区别 / Scope
+
+`cli/sort -V` 面向命令行版本排序。本库提供可嵌入的比较器和记录键排序，点号、正负号和扩展名均按普通文本处理，不保证与版本排序工具逐项一致。
+Use this library for reusable comparisons and record keys. Dots, signs and extensions are literal text. No SemVer precedence or exact compatibility with version-sort tools is implied.
 
 ## 架构 / Architecture
 
