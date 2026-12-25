@@ -1,0 +1,76 @@
+name: stable-check
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check-and-test:
+    name: MoonBit Check & Test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Disable auto CRLF on Windows
+        if: runner.os == 'Windows'
+        run: git config --global core.autocrlf false
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install MoonBit CLI (Unix)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+
+      - name: Install MoonBit CLI (Windows)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          Set-ExecutionPolicy RemoteSigned -Scope CurrentUser
+          irm https://cli.moonbitlang.com/install/powershell.ps1 | iex
+          "$env:USERPROFILE\.moon\bin" | Out-File -FilePath $env:GITHUB_PATH -Append
+
+      - name: Verify MoonBit version
+        run: moon version --all
+
+      - name: Check formatting
+        run: |
+          moon fmt
+          git diff --exit-code
+
+      - name: Type-check all targets with warnings denied
+        run: moon check --deny-warn --target all
+
+      - name: Verify generated .mbti interfaces
+        run: |
+          moon info
+          git diff --exit-code
+
+      - name: Setup MSVC for Native target on Windows
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Run tests on all targets
+        run: moon test --target all
+
+      - name: Smoke-test CLI (--help and stdin)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          moon run cmd/main -- --help > /dev/null
+          output="$(printf 'file10.txt\nfile2.txt\nfile1.txt\n' | moon run cmd/main)"
+          expected="$(printf 'file1.txt\nfile2.txt\nfile10.txt')"
+          test "$output" = "$expected"
