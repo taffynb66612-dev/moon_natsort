@@ -1,61 +1,56 @@
 ///|
-#cfg(any(target="native", target="wasm"))
-async fn main {
-  match parse_args(@env.args()[1:]) {
-    Help => usage()
-    Invalid(flag) => {
-      @stdio.stderr.text.write_string("natsort: unknown option " + flag + "\n")
-      @env.exit(2)
-    }
-    Sort(opts, paths) => {
-      if paths.is_empty() {
-        paths.push("-")
+/// Read lines from stdin and/or one or more files according to `cfg.files`.
+/// When `cfg.files` is empty, reads from `@stdio.stdin`; a `"-"` entry also
+/// reads from `@stdio.stdin`.
+async fn collect_input_lines(files : Array[String]) -> Array[String] {
+  let all_lines : Array[String] = []
+  if files.is_empty() {
+    append_reader_lines(@stdio.stdin.text, all_lines)
+    return all_lines
+  }
+  let mut stdin_consumed = false
+  for path in files {
+    if path == "-" {
+      if !stdin_consumed {
+        stdin_consumed = true
+        append_reader_lines(@stdio.stdin.text, all_lines)
       }
-      let lines = []
-      for path in paths {
-        let batch = try {
-          if path == "-" {
-            @stdio.stdin.text.read_lines()
-          } else {
-            @fs.read_lines(path)
-          }
-        } catch {
-          err => {
-            @stdio.stderr.text.write_string("natsort: \{path}: \{err}\n")
-            @env.exit(1)
-          }
-        }
-        lines.append(batch)
-      }
-      @moon_natsort.sort_in_place(lines, opts~)
-      for line in lines {
-        @stdio.stdout.text.write_string(line + "\n")
-      }
+    } else {
+      let file = @fs.open(path, mode=ReadOnly)
+      defer file.close()
+      append_reader_lines(file.text, all_lines)
     }
   }
+  all_lines
 }
 
 ///|
-#cfg(target="js")
-let start = 2
-
-///|
-#cfg(target="wasm-gc")
-let start = 1
-
-///|
-/// These hosts lack core filesystem support. Keep help available.
-#cfg(any(target="js", target="wasm-gc"))
-fn main {
-  match parse_args(@env.args()[start:]) {
-    Help => usage()
-    Invalid(flag) => {
-      println("natsort: unknown option " + flag)
+/// CLI entry point for `moon_natsort`.
+/// Supports `-r`/`--reverse`, `-i`/`--ignore-case`, `-h`/`--help`, reading
+/// from standard input (default or `-`) or one or more file paths.
+async fn main {
+  match parse_env_args(@env.args()) {
+    ShowHelp => @stdio.stdout.text.write_string("\{help_text()}\n")
+    InvalidArg(msg) => {
+      @stdio.stderr.text.write_string(
+        "natsort: \{msg}\nTry '--help' for usage information.\n",
+      )
       @env.exit(2)
     }
-    Sort(_opts, _paths) => {
-      println("natsort: use --target native or --target wasm for line input")
-      @env.exit(2)
+    Run(cfg) => {
+      let lines = collect_input_lines(cfg.files) catch {
+        err => {
+          @stdio.stderr.text.write_string(
+            "natsort: failed to read input: \{err}\n",
+          )
+          @env.exit(1)
+        }
+      }
+      @moon_natsort.sort_in_place(lines, opts=cfg.opts)
+      let output = format_lines(lines)
+      if !output.is_empty() {
+        @stdio.stdout.text.write_string(output)
+      }
     }
   }
 }

@@ -23,6 +23,7 @@ pub(all) struct Options {
   descending : Bool
 }
 pub fn Options::default() -> Self
+pub fn Options::new(ignore_case? : Bool, descending? : Bool) -> Self
 
 // Type aliases
 

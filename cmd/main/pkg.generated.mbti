@@ -1,11 +1,20 @@
 // Generated file, DON'T EDIT IT
 package "taffynb66612-dev/moon_natsort/cmd/main"
 
+import {
+  "moonbitlang/core/debug",
+}
+
 // Values
 
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug)
+type CliAction
+
+#derive(Eq, @debug.Debug)
+type CliConfig
 
 // Type aliases
 

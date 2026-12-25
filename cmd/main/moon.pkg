@@ -1,12 +1,15 @@
 import {
-  "taffynb66612-dev/moon_natsort",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/io",
+  "moonbitlang/core/async/stdio",
   "moonbitlang/core/env",
+  "taffynb66612-dev/moon_natsort",
 }
 
-#cfg(any(target="native", target="wasm"))
 import {
-  "moonbitlang/core/async/fs",
-  "moonbitlang/core/async/stdio",
-}
+  "moonbitlang/core/async",
+} for "wbtest"
+
+supported_targets = "native+wasm"
 
 pkgtype(kind: "executable")
