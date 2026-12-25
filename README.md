@@ -73,11 +73,44 @@ moon run cmd/main
 
 ## 排序规则 / Ordering rules
 
-1. 把字符串切成交替的「数字段」（ASCII `0-9`）和「非数字段」。Split into alternating digit / non-digit runs.
-2. 逐段比较：数字段按数值比较（不转成整数，超长数字也精确）；文本段按字符比较。Digit runs compare numerically (exact for arbitrarily long numbers); text runs compare as text.
-3. 前面各段都相等时，段数少的排前面（`"a"` < `"a0"`）。If all shared runs are equal, fewer runs comes first.
-4. 仍相等时，前导零少的排前面（`"1"` < `"01"` < `"001"`）。Then fewer leading zeros comes first.
-5. 否则视为相等，稳定排序保留原顺序。Otherwise equal; stable sort keeps input order.
+`moon_natsort` 对任意两个字符串 `a` 和 `b` 定义了一个**确定性、满足严格弱序公理（自反、反对称、传递）**的自然排序规则：
+
+`moon_natsort` defines a deterministic **strict weak ordering** (reflexive, antisymmetric, and transitive) for any two strings `a` and `b`:
+
+1. **交替切分段 / Chunk splitting**：将字符串按 ASCII 数字（`0`–`9`）与非数字字符切分为交替的片段（chunks）。空字符串切分结果为空列表 `[]`，排在任意非空字符串之前。非 ASCII 数字（如全角 `０`–`９`、中文数字 `一二三`）属于文本段。
+2. **逐段比较 / Pairwise chunk comparison**：从左到右依次比较对应位置的片段：
+   - **数字段 vs 数字段**：去掉前导 `'0'`（至少保留一位，例如 `"000"` → `"0"`，`"007"` → `"7"`）后，先比较有效位数长度，长度相同再按字符比较。不转换为固定位宽整数，因此任意超长数字（远超 64 位）均可精确比较，永不溢出。
+   - **文本段 vs 文本段**：默认按 MoonBit 字符串顺序（UTF-16 码元字典序）比较；开启 `ignore_case` 时按 ASCII 大小写不敏感顺序比较（仅折叠 `A`–`Z` → `a`–`z`，不影响非 ASCII 字符）。
+   - **数字段 vs 文本段**：按文本顺序比较首字符；由于 ASCII `'0'`–`'9'`（48–57）严格位于 `'/'`（47）与 `':'`（58）之间，所有以 `< '0'` 符号（如空格、`!`、`-`、`.`）开头的文本段排在数字段前，所有以 `> '9'` 字符（如字母、下划线、中文）开头的文本段排在数字段后。
+3. **段数前缀规则 / Fewer chunks first**：若公共前缀的所有片段在主序上均相等，片段数更少的字符串排在前面（例如 `"a"` < `"a0"`，`"v1.2"` < `"v1.2.0"`）。
+4. **前导零决胜 / Leading-zero tie-breaker**：若主序和段数都相同，取首个前导零数量不同的数字段，前导零更少的排在前面（例如 `"1"` < `"01"` < `"001"`，`"0"` < `"00"`）。前导零**绝不影响数值大小**，仅在数值完全相等时用于打破平局。
+5. **平局与稳定性 / Ties & stability**：若上述规则仍相等（例如开启 `ignore_case` 时的 `"File1"` 与 `"file1"`），`compare` 返回 `0`，排序函数保证**稳定排序**，保留原始相对顺序。
+6. **关于负号与小数点 / Signs and decimals**：`"-"` 和 `"."` 均视为普通非数字分隔符，而非有符号数或浮点数语法。例如 `"v1.2"` 与 `"v1.10"` 会自然得到 `1.2 < 1.10`（而不是按浮点 `1.10 < 1.2`），`"-2"` 与 `"-10"` 会拆成 `["-", 2]` 与 `["-", 10]` 而得到 `"-2" < "-10"`。
+
+## 10 组对比示例 / 10 Comparison Examples
+
+| # | `a` | `b` | 普通字典序 / Lexical | 自然排序 / Natural | 判定依据 / Reason |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `"file2.txt"` | `"file10.txt"` | `b < a` | **`a < b`** | 数字段按数值比较：`2 < 10` |
+| 2 | `"v1.2.10"` | `"v1.10.0"` | `b < a` | **`a < b`** | 第二组数字段 `2 < 10` 决定顺序 |
+| 3 | `"a1"` | `"a01"` | `b < a` | **`a < b`** | 数值同为 `1`，前导零少者优先（0 个 < 1 个） |
+| 4 | `"a01"` | `"a2"` | `a < b` | **`a < b`** | 前导零不改变数值，`1 < 2` |
+| 5 | `"a"` | `"a0"` | `a < b` | **`a < b`** | 公共段 `"a"` 相等，段数少者优先（1 段 < 2 段） |
+| 6 | `"2"` | `"10"` | `b < a` | **`a < b`** | 纯数字串直接按数值 `2 < 10` |
+| 7 | `"v99999999999999999999"` | `"v100000000000000000000"` | `b < a` | **`a < b`** | 超过 64 位的超长数字按有效位数（20 位 < 21 位）精确比较 |
+| 8 | `"10a"` | `"a1"` | `a < b` | **`a < b`** | 数字段 `'1'`（49）排在字母 `'a'`（97）之前 |
+| 9 | `"第2章"` | `"第10章"` | `b < a` | **`a < b`** | Unicode 文本段 `"第"` 相等，嵌入 ASCII 数字 `2 < 10` |
+| 10 | `"file2.txt"` | `"file-2.txt"` | `b < a` | **`a < b`** | 首段文本 `"file"` 是 `"file-"` 的真前缀（`"file" < "file-"`） |
+
+## 与 `cli/sort -V` 及普通排序的区别 / Differences from `cli/sort -V`
+
+| 对比维度 / Aspect | `moon_natsort` | `cli/sort -V` (GNU version sort) | 普通字典序 / Lexical sort |
+| --- | --- | --- | --- |
+| 形态 / Form | 可复用的纯 MoonBit 库 API + CLI | 命令行工具（非通用库 API） | 语言内置字符串比较 |
+| 数字比较 / Numbers | 任意长度非负整数精确比较，前导零仅作决胜 | 面向 Debian 版本号规则（`filevercmp`） | 逐字符比较（`"10" < "2"`） |
+| `~` 与扩展名特判 / Special syntax | 无特判，规则统一透明 | `~` 排在所有字符（含串尾）之前；对文件扩展名做特殊剥离 | 无特判 |
+| 标点与字母次序 / Punctuation order | 标准码元顺序，满足严格弱序（反对称、传递） | 字母优先于非字母符号，部分边界受 locale 影响 | 标准码元顺序 |
+| 跨平台与依赖 / Targets & deps | 零第三方依赖，支持 Wasm / Wasm-GC / JS / Native | 依赖外部 GNU coreutils / OS 环境 | 内置 |
 
 ## 架构 / Architecture
 
