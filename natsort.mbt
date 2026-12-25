@@ -13,80 +13,132 @@ pub fn Options::default() -> Options {
 }
 
 ///|
-/// One piece of a split string: either a run of ASCII digits or a run of
-/// non-digit characters.
+/// One piece of a split string: either a run of ASCII digits (`'0'..'9'`) or a
+/// run of non-digit characters, stored as a zero-copy slice of the input.
 priv struct Chunk {
   digits : Bool
-  text : String
+  text : StringView
 }
 
 ///|
+/// Return whether a UTF-16 code unit represents an ASCII digit (`'0'..'9'`).
+/// UTF-16 surrogate code units (`0xD800..0xDFFF`) and non-ASCII digits (e.g.
+/// fullwidth `'０'..'９'`) never fall in `0x0030..0x0039`, so chunk boundaries
+/// always stay on valid Unicode scalar boundaries.
+fn is_ascii_digit_unit(u : UInt16) -> Bool {
+  u >= '0' && u <= '9'
+}
+
+///|
+/// Normalize an arbitrary comparison result into `-1`, `0`, or `1`.
+fn normalize_order(cmp : Int32) -> Int32 {
+  if cmp < 0 {
+    -1
+  } else if cmp > 0 {
+    1
+  } else {
+    0
+  }
+}
+
+///|
+/// Split `s` into alternating non-empty runs of ASCII digits and non-digits.
+/// An empty string produces an empty array.
 fn split_chunks(s : String) -> Array[Chunk] {
+  let len = s.length()
+  if len == 0 {
+    return []
+  }
   let chunks : Array[Chunk] = []
-  let buf = StringBuilder()
-  let mut in_digits = false
-  let mut started = false
-  for c in s {
-    let d = c.is_ascii_digit()
-    if started && d != in_digits {
-      chunks.push({ digits: in_digits, text: buf.to_string(), })
-      buf.reset()
+  let mut start = 0
+  let mut in_digits = is_ascii_digit_unit(s[0])
+  for i in 1..<len {
+    let d = is_ascii_digit_unit(s[i])
+    if d != in_digits {
+      chunks.push({ digits: in_digits, text: s[start:i], })
+      start = i
+      in_digits = d
     }
-    in_digits = d
-    started = true
-    buf.write_char(c)
   }
-  if started {
-    chunks.push({ digits: in_digits, text: buf.to_string(), })
-  }
+  chunks.push({ digits: in_digits, text: s[start:len], })
   chunks
 }
 
 ///|
-/// Drop leading ASCII zeros, keeping at least one digit (`"007"` -> `"7"`).
-fn strip_leading_zeros(s : String) -> String {
+/// Drop leading ASCII zeros, keeping at least one digit (`"007"` -> `"7"`,
+/// `"000"` -> `"0"`).
+fn strip_leading_zeros(s : StringView) -> StringView {
+  let len = s.length()
+  if len == 0 {
+    return s
+  }
   let mut i = 0
-  while i + 1 < s.length() && s[i] == '0' {
+  while i + 1 < len && s[i] == '0' {
     i += 1
   }
-  s[i:].to_owned()
+  s[i:]
 }
 
 ///|
-/// Compare two digit runs by numeric value, without converting to integers,
-/// so arbitrarily long numbers are handled exactly.
+/// Compare two digit runs by numeric value without converting to fixed-width
+/// integers, so arbitrarily long numbers are handled exactly.
 /// Returns `(numeric_order, leading_zero_order)`; the second value is only
 /// used as a final tie-breaker.
-fn compare_digit_runs(a : String, b : String) -> (Int32, Int32) {
+fn compare_digit_runs(a : StringView, b : StringView) -> (Int32, Int32) {
   let sa = strip_leading_zeros(a)
   let sb = strip_leading_zeros(b)
   let by_length = sa.length().compare(sb.length())
   let numeric = if by_length != 0 { by_length } else { sa.compare(sb) }
-  // Fewer leading zeros sorts first: "1" < "01" < "001".
+  // Fewer leading zeros sorts first: "0" < "00", "1" < "01" < "001".
   let zeros = (a.length() - sa.length()).compare(b.length() - sb.length())
-  (numeric, zeros)
+  (normalize_order(numeric), normalize_order(zeros))
 }
 
 ///|
 /// Compare two non-digit runs as text.
-fn compare_text_runs(a : String, b : String, opts : Options) -> Int32 {
-  if opts.ignore_case {
+fn compare_text_runs(a : StringView, b : StringView, opts : Options) -> Int32 {
+  let raw = if opts.ignore_case {
     a.compare_ignore_ascii_case(b)
   } else {
     a.compare(b)
+  }
+  normalize_order(raw)
+}
+
+///|
+/// Compare a digit run against a non-digit run.
+/// ASCII digits occupy code units `0x30..0x39`, so every non-digit text run
+/// begins strictly below `'0'` (symbols like `' '`, `'!'`, `'-'`, `'.'`) or
+/// strictly above `'9'` (ASCII letters, `'_'`, CJK/Unicode, emoji).
+fn compare_digit_and_text(digit_first : Bool, text : StringView) -> Int32 {
+  if text.length() == 0 {
+    return if digit_first { 1 } else { -1 }
+  }
+  let text_before_digits = text[0] < '0'
+  if digit_first {
+    if text_before_digits {
+      1
+    } else {
+      -1
+    }
+  } else if text_before_digits {
+    -1
+  } else {
+    1
   }
 }
 
 ///|
 /// Compare `a` and `b` in natural sort order.
 ///
-/// Returns a negative number if `a` comes first, zero if both strings are
-/// equal under `opts`, and a positive number if `b` comes first.
+/// Returns `-1` if `a` comes first, `0` if both strings are equal under
+/// `opts`, and `1` if `b` comes first.
 ///
 /// Rules:
 /// 1. Split each string into alternating runs of ASCII digits and non-digits.
-/// 2. Compare runs pairwise: digit runs by numeric value, text runs as text.
-/// 3. If all runs are equal, the string with fewer runs comes first.
+/// 2. Compare runs pairwise: digit runs by numeric value, text runs as text,
+///    and digit-vs-text runs by ASCII digit band (`< '0'` < digits < `> '9'`).
+/// 3. If all shared runs are equal, the string with fewer runs comes first.
 /// 4. If still equal, digit runs with fewer leading zeros come first;
 ///    otherwise the two strings compare equal (stable sorting keeps their
 ///    input order).
@@ -95,10 +147,19 @@ pub fn compare(
   b : String,
   opts~ : Options = Options::default(),
 ) -> Int32 {
+  if a == b {
+    return 0
+  }
+  if a.is_empty() {
+    return -1
+  }
+  if b.is_empty() {
+    return 1
+  }
   let ca = split_chunks(a)
   let cb = split_chunks(b)
   let n = if ca.length() < cb.length() { ca.length() } else { cb.length() }
-  let mut zero_tie = 0
+  let mut zero_tie : Int32 = 0
   for i in 0..<n {
     let x = ca[i]
     let y = cb[i]
@@ -110,6 +171,12 @@ pub fn compare(
       if zero_tie == 0 {
         zero_tie = zeros
       }
+    } else if x.digits != y.digits {
+      return if x.digits {
+        compare_digit_and_text(true, y.text)
+      } else {
+        compare_digit_and_text(false, x.text)
+      }
     } else {
       let c = compare_text_runs(x.text, y.text, opts)
       if c != 0 {
@@ -117,7 +184,7 @@ pub fn compare(
       }
     }
   }
-  let by_count = ca.length().compare(cb.length())
+  let by_count = normalize_order(ca.length().compare(cb.length()))
   if by_count != 0 {
     return by_count
   }
