@@ -17,39 +17,29 @@ pub fn Options::default() -> Options {
 /// non-digit characters.
 priv struct Chunk {
   digits : Bool
-  text : String
+  text : StringView
 }
 
 ///|
-fn split_chunks(s : String) -> Array[Chunk] {
-  let chunks : Array[Chunk] = []
-  let buf = StringBuilder()
-  let mut in_digits = false
-  let mut started = false
-  for c in s {
-    let d = c.is_ascii_digit()
-    if started && d != in_digits {
-      chunks.push({ digits: in_digits, text: buf.to_string(), })
-      buf.reset()
-    }
-    in_digits = d
-    started = true
-    buf.write_char(c)
+/// Scan a single nonempty run. Boundaries can only occur next to ASCII
+/// digits, so neither end can fall inside a UTF-16 surrogate pair.
+fn next_chunk(s : String, start : Int32) -> Chunk {
+  let digits = s[start] >= '0' && s[start] <= '9'
+  let mut end = start + 1
+  while end < s.length() && (s[end] >= '0' && s[end] <= '9') == digits {
+    end += 1
   }
-  if started {
-    chunks.push({ digits: in_digits, text: buf.to_string(), })
-  }
-  chunks
+  { digits, text: s[start:end], }
 }
 
 ///|
 /// Drop leading ASCII zeros, keeping at least one digit (`"007"` -> `"7"`).
-fn strip_leading_zeros(s : String) -> String {
+fn strip_leading_zeros(s : StringView) -> StringView {
   let mut i = 0
   while i + 1 < s.length() && s[i] == '0' {
     i += 1
   }
-  s[i:].to_owned()
+  s[i:]
 }
 
 ///|
@@ -57,7 +47,7 @@ fn strip_leading_zeros(s : String) -> String {
 /// so arbitrarily long numbers are handled exactly.
 /// Returns `(numeric_order, leading_zero_order)`; the second value is only
 /// used as a final tie-breaker.
-fn compare_digit_runs(a : String, b : String) -> (Int32, Int32) {
+fn compare_digit_runs(a : StringView, b : StringView) -> (Int32, Int32) {
   let sa = strip_leading_zeros(a)
   let sb = strip_leading_zeros(b)
   let by_length = sa.length().compare(sb.length())
@@ -69,11 +59,11 @@ fn compare_digit_runs(a : String, b : String) -> (Int32, Int32) {
 
 ///|
 /// Compare two non-digit runs as text.
-fn compare_text_runs(a : String, b : String, opts : Options) -> Int32 {
+fn compare_text_runs(a : StringView, b : StringView, opts : Options) -> Int32 {
   if opts.ignore_case {
     a.compare_ignore_ascii_case(b)
   } else {
-    a.compare(b)
+    a.lexical_compare(b)
   }
 }
 
@@ -95,13 +85,14 @@ pub fn compare(
   b : String,
   opts~ : Options = Options::default(),
 ) -> Int32 {
-  let ca = split_chunks(a)
-  let cb = split_chunks(b)
-  let n = if ca.length() < cb.length() { ca.length() } else { cb.length() }
+  let mut i = 0
+  let mut j = 0
   let mut zero_tie = 0
-  for i in 0..<n {
-    let x = ca[i]
-    let y = cb[i]
+  while i < a.length() && j < b.length() {
+    let x = next_chunk(a, i)
+    let y = next_chunk(b, j)
+    i += x.text.length()
+    j += y.text.length()
     if x.digits && y.digits {
       let (numeric, zeros) = compare_digit_runs(x.text, y.text)
       if numeric != 0 {
@@ -117,9 +108,12 @@ pub fn compare(
       }
     }
   }
-  let by_count = ca.length().compare(cb.length())
-  if by_count != 0 {
-    return by_count
+  // Padding is less significant than any remaining suffix.
+  if i < a.length() {
+    return 1
+  }
+  if j < b.length() {
+    return -1
   }
   zero_tie
 }
@@ -132,7 +126,7 @@ pub fn sorted(
   opts~ : Options = Options::default(),
 ) -> Array[String] {
   let out = items.copy()
-  out.sort_by((x, y) => compare(x, y, opts~))
+  out.mut_view().stable_sort_by((x, y) => compare(x, y, opts~))
   out
 }
 
@@ -142,7 +136,7 @@ pub fn sort_in_place(
   items : Array[String],
   opts~ : Options = Options::default(),
 ) -> Unit {
-  items.sort_by((x, y) => compare(x, y, opts~))
+  items.mut_view().stable_sort_by((x, y) => compare(x, y, opts~))
 }
 
 ///|
@@ -154,6 +148,6 @@ pub fn[T] sorted_by_key(
   opts~ : Options = Options::default(),
 ) -> Array[T] {
   let out = items.copy()
-  out.sort_by((x, y) => compare(key(x), key(y), opts~))
+  out.mut_view().stable_sort_by((x, y) => compare(key(x), key(y), opts~))
   out
 }
