@@ -1,23 +1,55 @@
 ///|
+/// Read lines from stdin and/or one or more files according to `cfg.files`.
+/// When `cfg.files` is empty, reads from `@stdio.stdin`; a `"-"` entry also
+/// reads from `@stdio.stdin`.
+async fn collect_input_lines(files : Array[String]) -> Array[String] {
+  let all_lines : Array[String] = []
+  if files.is_empty() {
+    append_reader_lines(@stdio.stdin.text, all_lines)
+    return all_lines
+  }
+  let mut stdin_consumed = false
+  for path in files {
+    if path == "-" {
+      if !stdin_consumed {
+        stdin_consumed = true
+        append_reader_lines(@stdio.stdin.text, all_lines)
+      }
+    } else {
+      let file = @fs.open(path, mode=ReadOnly)
+      defer file.close()
+      append_reader_lines(file.text, all_lines)
+    }
+  }
+  all_lines
+}
+
+///|
 /// CLI entry point for `moon_natsort`.
-/// Argument parsing (`-r`, `-i`, `--help`) is wired here; stdin/file line I/O
-/// is added in the next step.
-fn main {
+/// Supports `-r`/`--reverse`, `-i`/`--ignore-case`, `-h`/`--help`, reading
+/// from standard input (default or `-`) or one or more file paths.
+async fn main {
   match parse_env_args(@env.args()) {
-    ShowHelp => println(help_text())
+    ShowHelp => @stdio.stdout.text.write_string("\{help_text()}\n")
     InvalidArg(msg) => {
-      println("error: \{msg}")
-      println("Try '--help' for usage information.")
+      @stdio.stderr.text.write_string(
+        "natsort: \{msg}\nTry '--help' for usage information.\n",
+      )
       @env.exit(2)
     }
     Run(cfg) => {
-      let items = if cfg.files.is_empty() {
-        ["file10.txt", "file2.txt", "file1.txt", "img12.png", "img3.png"]
-      } else {
-        cfg.files
+      let lines = collect_input_lines(cfg.files) catch {
+        err => {
+          @stdio.stderr.text.write_string(
+            "natsort: failed to read input: \{err}\n",
+          )
+          @env.exit(1)
+        }
       }
-      for line in @moon_natsort.sorted(items, opts=cfg.opts) {
-        println(line)
+      @moon_natsort.sort_in_place(lines, opts=cfg.opts)
+      let output = format_lines(lines)
+      if !output.is_empty() {
+        @stdio.stdout.text.write_string(output)
       }
     }
   }

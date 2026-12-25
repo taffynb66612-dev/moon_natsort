@@ -95,3 +95,38 @@ fn parse_env_args(raw_args : Array[String]) -> CliAction {
     parse_args(rest)
   }
 }
+
+///|
+/// Format sorted lines for output, appending a trailing newline when non-empty.
+fn format_lines(lines : Array[String]) -> String {
+  if lines.is_empty() {
+    ""
+  } else {
+    let joined = lines.join("\n")
+    "\{joined}\n"
+  }
+}
+
+///|
+/// Strip an optional UTF-8 BOM (`\u{FEFF}`) from the beginning of a line
+/// (common on Windows PowerShell pipes and UTF-8 BOM text files).
+fn strip_bom(line : String) -> String {
+  if line.length() > 0 && line[0] == '\u{FEFF}' {
+    line[1:].to_owned()
+  } else {
+    line
+  }
+}
+
+///|
+/// Read all lines from any async `TextReader` and append them into `out`,
+/// stripping an optional leading UTF-8 BOM on the first line of the stream.
+async fn[R : @io.TextReader] append_reader_lines(
+  reader : R,
+  out : Array[String],
+) -> Unit {
+  let lines = reader.read_lines()
+  for i, line in lines {
+    out.push(if i == 0 { strip_bom(line) } else { line })
+  }
+}

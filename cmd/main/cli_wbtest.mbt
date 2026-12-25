@@ -98,3 +98,57 @@ test "help_text documents flags and usage" {
   assert_true(help.contains("-i, --ignore-case"))
   assert_true(help.contains("-h, --help"))
 }
+
+///|
+test "format_lines handles empty and non-empty lists" {
+  assert_eq(format_lines([]), "")
+  assert_eq(format_lines(["a1"]), "a1\n")
+  assert_eq(
+    format_lines(["file1", "file2", "file10"]),
+    "file1\nfile2\nfile10\n",
+  )
+}
+
+///|
+async test "append_reader_lines handles LF, CRLF, and sorts with options" {
+  let (r, w) = @io.memory_pipe()
+  @async.with_task_group(group => {
+    group.spawn_bg(() => {
+      defer w.close()
+      w.write(b"file10.txt\r\nFile2.txt\nfile1.txt\r\nFILE02.txt")
+    })
+    let lines : Array[String] = []
+    append_reader_lines(@io.Utf8Reader(r), lines)
+    @moon_natsort.sort_in_place(
+      lines,
+      opts=@moon_natsort.Options::new(ignore_case=true, descending=true),
+    )
+    assert_eq(lines, ["file10.txt", "FILE02.txt", "File2.txt", "file1.txt"])
+  })
+}
+
+///|
+async test "append_reader_lines handles empty stream" {
+  let (r, w) = @io.memory_pipe()
+  @async.with_task_group(group => {
+    group.spawn_bg(() => w.close())
+    let lines : Array[String] = []
+    append_reader_lines(@io.Utf8Reader(r), lines)
+    assert_eq(lines, [])
+  })
+}
+
+///|
+async test "append_reader_lines strips leading UTF-8 BOM from first line" {
+  let (r, w) = @io.memory_pipe()
+  @async.with_task_group(group => {
+    group.spawn_bg(() => {
+      defer w.close()
+      w.write(b"\xEF\xBB\xBFfile10.txt\nfile2.txt\nfile1.txt\n")
+    })
+    let lines : Array[String] = []
+    append_reader_lines(@io.Utf8Reader(r), lines)
+    @moon_natsort.sort_in_place(lines)
+    assert_eq(lines, ["file1.txt", "file2.txt", "file10.txt"])
+  })
+}
