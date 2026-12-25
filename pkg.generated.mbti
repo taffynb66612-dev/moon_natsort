@@ -1,0 +1,28 @@
+// Generated file, DON'T EDIT IT
+package "taffynb66612-dev/moon_natsort"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn compare(String, String, opts? : Options) -> Int32
+
+pub fn sort_in_place(Array[String], opts? : Options) -> Unit
+
+pub fn sorted(Array[String], opts? : Options) -> Array[String]
+
+pub fn[T] sorted_by_key(Array[T], (T) -> String, opts? : Options) -> Array[T]
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct Options {
+  ignore_case : Bool
+}
+pub fn Options::default() -> Self
+
+// Type aliases
+
+// Traits
