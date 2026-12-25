@@ -207,3 +207,97 @@ test "text runs of different lengths use lexicographic order, not shortlex" {
     ["file1.txt", "file2.txt", "file10.txt", "img3.png", "img12.png"],
   )
 }
+
+///|
+test "Options::default and Options::new produce expected defaults" {
+  assert_eq(@moon_natsort.Options::default(), @moon_natsort.Options::new())
+  assert_eq(@moon_natsort.Options::default().ignore_case, false)
+  assert_eq(@moon_natsort.Options::default().descending, false)
+  let both = @moon_natsort.Options::new(ignore_case=true, descending=true)
+  assert_eq(both, { ignore_case: true, descending: true, })
+}
+
+///|
+test "descending compare reverses strict order while preserving ties" {
+  let desc = @moon_natsort.Options::new(descending=true)
+  assert_eq(@moon_natsort.compare("file2", "file10", opts=desc), 1)
+  assert_eq(@moon_natsort.compare("file10", "file2", opts=desc), -1)
+  assert_eq(@moon_natsort.compare("a1", "a01", opts=desc), 1)
+  assert_eq(@moon_natsort.compare("", "a", opts=desc), 1)
+  assert_eq(@moon_natsort.compare("same10", "same10", opts=desc), 0)
+}
+
+///|
+test "sorted with descending option orders high-to-low without mutating input" {
+  let desc = @moon_natsort.Options::new(descending=true)
+  let input = ["file2.txt", "file10.txt", "file1.txt", "file02.txt"]
+  assert_eq(@moon_natsort.sorted(input, opts=desc), [
+    "file10.txt", "file02.txt", "file2.txt", "file1.txt",
+  ])
+  assert_eq(input, ["file2.txt", "file10.txt", "file1.txt", "file02.txt"])
+}
+
+///|
+test "sort_in_place and sorted_by_key respect descending option" {
+  let desc = @moon_natsort.Options::new(descending=true)
+  let versions = ["v1.2.0", "v1.10.0", "v1.2.10", "v1.2.3"]
+  @moon_natsort.sort_in_place(versions, opts=desc)
+  assert_eq(versions, ["v1.10.0", "v1.2.10", "v1.2.3", "v1.2.0"])
+  let rows = [(1, "ep2"), (2, "ep10"), (3, "ep1")]
+  assert_eq(@moon_natsort.sorted_by_key(rows, r => r.1, opts=desc), [
+    (2, "ep10"),
+    (1, "ep2"),
+    (3, "ep1"),
+  ])
+}
+
+///|
+test "ignore_case folds ASCII letters across mixed numbers" {
+  let ci = @moon_natsort.Options::new(ignore_case=true)
+  let input = ["file10", "File2", "FILE1", "b1", "A2"]
+  assert_eq(@moon_natsort.sorted(input, opts=ci), [
+    "A2", "b1", "FILE1", "File2", "file10",
+  ])
+  // Leading-zero tie-breaker still works when text differs only by ASCII case.
+  assert_eq(@moon_natsort.compare("file1", "File01", opts=ci), -1)
+}
+
+///|
+test "descending combined with ignore_case" {
+  let opts = @moon_natsort.Options::new(ignore_case=true, descending=true)
+  let input = ["alpha2", "ALPHA10", "beta1", "Beta20", "alpha1"]
+  assert_eq(@moon_natsort.sorted(input, opts~), [
+    "Beta20", "beta1", "ALPHA10", "alpha2", "alpha1",
+  ])
+}
+
+///|
+test "descending sort preserves stability for case-insensitive ties" {
+  let opts = @moon_natsort.Options::new(ignore_case=true, descending=true)
+  // "file2" and "File2" compare equal (0), so their relative order must stay.
+  assert_eq(
+    @moon_natsort.sorted(["file2", "FILE10", "File2", "file1"], opts~),
+    ["FILE10", "file2", "File2", "file1"],
+  )
+  assert_eq(
+    @moon_natsort.sorted(["File2", "FILE10", "file2", "file1"], opts~),
+    ["FILE10", "File2", "file2", "file1"],
+  )
+}
+
+///|
+test "descending compare is exact negation of ascending compare" {
+  let samples = ["", "File1", "file1", "file01", "file2", "FILE10", "a", "10"]
+  for ignore_case in [false, true] {
+    let asc = @moon_natsort.Options::new(ignore_case~, descending=false)
+    let desc = @moon_natsort.Options::new(ignore_case~, descending=true)
+    for x in samples {
+      for y in samples {
+        assert_eq(
+          @moon_natsort.compare(x, y, opts=desc),
+          -@moon_natsort.compare(x, y, opts=asc),
+        )
+      }
+    }
+  }
+}
