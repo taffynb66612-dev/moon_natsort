@@ -84,3 +84,126 @@ test "comparison is antisymmetric on a sample set" {
     }
   }
 }
+
+///|
+test "empty string sorts before every non-empty string" {
+  let samples = [" ", "!", "-", "0", "00", "a", "A", "第1章", "🚀"]
+  for s in samples {
+    assert_eq(@moon_natsort.compare("", s), -1)
+    assert_eq(@moon_natsort.compare(s, ""), 1)
+  }
+}
+
+///|
+test "pure numeric strings compare by exact numeric value" {
+  let input = ["100", "20", "3", "0", "1", "2", "10"]
+  assert_eq(@moon_natsort.sorted(input), ["0", "1", "2", "3", "10", "20", "100"])
+}
+
+///|
+test "all-zero strings order by leading zero count" {
+  let input = ["0000", "00", "0", "000", "1", "01"]
+  assert_eq(@moon_natsort.sorted(input), ["0", "00", "000", "0000", "1", "01"])
+  assert_eq(@moon_natsort.compare("0", "00"), -1)
+  assert_eq(@moon_natsort.compare("000", "1"), -1)
+}
+
+///|
+test "leading zeros across multiple numeric segments break ties left-to-right" {
+  let input = ["a01b02", "a01b2", "a1b02", "a1b2"]
+  assert_eq(@moon_natsort.sorted(input), ["a1b2", "a1b02", "a01b2", "a01b02"])
+}
+
+///|
+test "fewer chunks wins before leading-zero tie-breaker" {
+  let input = ["a01a", "a1a", "a01", "a1"]
+  assert_eq(@moon_natsort.sorted(input), ["a1", "a01", "a1a", "a01a"])
+  assert_eq(@moon_natsort.compare("v1.00", "v1.0.0"), -1)
+}
+
+///|
+test "digit-start vs symbol-start and letter-start ordering" {
+  let input = [
+    "第1章", "a1", "_1", "A1", "10a", "2b", "0", ".1", "-1", "!1", " 1",
+  ]
+  assert_eq(@moon_natsort.sorted(input), [
+    " 1", "!1", "-1", ".1", "0", "2b", "10a", "A1", "_1", "a1", "第1章",
+  ])
+}
+
+///|
+test "chunk prefix ordering for hyphen and underscore separators" {
+  let files = ["file_2.txt", "file-2.txt", "file2.txt", "file10.txt"]
+  assert_eq(@moon_natsort.sorted(files), [
+    "file2.txt", "file10.txt", "file-2.txt", "file_2.txt",
+  ])
+  assert_eq(@moon_natsort.sorted(["aa", "a!", "a0", "a"]), [
+    "a", "a0", "a!", "aa",
+  ])
+}
+
+///|
+test "extremely long numbers beyond 128 bits and heavy leading zeros" {
+  let huge_a = "id_12345678901234567890123456789012345678901234567890"
+  let huge_b = "id_12345678901234567890123456789012345678901234567891"
+  let huge_c = "id_100000000000000000000000000000000000000000000000000"
+  assert_eq(@moon_natsort.compare(huge_a, huge_b), -1)
+  assert_eq(@moon_natsort.compare(huge_b, huge_c), -1)
+  assert_eq(
+    @moon_natsort.compare("n0000000000000000000000000000000000000009", "n10"),
+    -1,
+  )
+}
+
+///|
+test "chinese and CJK text mixed with embedded ASCII numbers" {
+  let chapters = ["第100章", "第10章", "第02章", "第2章", "第1章"]
+  assert_eq(@moon_natsort.sorted(chapters), [
+    "第1章", "第2章", "第02章", "第10章", "第100章",
+  ])
+  assert_eq(
+    @moon_natsort.sorted(["画像10.png", "画像2.png", "画像1.png"]),
+    ["画像1.png", "画像2.png", "画像10.png"],
+  )
+  assert_eq(@moon_natsort.sorted(["파일10", "파일2", "파일1"]), [
+    "파일1", "파일2", "파일10",
+  ])
+}
+
+///|
+test "non-BMP emoji and surrogate pairs remain intact during splitting" {
+  let items = ["🚀10", "🚀2", "图10🚀", "图2🚀", "图1🚀"]
+  assert_eq(@moon_natsort.sorted(items), [
+    "图1🚀", "图2🚀", "图10🚀", "🚀2", "🚀10",
+  ])
+}
+
+///|
+test "non-ASCII fullwidth digits are treated as text runs" {
+  // Fullwidth '１' (U+FF11) < '２' (U+FF12), so "第１０章" < "第２章" lexically.
+  assert_eq(@moon_natsort.compare("第１０章", "第２章"), -1)
+  // ASCII digits still compare numerically alongside fullwidth characters.
+  assert_eq(@moon_natsort.compare("全角2号", "全角10号"), -1)
+}
+
+///|
+test "negative signs and dots act as literal delimiters" {
+  assert_eq(@moon_natsort.sorted(["-10", "-2", "-1", "0", "1", "2", "10"]), [
+    "-1", "-2", "-10", "0", "1", "2", "10",
+  ])
+  assert_eq(@moon_natsort.sorted(["1.10", "1.2", "1.02", "1.1"]), [
+    "1.1", "1.2", "1.02", "1.10",
+  ])
+}
+
+///|
+test "text runs of different lengths use lexicographic order, not shortlex" {
+  // "file" (len 4) must come before "img" (len 3), and "aardvark" before "b".
+  assert_eq(@moon_natsort.compare("aardvark", "b"), -1)
+  assert_eq(
+    @moon_natsort.sorted([
+      "img12.png", "file10.txt", "img3.png", "file2.txt", "file1.txt",
+    ]),
+    ["file1.txt", "file2.txt", "file10.txt", "img3.png", "img12.png"],
+  )
+}
