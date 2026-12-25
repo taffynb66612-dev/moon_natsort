@@ -88,19 +88,21 @@ fn compare_digit_runs(a : StringView, b : StringView) -> (Int32, Int32) {
   let sa = strip_leading_zeros(a)
   let sb = strip_leading_zeros(b)
   let by_length = sa.length().compare(sb.length())
-  let numeric = if by_length != 0 { by_length } else { sa.compare(sb) }
+  let numeric = if by_length != 0 { by_length } else { sa.lexical_compare(sb) }
   // Fewer leading zeros sorts first: "0" < "00", "1" < "01" < "001".
   let zeros = (a.length() - sa.length()).compare(b.length() - sb.length())
   (normalize_order(numeric), normalize_order(zeros))
 }
 
 ///|
-/// Compare two non-digit runs as text.
+/// Compare two non-digit runs in true lexicographic (code-unit) order.
+/// Uses `lexical_compare` rather than `StringView::compare` (which is shortlex
+/// and compares lengths before characters).
 fn compare_text_runs(a : StringView, b : StringView, opts : Options) -> Int32 {
   let raw = if opts.ignore_case {
     a.compare_ignore_ascii_case(b)
   } else {
-    a.compare(b)
+    a.lexical_compare(b)
   }
   normalize_order(raw)
 }
