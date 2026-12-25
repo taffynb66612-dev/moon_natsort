@@ -4,12 +4,25 @@
 pub(all) struct Options {
   /// Compare ASCII letters without regard to case (`A` == `a`).
   ignore_case : Bool
+  /// Reverse the comparison order (`file10` before `file2`), while keeping
+  /// equal items in their original relative order during sorting.
+  descending : Bool
 }
 
 ///|
-/// Default options: case-sensitive comparison.
+/// Default options: case-sensitive, ascending natural order.
 pub fn Options::default() -> Options {
-  { ignore_case: false, }
+  { ignore_case: false, descending: false, }
+}
+
+///|
+/// Build `Options` with optional named overrides, defaulting to
+/// case-sensitive ascending order.
+pub fn Options::new(
+  ignore_case~ : Bool = false,
+  descending~ : Bool = false,
+) -> Options {
+  { ignore_case, descending, }
 }
 
 ///|
@@ -131,24 +144,8 @@ fn compare_digit_and_text(digit_first : Bool, text : StringView) -> Int32 {
 }
 
 ///|
-/// Compare `a` and `b` in natural sort order.
-///
-/// Returns `-1` if `a` comes first, `0` if both strings are equal under
-/// `opts`, and `1` if `b` comes first.
-///
-/// Rules:
-/// 1. Split each string into alternating runs of ASCII digits and non-digits.
-/// 2. Compare runs pairwise: digit runs by numeric value, text runs as text,
-///    and digit-vs-text runs by ASCII digit band (`< '0'` < digits < `> '9'`).
-/// 3. If all shared runs are equal, the string with fewer runs comes first.
-/// 4. If still equal, digit runs with fewer leading zeros come first;
-///    otherwise the two strings compare equal (stable sorting keeps their
-///    input order).
-pub fn compare(
-  a : String,
-  b : String,
-  opts~ : Options = Options::default(),
-) -> Int32 {
+/// Compare `a` and `b` in ascending natural sort order.
+fn compare_asc(a : String, b : String, opts : Options) -> Int32 {
   if a == b {
     return 0
   }
@@ -191,6 +188,34 @@ pub fn compare(
     return by_count
   }
   zero_tie
+}
+
+///|
+/// Compare `a` and `b` in natural sort order.
+///
+/// Returns `-1` if `a` comes first, `0` if both strings are equal under
+/// `opts`, and `1` if `b` comes first. When `opts.descending` is `true`,
+/// non-zero results are negated while `0` remains `0` so sorting stays stable.
+///
+/// Rules:
+/// 1. Split each string into alternating runs of ASCII digits and non-digits.
+/// 2. Compare runs pairwise: digit runs by numeric value, text runs as text,
+///    and digit-vs-text runs by ASCII digit band (`< '0'` < digits < `> '9'`).
+/// 3. If all shared runs are equal, the string with fewer runs comes first.
+/// 4. If still equal, digit runs with fewer leading zeros come first;
+///    otherwise the two strings compare equal (stable sorting keeps their
+///    input order).
+pub fn compare(
+  a : String,
+  b : String,
+  opts~ : Options = Options::default(),
+) -> Int32 {
+  let ord = compare_asc(a, b, opts)
+  if opts.descending {
+    -ord
+  } else {
+    ord
+  }
 }
 
 ///|
