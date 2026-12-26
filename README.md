@@ -233,7 +233,9 @@ pub fn Options::new(
 ```text
 moon_natsort/
 ├── .github/workflows/
-│   └── stable_check.yml  # Ubuntu / macOS / Windows 全目标 CI
+│   ├── stable_check.yml  # Ubuntu / Windows CI
+│   ├── macos_manual.yml  # macOS 手动验证
+│   └── moonbit_checks.yml  # 共享检查步骤
 ├── moon.mod              # 模块元数据（2026 新格式，MIT）
 ├── moon.pkg              # 根库包配置（零第三方依赖）
 ├── natsort.mbt           # 零拷贝切分 → 逐段比较 → 排序 API
@@ -270,7 +272,11 @@ moon test --target all
 moon info
 ```
 
-> 提示 / Note: 在 Windows 本地运行 `--target native` 需要 MSVC C++ 生成工具（如 Visual Studio Build Tools 的 `cl.exe` 与 Windows SDK）；未安装时可先运行 `moon test --target wasm,wasm-gc,js`，推送至 GitHub 后 `stable_check.yml` 会在 Ubuntu、macOS 和 Windows（MSVC）上执行完整的 `--target all` 验证。
+> 提示 / Note: 在 Windows 本地运行 `--target native` 需要 MSVC C++ 生成工具（如 Visual Studio Build Tools 的 `cl.exe` 与 Windows SDK）；未安装时可先运行 `moon test --target wasm,wasm-gc,js`，推送至 GitHub 后 `stable_check.yml` 会在 Ubuntu 和 Windows（MSVC）上执行完整的 `--target all` 验证。
+
+macOS 单独手动运行。在 [macOS manual checks](https://github.com/taffynb66612-dev/moon_natsort/actions/workflows/macos_manual.yml) 选择 Run workflow，选定分支并确认。该任务与 Ubuntu 和 Windows 共用检查步骤。
+
+Pushes to main and pull requests run on Ubuntu and Windows. For macOS, select Actions → macOS manual checks → Run workflow and choose a branch.
 
 ## 复现与维护 / Reproduction and maintenance
 

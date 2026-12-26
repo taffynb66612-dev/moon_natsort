@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Asynchronous line-by-line input from standard input and one or more files using MoonBit core (`moonbitlang/core/async/fs`, `async/stdio`, `async/io`, `env`), with automatic CRLF stripping and optional leading UTF-8 BOM stripping.
 - 107 deterministic tests (94 library tests + 13 whitebox tests in `cmd/main/cli_wbtest.mbt`) covering edge cases, option combinations, table-driven real-world datasets, sort stability, idempotence, permutation invariance, and strict weak ordering laws (reflexivity, antisymmetry, transitivity).
 - Bilingual Chinese/English documentation in `README.md` with complete ordering rules, 10 comparison examples, comparison with `cli/sort -V`, CLI usage examples, and full API reference.
-- GitHub Actions workflow `.github/workflows/stable_check.yml` verifying `moon check --deny-warn --target all`, `moon fmt`, `moon info`, and `moon test --target all` across Linux, macOS, and Windows.
+- GitHub Actions workflow `.github/workflows/stable_check.yml` verifying `moon check --deny-warn --target all`, `moon fmt`, `moon info`, and `moon test --target all` on Linux and Windows. The manual macOS workflow uses the same checks.
 
 ### Fixed
 - Merged parallel implementations. Scan runs on demand and use stable sorting for all three sorting APIs, including the 256-record regression case.

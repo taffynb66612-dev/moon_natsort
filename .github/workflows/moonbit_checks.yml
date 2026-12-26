@@ -1,0 +1,84 @@
+name: MoonBit checks
+
+on:
+  workflow_call:
+    inputs:
+      os:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ${{ inputs.os }}
+
+    steps:
+      - name: Disable auto CRLF on Windows
+        if: runner.os == 'Windows'
+        run: git config --global core.autocrlf false
+
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Install MoonBit CLI (Unix)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+
+      - name: Install MoonBit CLI (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          irm https://cli.moonbitlang.com/install/powershell.ps1 | iex
+          "$env:USERPROFILE\.moon\bin" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+
+      - name: Verify MoonBit version
+        run: moon version --all
+
+      - name: Check formatting
+        run: |
+          moon fmt
+          git diff --exit-code
+
+      - name: Type-check all targets with warnings denied
+        run: moon check --deny-warn --target all
+
+      - name: Verify generated .mbti interfaces
+        run: |
+          moon info
+          git diff --exit-code
+
+      - name: Setup MSVC for Native target on Windows
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Build all targets
+        run: moon build --target all --debug
+
+      - name: Run tests on all targets
+        run: moon test --target all
+
+      - name: Smoke-test CLI (--help and stdin)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          moon run cmd/main -- --help > /dev/null
+          printf 'a10\r\nA2' > _build/input.txt
+          printf 'a10\nA2\na2\n\n' > _build/expected.txt
+          for target in wasm native; do
+            printf 'a2\n\n' | moon run cmd/main --target "$target" -- -ri _build/input.txt - > _build/actual.txt
+            diff -u _build/expected.txt _build/actual.txt
+            code=0
+            moon run cmd/main --target "$target" -- --bad > _build/out.txt 2> _build/err.txt || code=$?
+            test "$code" = 2
+            test ! -s _build/out.txt
+            grep -F 'unknown option' _build/err.txt
+          done

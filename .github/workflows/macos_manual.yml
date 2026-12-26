@@ -1,0 +1,13 @@
+name: macOS manual checks
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    uses: ./.github/workflows/moonbit_checks.yml
+    with:
+      os: macos-15
