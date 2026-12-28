@@ -1,9 +1,18 @@
 ///|
+#derive(Eq, Debug)
+enum SortMode {
+  Plain
+  PathAware
+  Basename
+}
+
+///|
 /// Parsed configuration for a CLI invocation of `natsort`.
 #derive(Eq, Debug)
 struct CliConfig {
   opts : @moon_natsort.Options
   files : Array[String]
+  mode : SortMode
 }
 
 ///|
@@ -23,6 +32,7 @@ fn help_text() -> String {
     "  moon run cmd/main -- [OPTIONS] [FILE...]", "", "Reads lines from FILE(s), or from standard input when no FILE is given",
     "(or when FILE is '-'), and writes them in natural sort order.", "", "Options:",
     "  -r, --reverse       Reverse the sort order (descending)", "  -i, --ignore-case   Compare ASCII letters case-insensitively",
+    "  --path-aware        Compare each directory and file component", "  --basename          Compare only the final component (stable ties)",
     "  -h, --help          Show this help message and exit", "  --                  Treat all following arguments as file paths",
     "", "Examples:", "  moon run cmd/main -- files.txt", "  moon run cmd/main -- -r -i a.txt b.txt",
     "  printf \"file10\\nfile2\\nfile1\\n\" | moon run cmd/main",
@@ -35,6 +45,7 @@ fn help_text() -> String {
 fn parse_args(args : Array[String]) -> CliAction {
   let mut ignore_case = false
   let mut descending = false
+  let mut mode = Plain
   let mut after_double_dash = false
   let files : Array[String] = []
   for arg in args {
@@ -61,6 +72,14 @@ fn parse_args(args : Array[String]) -> CliAction {
       ignore_case = true
       continue
     }
+    if arg == "--path-aware" || arg == "--basename" {
+      let next = if arg == "--basename" { Basename } else { PathAware }
+      if mode != Plain && mode != next {
+        return InvalidArg("--path-aware and --basename are mutually exclusive")
+      }
+      mode = next
+      continue
+    }
     if arg.has_prefix("--") {
       return InvalidArg("unknown option: \{arg}")
     }
@@ -79,7 +98,26 @@ fn parse_args(args : Array[String]) -> CliAction {
     }
     files.push(arg)
   }
-  Run({ opts: @moon_natsort.Options::new(ignore_case~, descending~), files, })
+  Run({
+    mode,
+    opts: @moon_natsort.Options::new(ignore_case~, descending~),
+    files,
+  })
+}
+
+///|
+/// Keep the same comparison for every operation on a line.
+fn CliConfig::compare_line(self : CliConfig, a : String, b : String) -> Int32 {
+  match self.mode {
+    Plain => @moon_natsort.compare(a, b, opts=self.opts)
+    PathAware | Basename =>
+      @moon_natsort.compare_path(
+        a,
+        b,
+        basename=self.mode == Basename,
+        opts=self.opts,
+      )
+  }
 }
 
 ///|

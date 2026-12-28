@@ -16,6 +16,9 @@ type CliAction
 #derive(Eq, @debug.Debug)
 type CliConfig
 
+#derive(Eq, @debug.Debug)
+type SortMode
+
 // Type aliases
 
 // Traits
