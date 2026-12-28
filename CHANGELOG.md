@@ -7,11 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-28
+
 ### Added
+- Path-aware and basename-only ordering via `compare_path`, `sorted_paths`, `--path-aware` and `--basename`. Mixed separators are equivalent. Empty components are preserved. See [#2](https://github.com/taffynb66612-dev/moon_natsort/pull/2).
+- Streaming `-c/--check` with one-based diagnostics across files, stable `-u/--unique`, and strict checking via `-cu`. Four [runnable examples](examples/) check their output against fixtures. See [#4](https://github.com/taffynb66612-dev/moon_natsort/pull/4).
+- A deterministic 10,000-name regression test on all four backends and a separate `moon bench --target wasm` measurement. The suite now has 104 library tests and 27 CLI tests.
+
+### Compatibility
+- Plain comparisons and the public Options fields are unchanged from the pre-0.2 branch. Use Options::new for named overrides.
+
+### Earlier work in this cycle
 - `Options.descending` field (default `false`) and `Options::new(ignore_case~, descending~)` helper constructor while preserving backward-compatible `Options::default()`.
 - Full-featured CLI in `cmd/main` supporting `-r`/`--reverse`, `-i`/`--ignore-case`, combined short flags (`-ri`, `-ir`), `-h`/`--help`, `--` end-of-options marker, and `-` for standard input.
 - Asynchronous line-by-line input from standard input and one or more files using MoonBit core (`moonbitlang/core/async/fs`, `async/stdio`, `async/io`, `env`), with automatic CRLF stripping and optional leading UTF-8 BOM stripping.
-- 107 deterministic tests (94 library tests + 13 whitebox tests in `cmd/main/cli_wbtest.mbt`) covering edge cases, option combinations, table-driven real-world datasets, sort stability, idempotence, permutation invariance, and strict weak ordering laws (reflexivity, antisymmetry, transitivity).
+- The original 107 tests (94 library tests and 13 CLI tests) covering edge cases, option combinations, table-driven real-world datasets, sort stability, idempotence, permutation invariance, and strict weak ordering laws (reflexivity, antisymmetry, transitivity).
 - Bilingual Chinese/English documentation in `README.md` with complete ordering rules, 10 comparison examples, comparison with `cli/sort -V`, CLI usage examples, and full API reference.
 - GitHub Actions workflow `.github/workflows/stable_check.yml` verifying `moon check --deny-warn --target all`, `moon fmt`, `moon info`, and `moon test --target all` on Linux and Windows. The manual macOS workflow uses the same checks.
 

@@ -4,12 +4,65 @@
 
 **Natural sort order for strings with embedded numbers**, written in pure MoonBit with zero third-party dependencies and no C FFI.
 
-> 状态 / Status: ✅ 核心比较/排序库、`ignore_case` / `descending` 选项、命令行工具（支持标准输入与文件读取）、107 个单元测试（含稳定性与严格弱序公理验证）及跨平台 CI 已全部就绪。
-> The core library, `ignore_case` / `descending` options, stdin/file CLI, 107 unit tests (including stability and strict-weak-ordering law checks), and cross-platform CI are complete.
+> **v0.2.0** · 104 个库测试，27 个 CLI 测试。Ubuntu 和 Windows 自动验证，macOS 手动运行。
+> 104 library tests and 27 CLI tests. Automatic checks run on Ubuntu and Windows, with a separate manual workflow for macOS.
 
-参赛项目 / Hackathon entry: [MoonBit 线上开源黑客松 2026–2027](https://moonbitlang.github.io/Hackathon2026/)
+参赛项目 / Hackathon entry · [MoonBit 线上开源黑客松 2026–2027](https://moonbitlang.github.io/Hackathon2026/)
 
----
+## 一键演示 / Quick demo
+
+安装 MoonBit 后，在仓库根目录用 Bash 或 Git Bash 运行以下命令。脚本逐一对照 `examples/expected/`，再用 `--check` 检查结果。全程离线，不需要真实的媒体文件。
+Run this from the repo root with MoonBit and Bash. The script compares four outputs to checked-in fixtures and checks their ordering. It reads lists of names without opening the media.
+
+```bash
+bash examples/demo.sh
+```
+
+以下为脚本的实际输出。The same four commands also work individually in PowerShell.
+
+```text
+== assets --path-aware ==
+ep2/clip2.mp4
+ep2\clip10.mp4
+ep2/still3.png
+ep2/still10.png
+ep02/clip1.mp4
+ep10/clip2.mp4
+
+== assets --basename ==
+ep02/clip1.mp4
+ep10/clip2.mp4
+ep2/clip2.mp4
+ep2\clip10.mp4
+ep2/still3.png
+ep2/still10.png
+
+== versions ==
+v1.2.3
+v1.2.10
+v1.10.0
+v2.0.0
+
+== logs -iu ==
+part_1.log
+Part_2.log
+part_02.log
+part_12.log
+
+All four examples passed.
+```
+
+不用 Bash 也可以逐条运行 / Run individually from any shell
+
+```sh
+moon run cmd/main -- --path-aware examples/assets.txt
+moon run cmd/main -- --basename examples/assets.txt
+moon run cmd/main -- examples/versions.txt
+moon run cmd/main -- -iu examples/logs.txt
+```
+
+同名的 `clip2.mp4` 来自两个目录。按文件名排序时，原先排在前面的 `ep10/clip2.mp4` 仍然在前。加上 `-u` 只输出这一条。
+In basename mode the two copies of `clip2.mp4` tie. Stable order keeps the ep10 entry first. With `-u`, only that entry survives.
 
 ## 为什么需要它 / Why
 
@@ -30,7 +83,7 @@ Ordinary string sorting compares character by character, so `"file10"` comes bef
 
 ```text
 import {
-  "taffynb66612-dev/moon_natsort@0.1.0",
+  "taffynb66612-dev/moon_natsort@0.2.0",
 }
 ```
 
@@ -47,37 +100,26 @@ import {
 
 ### 库代码用法示例 / Library Usage Examples
 
+在消费方的可执行包中保存为 `main.mbt`，执行 `moon run .`。Save as `main.mbt` in an executable consumer package and run `moon run .`.
+
 ```moonbit
-// 1. 基本自然排序（不修改原数组，稳定排序）
-// Basic natural sorting (returns a new array, stable)
-let files = ["file10.txt", "file2.txt", "file1.txt", "file02.txt"]
-let ordered = @natsort.sorted(files)
-// => ["file1.txt", "file2.txt", "file02.txt", "file10.txt"]
-
-// 2. 忽略 ASCII 大小写 + 降序排列
-// Case-insensitive descending sort
-let opts = @natsort.Options::new(ignore_case=true, descending=true)
-let desc_files = @natsort.sorted(["File2", "file10", "FILE1"], opts~)
-// => ["file10", "File2", "FILE1"]
-
-// 3. 原地排序 / In-place stable sort
-let chapters = ["第10章", "第2章", "第1章"]
-@natsort.sort_in_place(chapters)
-// chapters => ["第1章", "第2章", "第10章"]
-
-// 4. 按字段对自定义结构数组排序 / Sort records by a string key
-struct Release {
-  tag : String
-  notes : String
+///|
+fn main {
+  let files = ["file10.txt", "file2.txt", "file1.txt", "file02.txt"]
+  for file in @natsort.sorted(files) {
+    println(file)
+  }
+  let opts = @natsort.Options::new(ignore_case=true, descending=true)
+  let rows = [(1, "v2"), (2, "V10")]
+  let releases = @natsort.sorted_by_key(rows, row => row.1, opts~)
+  println(releases[0].1) // V10
+  let chapters = ["第10章", "第2章", "第1章"]
+  @natsort.sort_in_place(chapters)
+  println(chapters[1]) // 第2章
+  let paths = ["ep10/clip2.mp4", "ep2/clip10.mp4"]
+  println(@natsort.sorted_paths(paths)[0]) // ep2/clip10.mp4
+  println(@natsort.sorted_paths(paths, basename=true)[0]) // ep10/clip2.mp4
 }
-
-let releases = [
-  { tag: "v1.10.0", notes: "minor" },
-  { tag: "v1.2.0", notes: "base" },
-  { tag: "v1.2.10", notes: "patch" },
-]
-let sorted_releases = @natsort.sorted_by_key(releases, r => r.tag)
-// tags => ["v1.2.0", "v1.2.10", "v1.10.0"]
 ```
 
 ---
@@ -120,21 +162,28 @@ Windows PowerShell:
 "File2`nfile10`nFILE1`nfile02" | moon run cmd/main -- -ri
 ```
 
-### 从文件读取 / Read from One or More Files
+### 检查和去重 / Check and deduplicate
 
-```bash
-# 读取单个文件并升序自然排序 / Sort lines from one file
-moon run cmd/main -- files.txt
-
-# 合并读取多个文件并降序、忽略大小写排序 / Merge multiple files with -r -i
-moon run cmd/main -- -r -i part1.txt part2.txt
-
-# 混用标准输入（-）与文件 / Combine stdin ('-') and a file
-printf "item2\nitem10\n" | moon run cmd/main -- - extra.txt
-
-# 使用 `--` 处理以 `-` 开头的文件名 / Handle filenames starting with '-'
-moon run cmd/main -- -i -- -leading-dash.txt
+```sh
+moon run cmd/main -- -c examples/versions.txt
+# natsort: line 2: out of order
+moon run cmd/main -- -icu examples/expected/logs.txt
 ```
+
+第一条命令故意演示乱序，第二行是 `v1.2.10`，在 `v1.10.0` 后面。诊断写入 stderr，返回 1。第二条成功，返回 0 且没有输出。参数错误返回 2，读取失败返回 1。
+The first command intentionally exits 1 and writes the diagnostic to stderr. The second exits 0 silently. Usage errors exit 2 and read failures exit 1.
+
+- `-c` 逐行检查原输入，只保留上一行。多个文件及标准输入连续编号，从 1 开始。Check streams in input order, counting lines from 1 across files and stdin. Stop at the first error.
+- `-u` 排序后只保留每组最早出现的原文。普通排序需将所有行放入内存。Stable deduplication uses the selected comparator. With `-iu`, `Part_2.log` and `part_2.log` tie, while `part_02.log` stays distinct. Sorting buffers the input.
+- `-cu` 检查严格有序，重复也报错。可与 `-r`、`-i` 和任一路径模式组合。Check strict order with no equal neighbors. Reverse order, case folding and the selected path mode also apply.
+
+### 路径边界 / Path rules
+
+`--path-aware` 与 `--basename` 互斥。两种斜杠等价，原样输出。保留开头、连续和结尾的空段，`dir/` 的文件名为空。不解析 `.` 或 `..`，不访问文件系统。
+The path modes are mutually exclusive. Both slash styles delimit components and original spelling is preserved. Leading, repeated and trailing separators create empty components. A trailing separator gives an empty basename. Dot components are literal.
+
+逐段模式先在每段内完成自然比较，包括前导零决胜。公共段相等时，段数少者在前。默认模式仍按整行比较。
+Path mode resolves padding within each component, so `ep2/z` precedes `ep02/a`. With equal shared components, shorter paths come first. Plain mode compares whole lines and places `ep02/a` first.
 
 ### 支持的参数 / CLI Options
 
@@ -142,6 +191,10 @@ moon run cmd/main -- -i -- -leading-dash.txt
 | --- | --- |
 | `-r`, `--reverse` | 降序自然排序 / Reverse the sort order (descending) |
 | `-i`, `--ignore-case` | 忽略 ASCII 大小写 / Compare ASCII letters case-insensitively |
+| `--path-aware` | 逐段排序 / Compare paths component by component |
+| `--basename` | 只按最后一段排序 / Compare only the last component |
+| `-c`, `--check` | 检查原始顺序 / Check input order without sorting |
+| `-u`, `--unique` | 每组保留第一条 / Keep the first equivalent line |
 | `-ri` / `-ir` | 组合短参数 / Combined short flags |
 | `-h`, `--help` | 打印帮助信息并退出 / Show help text and exit |
 | `--` | 停止解析选项，后续均视为文件路径 / Treat all remaining arguments as file paths |
@@ -179,6 +232,8 @@ pub fn Options::new(
 | 签名 / Signature | 说明 / Description |
 | --- | --- |
 | `pub fn compare(a : String, b : String, opts~ : Options = Options::default()) -> Int32` | 按自然顺序比较 `a` 和 `b`，严格返回 `-1`、`0` 或 `1`。开启 `descending` 时仅反转非零值，平局仍返回 `0`。Compares `a` and `b`, returning `-1`, `0`, or `1`; `descending` negates non-zero results while keeping ties `0`. |
+| `compare_path(a : String, b : String, basename? : Bool, opts? : Options) -> Int32` | 逐段比较，basename 默认为 false / Natural path comparison, optionally basename only |
+| `sorted_paths(items : Array[String], basename? : Bool, opts? : Options) -> Array[String]` | 稳定排序副本 / Stable path-sorted copy |
 | `pub fn sorted(items : Array[String], opts~ : Options = Options::default()) -> Array[String]` | 返回自然排序后的新数组，不修改原数组，稳定排序。Returns a newly allocated naturally sorted array (stable; does not mutate `items`). |
 | `pub fn sort_in_place(items : Array[String], opts~ : Options = Options::default()) -> Unit` | 原地稳定自然排序。Sorts `items` in place in natural order (stable). |
 | `pub fn[T] sorted_by_key(items : Array[T], key : (T) -> String, opts~ : Options = Options::default()) -> Array[T]` | 提取字符串键对任意类型数组做稳定自然排序并返回新数组。Sorts any array stably by a projected `String` key and returns a new array. |
@@ -228,46 +283,18 @@ pub fn Options::new(
 
 ---
 
-## 架构 / Architecture
+## 代码导航 / Source guide
 
-```text
-moon_natsort/
-├── .github/workflows/
-│   ├── stable_check.yml  # Ubuntu / Windows CI
-│   ├── macos_manual.yml  # macOS 手动验证
-│   └── moonbit_checks.yml  # 共享检查步骤
-├── moon.mod              # 模块元数据（2026 新格式，MIT）
-├── moon.pkg              # 根库包配置（零第三方依赖）
-├── natsort.mbt           # 零拷贝切分 → 逐段比较 → 排序 API
-├── edge_test.mbt, options_test.mbt, order_test.mbt  # 40 个补充回归测试
-├── natsort_test.mbt      # 54 个黑盒单元测试（边界、选项、表格驱动、稳定性与序公理）
-├── pkg.generated.mbti    # 自动生成的根包公开接口
-├── cmd/main/
-│   ├── moon.pkg          # CLI 包配置（supported_targets = "native+wasm"）
-│   ├── cli.mbt           # 参数解析、帮助文案、BOM 剥离与行读取辅助
-│   ├── main.mbt          # 异步 CLI 入口（标准输入与多文件按行读取排序）
-│   ├── cli_wbtest.mbt    # 13 个 CLI 参数与异步流白盒测试
-│   └── pkg.generated.mbti
-├── CHANGELOG.md          # 变更日志
-├── COMMIT_PLAN.md        # 分步提交与 Issue 计划
-└── LICENSE               # MIT
-```
-
-## 路线图 / Roadmap
-
-- [x] 核心比较 `compare` 与 `sorted` / `sort_in_place` / `sorted_by_key`
-- [x] `ignore_case` 与 `descending` 选项及 `Options::new` 构造器
-- [x] 零拷贝 `StringView` 切分与 `lexical_compare` 真字典序修复
-- [x] 命令行工具：从标准输入或文件按行读取并自然排序（支持 `-r`、`-i`、`-ri`、`--help`、`--`、`-`、CRLF/BOM）
-- [x] 107 个确定性单元测试（边界、超长数字、中文/Unicode/Emoji、表格驱动、稳定性、自反/反对称/传递性）
-- [x] 中英双语 README、API 参考、`CHANGELOG.md` 与 GitHub Actions CI
-- [ ] 发布到 mooncakes.io
+- [自然比较 / Comparison](natsort.mbt) · [路径比较 / Paths](path.mbt)
+- [解析 / Parsing](cmd/main/cli.mbt) · [检查与去重 / Check and unique](cmd/main/order.mbt) · [输入输出 / I/O](cmd/main/main.mbt)
+- [示例 / Fixtures](examples/) · [规模测试 / Scale test](scale_test.mbt)
 
 ## 开发与验证 / Development & Verification
 
 ```bash
 moon fmt
 moon check --deny-warn --target all
+moon build --target all --debug
 moon test --target all
 moon info
 ```
@@ -278,10 +305,25 @@ macOS 单独手动运行。在 [macOS manual checks](https://github.com/taffynb6
 
 Pushes to main and pull requests run on Ubuntu and Windows. For macOS, select Actions → macOS manual checks → Run workflow and choose a branch.
 
-## 复现与维护 / Reproduction and maintenance
+## 复现与性能 / Verification and performance
 
-库测试共 94 项，Wasm 与 native 另有 13 项 CLI 测试。JS 和 Wasm-GC 只运行库测试。测试中的 256 条交错记录用于验证相等键不会被重新排列。旧版仅含 ignore_case 的字面量可迁移到 `Options::new(ignore_case=true)`。
-All backends run 94 library tests. Wasm and native also run 13 CLI tests. The stability regression interleaves 256 records. Use `Options::new(ignore_case=true)` to migrate older single-field literals.
+| Target | Library | CLI | Total |
+| --- | ---: | ---: | ---: |
+| Wasm | 104 | 27 | 131 |
+| Native | 104 | 27 | 131 |
+| Wasm-GC | 104 | — | 104 |
+| JS | 104 | — | 104 |
+
+共 131 个不同测试。命令行仅支持 Wasm 和 native，其他两个后端运行完整库测试。
+There are 131 distinct tests. The CLI targets Wasm and native, and all four targets run the library tests.
+
+```sh
+moon test scale_test.mbt --target wasm
+moon bench --target wasm
+```
+
+`scale_test.mbt` 生成视频、图片、日志和中文章节名各 2,500 条。步长 7,919 与 10,000 互质，保证打乱后每一项恰好出现一次。每个后端都检查完整的 10,000 个位置，并确认输入未被修改。基准单独计时，包含复制和稳定排序，排除生成数据的时间。CI 不设置耗时门槛。
+The scale test compares every output against a reference generated directly from numeric rank. Its input is a fixed permutation of four filename families. The separate benchmark times the public sorted-copy API on the same input each iteration. Timing varies by machine and is never a CI pass criterion.
 
 [Changes](CHANGELOG.md) · [CI](https://github.com/taffynb66612-dev/moon_natsort/actions/workflows/stable_check.yml)
 
