@@ -9,6 +9,27 @@
 
 参赛项目 / Hackathon entry · [MoonBit 线上开源黑客松 2026–2027](https://moonbitlang.github.io/Hackathon2026/)
 
+## 安装 / Installation
+
+在要使用本库的 MoonBit 项目根目录运行以下命令。
+Run this in the root of the MoonBit project that will use the library.
+
+```sh
+moon add taffynb66612-dev/moon_natsort
+```
+
+在调用方的 `moon.pkg` 中加入以下导入声明。下方示例使用别名 `@natsort`。
+Add this import to the consuming package's `moon.pkg`. The examples use the alias `@natsort`.
+
+```text
+import {
+  "taffynb66612-dev/moon_natsort" @natsort,
+}
+```
+
+`moon add` 添加库依赖。要运行下方的 CLI 和示例脚本，请先克隆[源码仓库](https://github.com/taffynb66612-dev/moon_natsort)并进入仓库根目录。
+`moon add` adds the library dependency. Run the CLI commands and demo script below from the root of a clone of this repository.
+
 ## 一键演示 / Quick demo
 
 安装 MoonBit 后，在仓库根目录用 Bash 或 Git Bash 运行以下命令。脚本逐一对照 `examples/expected/`，再用 `--check` 检查结果。全程离线，不需要真实的媒体文件。
@@ -61,8 +82,8 @@ moon run cmd/main -- examples/versions.txt
 moon run cmd/main -- -iu examples/logs.txt
 ```
 
-同名的 `clip2.mp4` 来自两个目录。按文件名排序时，原先排在前面的 `ep10/clip2.mp4` 仍然在前。加上 `-u` 只输出这一条。
-In basename mode the two copies of `clip2.mp4` tie. Stable order keeps the ep10 entry first. With `-u`, only that entry survives.
+同名的 `clip2.mp4` 来自两个目录。按文件名排序时，原始输入中先出现的 `ep10/clip2.mp4` 仍然在前。加上 `-u`，这两条中只保留它。
+In basename mode the two copies of `clip2.mp4` tie. Stable sorting keeps `ep10/clip2.mp4` first because it occurs earlier in the input. With `-u`, only that copy survives.
 
 ## 为什么需要它 / Why
 
@@ -79,7 +100,8 @@ Ordinary string sorting compares character by character, so `"file10"` comes bef
 
 ## 本地引用 / Local development
 
-本地开发时，在相邻的消费项目中将以下依赖并入 `moon.mod`。For local development, merge this dependency into the adjacent consumer's `moon.mod`.
+要直接使用相邻目录中的源码，可跳过 `moon add`，将以下依赖并入使用方的 `moon.mod`。
+To use a local checkout, skip `moon add` and merge this dependency into the adjacent consumer's `moon.mod`.
 
 ```text
 import {
@@ -87,18 +109,10 @@ import {
 }
 ```
 
-在消费项目运行 `moon work init . ../moon_natsort`，已有工作区则用 `moon work use ../moon_natsort`。发布到 Mooncakes 后也可使用 `moon add taffynb66612-dev/moon_natsort`。
-Run the workspace command above from the consumer, using `moon work use` for an existing workspace. The registry command applies only after publication.
+在使用方项目中运行 `moon work init . ../moon_natsort`，已有工作区则用 `moon work use ../moon_natsort`。`moon.pkg` 的导入方式与上方安装步骤相同。
+Run `moon work init . ../moon_natsort` from the consumer, or `moon work use ../moon_natsort` in an existing workspace. Use the same `moon.pkg` import as above.
 
-在使用方的 `moon.pkg`（2026 新格式）中导入 / Import it in your `moon.pkg`:
-
-```text
-import {
-  "taffynb66612-dev/moon_natsort" @natsort,
-}
-```
-
-### 库代码用法示例 / Library Usage Examples
+## 库代码用法示例 / Library Usage Examples
 
 在消费方的可执行包中保存为 `main.mbt`，执行 `moon run .`。Save as `main.mbt` in an executable consumer package and run `moon run .`.
 

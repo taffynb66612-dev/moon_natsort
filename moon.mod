@@ -8,8 +8,8 @@ repository = "https://github.com/taffynb66612-dev/moon_natsort"
 
 license = "MIT"
 
-keywords = [ "natsort", "natural-sort", "sort", "compare", "strings" ]
+keywords = [ "natsort", "natural-sort", "sort", "paths", "cli" ]
 
-description = "Natural sort order for strings with embedded numbers (file2 before file10), in pure MoonBit."
+description = "Stable natural sorting for strings and file paths in pure MoonBit, with a CLI to sort, check and deduplicate lines."
 
 preferred_target = "wasm"

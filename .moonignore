@@ -1,0 +1,21 @@
+# Ship the library, CLI, tests and documented examples only.
+*
+!/moon.mod
+!/moon.pkg
+!/*.mbt
+!/pkg.generated.mbti
+!/README.md
+!/LICENSE
+!/CHANGELOG.md
+
+!/cmd/
+!/cmd/main/
+!/cmd/main/moon.pkg
+!/cmd/main/*.mbt
+!/cmd/main/pkg.generated.mbti
+
+!/examples/
+!/examples/demo.sh
+!/examples/*.txt
+!/examples/expected/
+!/examples/expected/*.txt
