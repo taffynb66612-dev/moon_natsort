@@ -1,0 +1,3 @@
+examples/*.sh text eol=lf
+examples/**/*.txt text eol=lf
+examples/*.txt text eol=lf
