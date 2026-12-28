@@ -57,7 +57,7 @@ fn normalize_order(cmp : Int32) -> Int32 {
 ///|
 /// Scan a single nonempty run. Boundaries can only occur next to ASCII
 /// digits, so neither end can fall inside a UTF-16 surrogate pair.
-fn next_chunk(s : String, start : Int32) -> Chunk {
+fn next_chunk(s : StringView, start : Int32) -> Chunk {
   let digits = is_ascii_digit_unit(s[start])
   let mut end = start + 1
   while end < s.length() && is_ascii_digit_unit(s[end]) == digits {
@@ -134,7 +134,7 @@ fn compare_digit_and_text(digit_first : Bool, text : StringView) -> Int32 {
 
 ///|
 /// Compare `a` and `b` in ascending natural sort order.
-fn compare_asc(a : String, b : String, opts : Options) -> Int32 {
+fn compare_asc(a : StringView, b : StringView, opts : Options) -> Int32 {
   if a == b {
     return 0
   }
@@ -203,7 +203,7 @@ pub fn compare(
   b : String,
   opts~ : Options = Options::default(),
 ) -> Int32 {
-  let ord = compare_asc(a, b, opts)
+  let ord = compare_asc(a[:], b[:], opts)
   if opts.descending {
     -ord
   } else {

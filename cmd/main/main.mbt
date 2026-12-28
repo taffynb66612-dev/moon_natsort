@@ -46,7 +46,7 @@ async fn main {
           @env.exit(1)
         }
       }
-      @moon_natsort.sort_in_place(lines, opts=cfg.opts)
+      lines.mut_view().stable_sort_by((a, b) => cfg.compare_line(a, b))
       let output = format_lines(lines)
       if !output.is_empty() {
         @stdio.stdout.text.write_string(output)

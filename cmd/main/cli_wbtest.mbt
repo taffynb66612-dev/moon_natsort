@@ -2,7 +2,7 @@
 test "parse_args with empty input returns defaults and no files" {
   assert_eq(
     parse_args([]),
-    Run({ opts: @moon_natsort.Options::default(), files: [], }),
+    Run({ mode: Plain, opts: @moon_natsort.Options::default(), files: [], }),
   )
 }
 
@@ -10,11 +10,16 @@ test "parse_args with empty input returns defaults and no files" {
 test "parse_args supports -r, --reverse, -i, and --ignore-case" {
   assert_eq(
     parse_args(["-r"]),
-    Run({ opts: @moon_natsort.Options::new(descending=true), files: [], }),
+    Run({
+      mode: Plain,
+      opts: @moon_natsort.Options::new(descending=true),
+      files: [],
+    }),
   )
   assert_eq(
     parse_args(["--reverse", "--ignore-case"]),
     Run({
+      mode: Plain,
       opts: @moon_natsort.Options::new(ignore_case=true, descending=true),
       files: [],
     }),
@@ -22,6 +27,7 @@ test "parse_args supports -r, --reverse, -i, and --ignore-case" {
   assert_eq(
     parse_args(["-i", "files.txt", "-r"]),
     Run({
+      mode: Plain,
       opts: @moon_natsort.Options::new(ignore_case=true, descending=true),
       files: ["files.txt"],
     }),
@@ -33,6 +39,7 @@ test "parse_args supports combined short flags" {
   assert_eq(
     parse_args(["-ri", "a.txt"]),
     Run({
+      mode: Plain,
       opts: @moon_natsort.Options::new(ignore_case=true, descending=true),
       files: ["a.txt"],
     }),
@@ -40,6 +47,7 @@ test "parse_args supports combined short flags" {
   assert_eq(
     parse_args(["-ir"]),
     Run({
+      mode: Plain,
       opts: @moon_natsort.Options::new(ignore_case=true, descending=true),
       files: [],
     }),
@@ -59,13 +67,18 @@ test "parse_args handles -- separator and - stdin marker" {
   assert_eq(
     parse_args(["-i", "--", "-r", "--help", "a.txt"]),
     Run({
+      mode: Plain,
       opts: @moon_natsort.Options::new(ignore_case=true),
       files: ["-r", "--help", "a.txt"],
     }),
   )
   assert_eq(
     parse_args(["-", "extra.txt"]),
-    Run({ opts: @moon_natsort.Options::default(), files: ["-", "extra.txt"], }),
+    Run({
+      mode: Plain,
+      opts: @moon_natsort.Options::default(),
+      files: ["-", "extra.txt"],
+    }),
   )
 }
 
@@ -81,13 +94,14 @@ test "parse_env_args skips argv[0]" {
   assert_eq(
     parse_env_args(["natsort", "-r", "list.txt"]),
     Run({
+      mode: Plain,
       opts: @moon_natsort.Options::new(descending=true),
       files: ["list.txt"],
     }),
   )
   assert_eq(
     parse_env_args([]),
-    Run({ opts: @moon_natsort.Options::default(), files: [], }),
+    Run({ mode: Plain, opts: @moon_natsort.Options::default(), files: [], }),
   )
 }
 
