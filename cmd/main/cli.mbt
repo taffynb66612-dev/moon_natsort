@@ -13,6 +13,8 @@ struct CliConfig {
   opts : @moon_natsort.Options
   files : Array[String]
   mode : SortMode
+  check : Bool
+  unique : Bool
 }
 
 ///|
@@ -32,6 +34,7 @@ fn help_text() -> String {
     "  moon run cmd/main -- [OPTIONS] [FILE...]", "", "Reads lines from FILE(s), or from standard input when no FILE is given",
     "(or when FILE is '-'), and writes them in natural sort order.", "", "Options:",
     "  -r, --reverse       Reverse the sort order (descending)", "  -i, --ignore-case   Compare ASCII letters case-insensitively",
+    "  -c, --check         Check input only. Report first bad line and exit 1", "  -u, --unique        Keep first equal line. With -c reject equal lines",
     "  --path-aware        Compare each directory and file component", "  --basename          Compare only the final component (stable ties)",
     "  -h, --help          Show this help message and exit", "  --                  Treat all following arguments as file paths",
     "", "Examples:", "  moon run cmd/main -- files.txt", "  moon run cmd/main -- -r -i a.txt b.txt",
@@ -45,6 +48,8 @@ fn help_text() -> String {
 fn parse_args(args : Array[String]) -> CliAction {
   let mut ignore_case = false
   let mut descending = false
+  let mut check = false
+  let mut unique = false
   let mut mode = Plain
   let mut after_double_dash = false
   let files : Array[String] = []
@@ -72,6 +77,14 @@ fn parse_args(args : Array[String]) -> CliAction {
       ignore_case = true
       continue
     }
+    if arg == "--check" {
+      check = true
+      continue
+    }
+    if arg == "--unique" {
+      unique = true
+      continue
+    }
     if arg == "--path-aware" || arg == "--basename" {
       let next = if arg == "--basename" { Basename } else { PathAware }
       if mode != Plain && mode != next {
@@ -90,6 +103,8 @@ fn parse_args(args : Array[String]) -> CliAction {
         match ch {
           'r' => descending = true
           'i' => ignore_case = true
+          'c' => check = true
+          'u' => unique = true
           'h' => return ShowHelp
           _ => return InvalidArg("unknown option: -\{ch}")
         }
@@ -100,6 +115,8 @@ fn parse_args(args : Array[String]) -> CliAction {
   }
   Run({
     mode,
+    check,
+    unique,
     opts: @moon_natsort.Options::new(ignore_case~, descending~),
     files,
   })
@@ -162,9 +179,15 @@ fn strip_bom(line : String) -> String {
 async fn[R : @io.TextReader] append_reader_lines(
   reader : R,
   out : Array[String],
+  checker? : OrderCheck,
 ) -> Unit {
-  let lines = reader.read_lines()
-  for i, line in lines {
-    out.push(if i == 0 { strip_bom(line) } else { line })
+  let mut first = true
+  while reader.read_line() is Some(raw) {
+    let line = if first { strip_bom(raw) } else { raw }
+    first = false
+    match checker {
+      Some(state) => state.accept(line)
+      None => out.push(line)
+    }
   }
 }

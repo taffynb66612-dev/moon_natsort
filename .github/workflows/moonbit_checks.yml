@@ -81,4 +81,19 @@ jobs:
             test "$code" = 2
             test ! -s _build/out.txt
             grep -F 'unknown option' _build/err.txt
+            moon run cmd/main --target "$target" -- -iu examples/logs.txt > _build/logs.txt
+            diff -u examples/expected/logs.txt _build/logs.txt
+            moon run cmd/main --target "$target" -- -ciu _build/logs.txt
+            printf 'x2\nx10\n' > _build/first.txt
+            code=0
+            printf 'x3\nx1\n' | moon run cmd/main --target "$target" -- -c _build/first.txt - > _build/out.txt 2> _build/err.txt || code=$?
+            test "$code" = 1
+            test ! -s _build/out.txt
+            grep -Fx 'natsort: line 3: out of order' _build/err.txt
+            code=0
+            printf 'a2\nA2\n' | moon run cmd/main --target "$target" -- -ciu > _build/out.txt 2> _build/err.txt || code=$?
+            test "$code" = 1
+            test ! -s _build/out.txt
+            grep -Fx 'natsort: line 2: duplicate' _build/err.txt
           done
+          bash examples/demo.sh
