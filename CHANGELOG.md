@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- A [bilingual playground](https://taffynb66612-dev.github.io/moon_natsort/) running the MoonBit comparator in the browser. Compare natural and lexical order, try five sample lists, locate the first ordering violation, and copy or download results. The Pages workflow checks the compiled engine against the CLI fixtures before deployment.
+
 ## [0.2.0] - 2026-12-28
 
 ### Added

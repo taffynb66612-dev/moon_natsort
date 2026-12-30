@@ -4,6 +4,16 @@
 
 **Natural sort order for strings with embedded numbers**, written in pure MoonBit with zero third-party dependencies and no C FFI.
 
+**[在线体验自然排序](https://taffynb66612-dev.github.io/moon_natsort/)** · **[Try it in English](https://taffynb66612-dev.github.io/moon_natsort/?lang=en)** · [Mooncakes](https://mooncakes.io/docs/taffynb66612-dev/moon_natsort)
+
+打开[素材路径样例](https://taffynb66612-dev.github.io/moon_natsort/?sample=assets)，先看「路径分段」怎样排列 `ep2` 和 `ep10`，再切到「仅文件名」看 `clip2.mp4` 怎样跨目录排在一起。点击「字典序」可对照整行逐字符比较的结果。
+
+Open the [media sample](https://taffynb66612-dev.github.io/moon_natsort/?lang=en&sample=assets). Switch from **Path** to **Filename** to group matching filenames across folders. Select **Lexical** to compare whole lines character by character.
+
+网页用同一份 MoonBit 库在浏览器本地排序。可粘贴或拖入 UTF-8 文本，最多 10,000 行、1 MiB。清单不会上传。
+
+The playground runs this MoonBit library in your browser. Paste or drop a UTF-8 list of up to 10,000 lines and 1 MiB. The list stays on your device.
+
 > **v0.2.0** · 104 个库测试，27 个 CLI 测试。Ubuntu 和 Windows 自动验证，macOS 手动运行。
 > 104 library tests and 27 CLI tests. Automatic checks run on Ubuntu and Windows, with a separate manual workflow for macOS.
 
@@ -316,6 +326,7 @@ pub fn Options::new(
 - [自然比较 / Comparison](natsort.mbt) · [路径比较 / Paths](path.mbt)
 - [解析 / Parsing](cmd/main/cli.mbt) · [检查与去重 / Check and unique](cmd/main/order.mbt) · [输入输出 / I/O](cmd/main/main.mbt)
 - [示例 / Fixtures](examples/) · [规模测试 / Scale test](scale_test.mbt)
+- [浏览器接口 / Browser API](https://github.com/taffynb66612-dev/moon_natsort/tree/main/cmd/web) · [界面 / Web UI](https://github.com/taffynb66612-dev/moon_natsort/tree/main/web)
 
 ## 开发与验证 / Development & Verification
 
@@ -332,6 +343,22 @@ moon info
 macOS 单独手动运行。在 [macOS manual checks](https://github.com/taffynb66612-dev/moon_natsort/actions/workflows/macos_manual.yml) 选择 Run workflow，选定分支并确认。该任务与 Ubuntu 和 Windows 共用检查步骤。
 
 Pushes to main and pull requests run on Ubuntu and Windows. For macOS, select Actions → macOS manual checks → Run workflow and choose a branch.
+
+### 在本地运行网页 / Run the playground locally
+
+在源码仓库根目录使用 MoonBit、Node.js 22 和 Python 3。构建脚本把 MoonBit 编译为 JavaScript，从仓库里的文本样例生成预设，输出到 `_build/site`。
+
+From a checkout, use MoonBit, Node.js 22 and Python 3. The build compiles MoonBit to JavaScript and bundles the text samples into `_build/site`.
+
+```sh
+node scripts/build-web.mjs
+node scripts/test-web-engine.mjs _build/site/engine.mjs
+python -m http.server 8080 --bind 127.0.0.1 --directory _build/site
+```
+
+打开 [127.0.0.1:8080](http://127.0.0.1:8080/)。[网页工作流](https://github.com/taffynb66612-dev/moon_natsort/actions/workflows/pages.yml)在 PR 中构建并验证样例，仅从 `main` 发布到 GitHub Pages。
+
+Visit [127.0.0.1:8080](http://127.0.0.1:8080/). The Pages workflow builds and tests pull requests and deploys only from `main`.
 
 ## 复现与性能 / Verification and performance
 
