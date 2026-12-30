@@ -136,3 +136,7 @@ jobs:
             grep -Fx 'natsort: line 2: duplicate' _build/err.txt
           done
           bash examples/demo.sh
+
+      - name: Replay natural-order comparisons against the recorded matrix
+        if: runner.os == 'Linux'
+        run: python3 verification/crosscheck.py
