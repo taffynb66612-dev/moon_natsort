@@ -18,6 +18,8 @@ pub fn[T] sorted_by_cached_key(Array[T], (T) -> String, opts? : Options) -> Arra
 
 pub fn[T] sorted_by_key(Array[T], (T) -> String, opts? : Options) -> Array[T]
 
+pub fn[T] sorted_by_key_with_shared_prefix(Array[T], (T) -> String, opts? : Options) -> Array[T]
+
 pub fn sorted_paths(Array[String], basename? : Bool, opts? : Options) -> Array[String]
 
 // Errors

@@ -68,6 +68,11 @@ def verify(base, registry):
         "main.mbt": example(readme, "## 库代码用法示例 / Library Usage Examples", "moonbit"),
         "cache_wbtest.mbt": example(readme, "### 重复取键的成本 / When to cache keys", "moonbit"),
     }
+    # A checkout can document APIs that have not reached the registry yet.
+    if "### 长公共前缀 / Shared prefixes\n" in readme or not registry:
+        files["prefix_wbtest.mbt"] = example(
+            readme, "### 长公共前缀 / Shared prefixes", "moonbit"
+        )
     for name, text in files.items():
         (consumer / name).write_text(text, encoding="utf-8")
     moon(consumer, "check", "--target", "all", "--deny-warn")
@@ -76,7 +81,7 @@ def verify(base, registry):
                 "V10", "第2章", "ep2/clip10.mp4", "ep10/clip2.mp4"]
     for target in ("wasm", "wasm-gc", "js", "native"):
         result = subprocess.check_output(
-            ["moon", "run", ".", "--target", target], cwd=consumer
+            ["moon", "run", ".", "--target", target, "-j", "2"], cwd=consumer
         ).decode("utf-8").splitlines()
         if result != expected:
             raise SystemExit(f"Unexpected {target} output: {result!r}")
