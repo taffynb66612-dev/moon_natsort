@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Recognize full shared runs that end exactly at the first differing character, including the common stem of numbered regression files. Compare three sorting strategies on a local list with `verification/profile`. The report contains only the row count and timings.
 - Sort a headerless TSV manifest by its second column with `examples/manifest`. Offline and live checks compare the CLI and typed records with numeric filename IDs from two pinned public trees.
 - Link to a bilingual feedback template from the demo without including user input or options.
 - Opt into `sorted_by_key_with_shared_prefix` for whole-string natural keys with common runs. Extract once per record and keep the existing tie, case and direction rules. All 0.3.0 APIs retain their signatures.

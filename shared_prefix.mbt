@@ -1,13 +1,22 @@
 ///|
-/// Keep the last shared run. A divergence may still be inside that run:
-/// trimming "f1" from "f19" and "f100" would compare 9 against 00.
-/// Transitions next to ASCII digits also cannot split a surrogate pair.
+/// Skip only complete runs with a remainder in both keys. "clip2" and
+/// "clip19" diverge exactly at a boundary. In "f19" and "f100", trimming
+/// "f1" would instead compare 9 against 00. A transition next to an
+/// ASCII digit cannot split a surrogate pair.
 fn complete_prefix(a : String, b : String) -> StringView {
   let limit = a.length().min(b.length())
   let mut end = 0
   while end < limit && a[end] == b[end] {
     end += 1
   }
+  if end > 0 && end < limit {
+    let before = is_ascii_digit_unit(a[end - 1])
+    if is_ascii_digit_unit(a[end]) != before &&
+      is_ascii_digit_unit(b[end]) != before {
+      return a[:end]
+    }
+  }
+  // Earlier positions are identical on both sides, so one check suffices.
   for i = end - 1; i > 0; i = i - 1 {
     if is_ascii_digit_unit(a[i - 1]) != is_ascii_digit_unit(a[i]) {
       return a[:i]

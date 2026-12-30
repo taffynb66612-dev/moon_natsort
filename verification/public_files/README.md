@@ -10,10 +10,13 @@ Run from the repository root with Python 3.9+ and MoonBit. Offline mode uses the
 
 ```sh
 python3 verification/public_files/check.py
+python3 verification/public_files/check.py --profile
 python3 verification/public_files/check.py --target both --live
 ```
 
 Windows 上若命令名为 `python`，用它代替 `python3`。Use `python` on Windows if needed.
+
+加上 `--profile` 后，脚本还会在相同的 1,326 个 Go 文件名上[测试三种整串排序方法](../profile)。计时结果不影响测试通过与否。The optional profiler verifies complete results on the Go paths in lexical order. CI checks the output format and never imposes timing thresholds.
 
 ## 数据与预期 / Inputs and oracle
 
