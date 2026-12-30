@@ -169,12 +169,26 @@ printf "File2\nfile10\nFILE1\nfile02\n" | moon run cmd/main -- -r -i
 # FILE1
 ```
 
-Windows PowerShell:
+#### Windows PowerShell 5.1 / PowerShell 7
+
+Windows PowerShell 5.1 默认用 ASCII 向外部程序传递管道文本，中文可能变成 `?`。请复制整个代码块运行。示例临时使用 UTF-8，结束时恢复控制台编码。
+Windows PowerShell 5.1 sends piped text to external commands as ASCII by default. Run the whole block to preserve Chinese characters. It uses UTF-8 locally and restores the console encoding on exit.
 
 ```powershell
-"file10.txt`nfile2.txt`nfile1.txt`n第10章`n第2章" | moon run cmd/main
-"File2`nfile10`nFILE1`nfile02" | moon run cmd/main -- -ri
+& {
+    $original = [Console]::OutputEncoding
+    try {
+        $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+        [Console]::OutputEncoding = $OutputEncoding
+        "file10.txt`nfile2.txt`nfile1.txt`n第10章`n第2章" | moon run cmd/main
+        "File2`nfile10`nFILE1`nfile02" | moon run cmd/main -- -ri
+    } finally {
+        [Console]::OutputEncoding = $original
+    }
+}
 ```
+
+第一组输出的最后两行应为 `第2章`、`第10章`。The first command should end with `第2章` followed by `第10章`.
 
 ### 检查和去重 / Check and deduplicate
 
