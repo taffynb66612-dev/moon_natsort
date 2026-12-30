@@ -66,6 +66,36 @@ jobs:
       - name: Run tests on all targets
         run: moon test --target all
 
+      - name: Check duplicate handling across two files
+        shell: bash
+        run: |
+          # The equal pair straddles a CRLF file and an unterminated final line.
+          printf 'x1\r\nx2\r\n' > _build/left.txt
+          printf 'X2' > _build/right.txt
+          printf 'natsort: line 3: duplicate\n' > _build/duplicate.txt
+          run_cli() {
+            moon run cmd/main --target "$target" -- "$@" > _build/out.txt 2> _build/err.txt
+          }
+          for target in wasm native; do
+            echo "Cross-file checks on $target"
+            run_cli -ci _build/left.txt _build/right.txt
+            test ! -s _build/out.txt
+            test ! -s _build/err.txt
+
+            code=0
+            run_cli -ciu _build/left.txt _build/right.txt || code=$?
+            test "$code" = 1
+            test ! -s _build/out.txt
+            diff -u _build/duplicate.txt _build/err.txt
+
+            run_cli -iu _build/left.txt _build/right.txt
+            test ! -s _build/err.txt
+            printf 'x1\nx2\n' | diff -u - _build/out.txt
+            run_cli -iu _build/right.txt _build/left.txt
+            test ! -s _build/err.txt
+            printf 'x1\nX2\n' | diff -u - _build/out.txt
+          done
+
       - name: Smoke-test CLI (--help and stdin)
         if: runner.os != 'Windows'
         shell: bash
