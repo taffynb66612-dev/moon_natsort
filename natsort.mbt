@@ -82,6 +82,13 @@ fn strip_leading_zeros(s : StringView) -> StringView {
 }
 
 ///|
+/// Both comparison paths receive at least one digit per numeric run.
+fn compare_significant_digits(a : StringView, b : StringView) -> Int32 {
+  let by_length = a.length().compare(b.length())
+  normalize_order(if by_length != 0 { by_length } else { a.lexical_compare(b) })
+}
+
+///|
 /// Compare two digit runs by numeric value without converting to fixed-width
 /// integers, so arbitrarily long numbers are handled exactly.
 /// Returns `(numeric_order, leading_zero_order)`; the second value is only
@@ -89,11 +96,9 @@ fn strip_leading_zeros(s : StringView) -> StringView {
 fn compare_digit_runs(a : StringView, b : StringView) -> (Int32, Int32) {
   let sa = strip_leading_zeros(a)
   let sb = strip_leading_zeros(b)
-  let by_length = sa.length().compare(sb.length())
-  let numeric = if by_length != 0 { by_length } else { sa.lexical_compare(sb) }
   // Fewer leading zeros sorts first: "0" < "00", "1" < "01" < "001".
   let zeros = (a.length() - sa.length()).compare(b.length() - sb.length())
-  (normalize_order(numeric), normalize_order(zeros))
+  (compare_significant_digits(sa, sb), normalize_order(zeros))
 }
 
 ///|

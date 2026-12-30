@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Accept standalone CR alongside LF and CRLF in the streaming CLI, matching the browser. Keep CRLF as one delimiter across read boundaries and handle a leading BOM per input. Document the separate MoonX and GNU version sort implementations.
 
 ### Added
+- Reusable `NaturalKey` and opt-in `sorted_by_cached_key` with one projection per item. Added equivalence tests and direct versus cached benchmarks including expensive fields and identical keys.
 - A [bilingual playground](https://taffynb66612-dev.github.io/moon_natsort/) running the MoonBit comparator in the browser. Compare natural and lexical order, try five sample lists, locate the first ordering violation, and copy or download results. The Pages workflow checks the compiled engine against the CLI fixtures before deployment.
 
 ## [0.2.0] - 2026-12-28

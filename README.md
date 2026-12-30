@@ -14,8 +14,8 @@ Open the [media sample](https://taffynb66612-dev.github.io/moon_natsort/?lang=en
 
 The playground runs this MoonBit library in your browser. Paste or drop a UTF-8 list of up to 10,000 lines and 1 MiB. The list stays on your device.
 
-> **main** · 104 个库测试，30 个 CLI 测试。Ubuntu 和 Windows 自动验证，macOS 手动运行。
-> 104 library tests and 30 CLI tests. Automatic checks run on Ubuntu and Windows, with a separate manual workflow for macOS.
+> **main** · 111 个库测试，30 个 CLI 测试。Ubuntu 和 Windows 自动验证，macOS 手动运行。
+> 111 library tests and 30 CLI tests. Automatic checks run on Ubuntu and Windows, with a separate manual workflow for macOS.
 
 参赛项目 / Hackathon entry · [MoonBit 线上开源黑客松 2026–2027](https://moonbitlang.github.io/Hackathon2026/)
 
@@ -278,6 +278,29 @@ pub fn Options::new(
 | `pub fn sorted(items : Array[String], opts~ : Options = Options::default()) -> Array[String]` | 返回自然排序后的新数组，不修改原数组，稳定排序。Returns a newly allocated naturally sorted array (stable; does not mutate `items`). |
 | `pub fn sort_in_place(items : Array[String], opts~ : Options = Options::default()) -> Unit` | 原地稳定自然排序。Sorts `items` in place in natural order (stable). |
 | `pub fn[T] sorted_by_key(items : Array[T], key : (T) -> String, opts~ : Options = Options::default()) -> Array[T]` | 提取字符串键对任意类型数组做稳定自然排序并返回新数组。Sorts any array stably by a projected `String` key and returns a new array. |
+| `sorted_by_cached_key(items, key, opts~)` | 每项取键一次，预解析后稳定排序，返回副本 / Extract once per item, sort on prepared keys and return a stable copy |
+| `NaturalKey::new(source : String) -> NaturalKey` | 为整串比较预解析数字和文本段 / Prepare a whole-string key for reuse |
+| `NaturalKey::compare(self, other, opts~) -> Int32` | 与 `compare` 的选项和返回值相同 / Same options and result as `compare` |
+
+### 重复取键的成本 / When to cache keys
+
+以上三个新接口在 `main` 源码中可用，已发布的 0.2.0 尚未包含它们。以下示例使用源码依赖和前文的 `@natsort` 别名。
+These three APIs are available in a source checkout. The published 0.2.0 predates them. Use a local dependency and the `@natsort` alias above.
+
+```moonbit
+let rows = ["1\tclip10.mp4", "2\tclip2.mp4"]
+let ordered = @natsort.sorted_by_cached_key(rows, row => {
+  row.split("\t").nth(1).unwrap().to_owned()
+})
+assert_eq(ordered, ["2\tclip2.mp4", "1\tclip10.mp4"])
+let a = @natsort.NaturalKey::new("file2")
+let b = @natsort.NaturalKey::new("file10")
+assert_eq(a.compare(b), -1)
+```
+
+示例假定每行均有第二列。字段提取开销高时，可用缓存将取键次数固定为记录数。相等的短键可直接比较，优先用 `sorted_by_key`。预解析键保留原字符串，按整串比较，路径分段请继续使用 `sorted_paths`。
+The example assumes every row has a second column. Cache costly projections to call them once per record. Direct sorting is cheaper for identical short keys. A prepared key retains its source and compares a whole string. Use `sorted_paths` for path components.
+
 
 ---
 
@@ -369,13 +392,13 @@ Visit [127.0.0.1:8080](http://127.0.0.1:8080/). The Pages workflow builds and te
 
 | Target | Library | CLI | Total |
 | --- | ---: | ---: | ---: |
-| Wasm | 104 | 30 | 134 |
-| Native | 104 | 30 | 134 |
-| Wasm-GC | 104 | — | 104 |
-| JS | 104 | — | 104 |
+| Wasm | 111 | 30 | 141 |
+| Native | 111 | 30 | 141 |
+| Wasm-GC | 111 | — | 111 |
+| JS | 111 | — | 111 |
 
-共 134 个不同测试。命令行仅支持 Wasm 和 native，其他两个后端运行完整库测试。
-There are 134 distinct tests. The CLI targets Wasm and native, and all four targets run the library tests.
+共 141 个不同测试。命令行仅支持 Wasm 和 native，其他两个后端运行完整库测试。
+There are 141 distinct tests. The CLI targets Wasm and native, and all four targets run the library tests.
 
 ```sh
 moon test scale_test.mbt --target wasm
@@ -384,6 +407,28 @@ moon bench --target wasm
 
 `scale_test.mbt` 生成视频、图片、日志和中文章节名各 2,500 条。步长 7,919 与 10,000 互质，保证打乱后每一项恰好出现一次。每个后端都检查完整的 10,000 个位置，并确认输入未被修改。基准单独计时，包含复制和稳定排序，排除生成数据的时间。CI 不设置耗时门槛。
 The scale test compares every output against a reference generated directly from numeric rank. Its input is a fixed permutation of four filename families. The separate benchmark times the public sorted-copy API on the same input each iteration. Timing varies by machine and is never a CI pass criterion.
+
+### 排序键性能对照 / Key benchmarks
+
+```sh
+moon bench keyed_bench_test.mbt --target wasm --release --no-parallelize
+moon bench keyed_bench_test.mbt --target js --release --no-parallelize
+```
+
+2026-12-30 · Windows x64 · Intel Core i7-14650HX · `moonc v1.0.0-rc3+59b6157b9` · Node.js 26.15.0。每格为五批次的平均耗时 ± 标准差，单位毫秒。
+Each cell shows the mean and standard deviation across five batches in milliseconds. Timings are local observations.
+
+| 数据 / Data | Wasm direct | Wasm cached | JS direct | JS cached |
+| --- | ---: | ---: | ---: | ---: |
+| 10,000 短键 / short | 41.34 ± 4.07 | 14.84 ± 3.92 | 29.71 ± 4.92 | 18.22 ± 1.29 |
+| 10,000 长公共前缀 / shared prefix | 242.30 ± 24.51 | 79.84 ± 16.58 | 361.15 ± 14.01 | 141.24 ± 14.62 |
+| 10,000 TSV | 439.67 ± 24.78 | 64.23 ± 3.46 | 407.91 ± 36.76 | 175.58 ± 35.27 |
+| 100,000 TSV | 4,470 ± 399 | 759.69 ± 5.44 | 6,560 ± 1,720 | 3,230 ± 791 |
+| 10,000 相同短键 / identical | 0.186 ± 0.019 | 6.74 ± 0.24 | 0.192 ± 0.007 | 6.79 ± 0.38 |
+
+[基准源码 / Benchmark](keyed_bench_test.mbt) 在计时前核对两组结果。两者输入相同，均包含提取键、排序和创建结果，缓存版每轮还要构建缓存。TSV 从第二列提取含多段数字的路径，按整串比较。10 万行上 Wasm 约为原来的 5.9 倍速，JS 约 2.0 倍。全部相等时直接比较能立即返回，缓存却仍要为每项分段。缓存另需保存记录、键文本和各段视图，额外空间随其总量线性增长。未测量峰值内存。
+
+Both strategies check the full output against numeric rank before timing. Each timed call includes projection, sorting and output allocation, including preparation for the cached strategy. Data generation is excluded. TSV keys use column two as a whole string. Equal strings allow an immediate return in direct mode. Cached sorting still builds every key and retains records, strings and run views, using linear extra space in their total size. Peak memory was not measured. See [correctness tests](cached_key_test.mbt).
 
 [Changes](CHANGELOG.md) · [CI](https://github.com/taffynb66612-dev/moon_natsort/actions/workflows/stable_check.yml)
 

@@ -14,6 +14,8 @@ pub fn sort_in_place(Array[String], opts? : Options) -> Unit
 
 pub fn sorted(Array[String], opts? : Options) -> Array[String]
 
+pub fn[T] sorted_by_cached_key(Array[T], (T) -> String, opts? : Options) -> Array[T]
+
 pub fn[T] sorted_by_key(Array[T], (T) -> String, opts? : Options) -> Array[T]
 
 pub fn sorted_paths(Array[String], basename? : Bool, opts? : Options) -> Array[String]
@@ -21,6 +23,10 @@ pub fn sorted_paths(Array[String], basename? : Bool, opts? : Options) -> Array[S
 // Errors
 
 // Types and methods
+type NaturalKey
+pub fn NaturalKey::compare(Self, Self, opts? : Options) -> Int32
+pub fn NaturalKey::new(String) -> Self
+
 #derive(Eq, @debug.Debug)
 pub(all) struct Options {
   ignore_case : Bool
