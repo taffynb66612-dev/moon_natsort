@@ -347,6 +347,12 @@ The example assumes every row has a second column. Cache costly projections to c
 例如，本库将 `v1` 排在 `v1~rc1` 之前，GNU 版本排序则把含 `~` 的预发布版本排在前面。
 For example, this library orders `v1` before `v1~rc1`. GNU version sort puts the tilde suffix first.
 
+### 与三个独立实现交叉验证 / External cross-check
+
+[完整矩阵与复跑说明](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification)记录了本库、Python natsort 8.4.0、GNU sort -V 9.0 和 LIQWQ0318/natsort 0.1.0 的输出。每方 16 组、1,085 行。9 组顺序完全一致，7 组展示了前导零、波浪号、标点和 Unicode 等规则差异。例如输入 `a02 a2 a002 a1`，本库按 `a1 a2 a02 a002` 排列。
+
+The [comparison matrix](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification) distinguishes nine shared orders from seven intentional boundary cases. In the repository root, run `python3 verification/crosscheck.py` to replay the recorded expectations against this CLI. Instructions for running all four tools live are in the report. The external packages are isolated from the library.
+
 ---
 
 ## 代码导航 / Source guide
