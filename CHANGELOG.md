@@ -7,10 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-30
+
+### Compatibility
+- Existing comparison, path and sorting APIs retain their signatures and ordering. Cached sorting is opt-in. The CLI now treats standalone CR as a line break. The library still uses only MoonBit core.
+- The Mooncakes package contains the library, sorting CLI, tests and text examples. The browser playground, log indexer and independent validation tools are available in the [source repository](https://github.com/taffynb66612-dev/moon_natsort).
+
 ### Fixed
 - Accept standalone CR alongside LF and CRLF in the streaming CLI, matching the browser. Keep CRLF as one delimiter across read boundaries and handle a leading BOM per input. Document the separate MoonX and GNU version sort implementations.
 
 ### Added
+- Verify the packaged archive in an independent client before publication. The same [verification script](https://github.com/taffynb66612-dev/moon_natsort/blob/main/verification/release.py) can install the published version from Mooncakes.
 - Index GitHub Actions step logs in a ZIP with the Wasm `cmd/logindex` example. Added public job metadata, offline replay and optional checks against live runs of this repository.
 - Cross-checked 16 datasets against Python natsort, GNU version sort and LIQWQ0318/natsort. Added CLI replay to CI and documented how to rerun the four implementations independently.
 - Reusable `NaturalKey` and opt-in `sorted_by_cached_key` with one projection per item. Added equivalence tests and direct versus cached benchmarks including expensive fields and identical keys.

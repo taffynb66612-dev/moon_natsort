@@ -14,8 +14,8 @@ Open the [media sample](https://taffynb66612-dev.github.io/moon_natsort/?lang=en
 
 The playground runs this MoonBit library in your browser. Paste or drop a UTF-8 list of up to 10,000 lines and 1 MiB. The list stays on your device.
 
-> **main** · 111 个库测试，30 个 CLI 测试，5 个日志索引测试。Ubuntu 和 Windows 自动验证，macOS 手动运行。
-> 111 library tests, 30 CLI tests and 5 log index tests. Automatic checks run on Ubuntu and Windows, with a separate manual workflow for macOS.
+> **[v0.3.0](https://mooncakes.io/docs/taffynb66612-dev/moon_natsort@0.3.0)** · 新增可复用的 `NaturalKey` 和每条记录只提取一次键的 `sorted_by_cached_key`。原有接口保持兼容。
+> Reuse a parsed key or extract one key per record with cached sorting. Existing APIs remain available.
 
 参赛项目 / Hackathon entry · [MoonBit 线上开源黑客松 2026–2027](https://moonbitlang.github.io/Hackathon2026/)
 
@@ -26,6 +26,12 @@ Run this in the root of the MoonBit project that will use the library.
 
 ```sh
 moon add taffynb66612-dev/moon_natsort
+```
+
+如需指定本次版本，可改用以下命令。To select this release explicitly, use the following command instead.
+
+```sh
+moon add taffynb66612-dev/moon_natsort@0.3.0
 ```
 
 在调用方的 `moon.pkg` 中加入以下导入声明。下方示例使用别名 `@natsort`。
@@ -136,7 +142,7 @@ To use a local checkout, skip `moon add` and merge this dependency into the adja
 
 ```text
 import {
-  "taffynb66612-dev/moon_natsort@0.2.0",
+  "taffynb66612-dev/moon_natsort@0.3.0",
 }
 ```
 
@@ -175,8 +181,8 @@ fn main {
 
 `cmd/main` provides a zero-dependency CLI backed by MoonBit's core async stdio/fs packages (supports `wasm` and `native` targets, accepting mixed LF, CRLF and standalone CR with an optional UTF-8 BOM per input).
 
-连续的换行保留空行。末尾的分隔符不额外产生一行。已发布的 0.2.0 CLI 仅识别 LF 和 CRLF。
-Consecutive delimiters preserve blank lines. A final terminator adds no extra line. The published 0.2.0 CLI recognizes LF and CRLF only.
+连续的换行保留空行。末尾的分隔符不额外产生一行。自 0.3.0 起，单独的 CR 也会被视为换行。
+Consecutive delimiters preserve blank lines. A final terminator adds no extra line. Standalone CR is recognized as a line break since 0.3.0.
 
 ### 查看帮助 / Show Help
 
@@ -305,18 +311,25 @@ pub fn Options::new(
 
 ### 重复取键的成本 / When to cache keys
 
-以上三个新接口在 `main` 源码中可用，已发布的 0.2.0 尚未包含它们。以下示例使用源码依赖和前文的 `@natsort` 别名。
-These three APIs are available in a source checkout. The published 0.2.0 predates them. Use a local dependency and the `@natsort` alias above.
+安装 0.3.0 后，按上文导入 `@natsort`，将以下示例保存为调用方包中的 `cache_wbtest.mbt`，运行 `moon test`。
+After installing 0.3.0, import `@natsort` as above. Save this as `cache_wbtest.mbt` in your package and run `moon test`.
 
 ```moonbit
-let rows = ["1\tclip10.mp4", "2\tclip2.mp4"]
-let ordered = @natsort.sorted_by_cached_key(rows, row => {
-  row.split("\t").nth(1).unwrap().to_owned()
-})
-assert_eq(ordered, ["2\tclip2.mp4", "1\tclip10.mp4"])
-let a = @natsort.NaturalKey::new("file2")
-let b = @natsort.NaturalKey::new("file10")
-assert_eq(a.compare(b), -1)
+///|
+test "cached natural order" {
+  let rows = ["1\tclip10.mp4", "2\tclip2.mp4"]
+  let mut calls = 0
+  let ordered = @natsort.sorted_by_cached_key(rows, row => {
+    calls += 1
+    row.split("\t").nth(1).unwrap().to_owned()
+  })
+  assert_eq(calls, 2)
+  assert_eq(ordered, ["2\tclip2.mp4", "1\tclip10.mp4"])
+  let a = @natsort.NaturalKey::new("file2")
+  let b = @natsort.NaturalKey::new("file10")
+  assert_eq(a.compare(b), -1)
+  assert_eq(a.compare(b, opts=@natsort.Options::new(descending=true)), 1)
+}
 ```
 
 示例假定每行均有第二列。字段提取开销高时，可用缓存将取键次数固定为记录数。相等的短键可直接比较，优先用 `sorted_by_key`。预解析键保留原字符串，按整串比较，路径分段请继续使用 `sorted_paths`。
@@ -416,6 +429,17 @@ python -m http.server 8080 --bind 127.0.0.1 --directory _build/site
 Visit [127.0.0.1:8080](http://127.0.0.1:8080/). The Pages workflow builds and tests pull requests and deploys only from `main`.
 
 ## 复现与性能 / Verification and performance
+
+Mooncakes 安装包含库、排序 CLI、对应的 141 个独立测试和文本样例。下表统计完整源码仓库，另含 5 个日志索引测试。网页、日志索引和外部对照工具在源码仓库中单独提供。
+The archive ships the library, sorting CLI, their 141 tests and text examples. The repository adds five log index tests, the playground, the indexer and external comparison tools. The table covers the full checkout.
+
+在源码仓库运行以下命令，可用独立项目分别验证打包产物或从 Mooncakes 安装的版本。
+From a checkout, run either [consumer check](https://github.com/taffynb66612-dev/moon_natsort/blob/main/verification/release.py) to test the archive or install this version from Mooncakes.
+
+```sh
+python3 verification/release.py
+python3 verification/release.py --registry
+```
 
 | Target | Library | CLI | Log index | Total |
 | --- | ---: | ---: | ---: | ---: |
