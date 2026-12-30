@@ -66,6 +66,9 @@ jobs:
       - name: Run tests on all targets
         run: moon test --target all
 
+      - name: Check the four sort strategies on eight distributions
+        run: moon run verification/prefix_bench --target wasm --release -- --smoke
+
       - name: Check duplicate handling across two files
         shell: bash
         run: |

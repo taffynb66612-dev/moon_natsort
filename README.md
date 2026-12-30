@@ -17,6 +17,8 @@ The playground runs this MoonBit library in your browser. Paste or drop a UTF-8 
 > **[v0.3.0](https://mooncakes.io/docs/taffynb66612-dev/moon_natsort@0.3.0)** · 新增可复用的 `NaturalKey` 和每条记录只提取一次键的 `sorted_by_cached_key`。原有接口保持兼容。
 > Reuse a parsed key or extract one key per record with cached sorting. Existing APIs remain available.
 
+源码预览 / Source preview · `sorted_by_key_with_shared_prefix` 适用于一批共用较长开头的键。[实测与限制](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/prefix_bench) · This opt-in API is available from a checkout. Mooncakes 0.3.0 provides `sorted_by_cached_key`.
+
 参赛项目 / Hackathon entry · [MoonBit 线上开源黑客松 2026–2027](https://moonbitlang.github.io/Hackathon2026/)
 
 ## 安装 / Installation
@@ -306,6 +308,7 @@ pub fn Options::new(
 | `pub fn sort_in_place(items : Array[String], opts~ : Options = Options::default()) -> Unit` | 原地稳定自然排序。Sorts `items` in place in natural order (stable). |
 | `pub fn[T] sorted_by_key(items : Array[T], key : (T) -> String, opts~ : Options = Options::default()) -> Array[T]` | 提取字符串键对任意类型数组做稳定自然排序并返回新数组。Sorts any array stably by a projected `String` key and returns a new array. |
 | `sorted_by_cached_key(items, key, opts~)` | 每项取键一次，预解析后稳定排序，返回副本 / Extract once per item, sort on prepared keys and return a stable copy |
+| `sorted_by_key_with_shared_prefix(items, key, opts~)` | 仅源码版。长公共前缀场景，每行取键一次，按整串稳定排序 / Checkout only. Reuse common runs when sorting whole keys |
 | `NaturalKey::new(source : String) -> NaturalKey` | 为整串比较预解析数字和文本段 / Prepare a whole-string key for reuse |
 | `NaturalKey::compare(self, other, opts~) -> Int32` | 与 `compare` 的选项和返回值相同 / Same options and result as `compare` |
 
@@ -334,6 +337,23 @@ test "cached natural order" {
 
 示例假定每行均有第二列。字段提取开销高时，可用缓存将取键次数固定为记录数。相等的短键可直接比较，优先用 `sorted_by_key`。预解析键保留原字符串，按整串比较，路径分段请继续使用 `sorted_paths`。
 The example assumes every row has a second column. Cache costly projections to call them once per record. Direct sorting is cheaper for identical short keys. A prepared key retains its source and compares a whole string. Use `sorted_paths` for path components.
+
+### 长公共前缀 / Shared prefixes
+
+按「本地引用」连接本仓库后，可把下例放入调用方的 `prefix_wbtest.mbt`。分隔符仍按普通文本处理。需要逐层排目录时用 `sorted_paths`。
+Use the local development steps above, then save this as `prefix_wbtest.mbt` in your client. Separators are ordinary text here. Use `sorted_paths` for component-wise order.
+
+```moonbit
+///|
+test "shared keys with an exception" {
+  let batch = ["ep2/f100", "ep2/f19", "ep2/f11", "ep2/f15", "other"]
+  let result = @natsort.sorted_by_key_with_shared_prefix(batch, s => s)
+  assert_eq(result, ["ep2/f11", "ep2/f15", "ep2/f19", "ep2/f100", "other"])
+}
+```
+
+直接删除 `f19` 和 `f100` 共有的 `f1` 会把比较变成 `9` 和 `00`，导致顺序颠倒。本方法只略过完整、相同的分段，并在跨组时比较原串。短键和分散的键可能没有收益。
+Dropping `f1` would reverse the order of `f19` and `f100`. The algorithm skips only identical, complete runs. Pairs across groups use the full strings. Short or diverse keys can be slower. [Design, timings and working set](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/prefix_bench).
 
 
 ---
@@ -430,8 +450,8 @@ Visit [127.0.0.1:8080](http://127.0.0.1:8080/). The Pages workflow builds and te
 
 ## 复现与性能 / Verification and performance
 
-Mooncakes 安装包含库、排序 CLI、对应的 141 个独立测试和文本样例。下表统计完整源码仓库，另含 5 个日志索引测试。网页、日志索引和外部对照工具在源码仓库中单独提供。
-The archive ships the library, sorting CLI, their 141 tests and text examples. The repository adds five log index tests, the playground, the indexer and external comparison tools. The table covers the full checkout.
+Mooncakes 0.3.0 包含库、排序 CLI、141 个独立测试和文本样例。下表统计当前源码，额外包含 12 个公共前缀测试和 5 个日志索引测试。网页、日志索引和外部对照工具在仓库中单独提供。
+Mooncakes 0.3.0 ships the library, sorting CLI, 141 tests and text examples. This checkout also has 12 shared-prefix tests and five log index tests. The playground, indexer and verification tools live in the repository.
 
 在源码仓库运行以下命令，可用独立项目分别验证打包产物或从 Mooncakes 安装的版本。
 From a checkout, run either [consumer check](https://github.com/taffynb66612-dev/moon_natsort/blob/main/verification/release.py) to test the archive or install this version from Mooncakes.
@@ -443,13 +463,13 @@ python3 verification/release.py --registry
 
 | Target | Library | CLI | Log index | Total |
 | --- | ---: | ---: | ---: | ---: |
-| Wasm | 111 | 30 | 5 | 146 |
-| Native | 111 | 30 | — | 141 |
-| Wasm-GC | 111 | — | — | 111 |
-| JS | 111 | — | — | 111 |
+| Wasm | 123 | 30 | 5 | 158 |
+| Native | 123 | 30 | — | 153 |
+| Wasm-GC | 123 | — | — | 123 |
+| JS | 123 | — | — | 123 |
 
-共 146 个不同测试，四后端合计执行 509 次。排序库支持全部四个后端，主命令行支持 Wasm 和 Native，独立日志索引示例使用 Wasm。
-There are 146 distinct tests and 509 executions. All four targets run the library tests. The sorting CLI runs on Wasm and Native. The separate log index example targets Wasm.
+共 158 个不同测试，四后端合计执行 557 次。排序库支持全部四个后端，主命令行支持 Wasm 和 Native，独立日志索引示例使用 Wasm。
+There are 158 distinct tests and 557 executions. All four targets run the library tests. The sorting CLI runs on Wasm and Native. The separate log index example targets Wasm.
 
 ```sh
 moon test scale_test.mbt --target wasm

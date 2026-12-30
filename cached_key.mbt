@@ -16,7 +16,12 @@ struct NaturalKey {
 ///|
 /// Scan the source once, retaining digit lengths without numeric conversion.
 pub fn NaturalKey::new(source : String) -> NaturalKey {
-  let s = source[:]
+  parse_key(source[:])
+}
+
+///|
+/// A shared-prefix sort can parse a suffix without copying the string.
+fn parse_key(s : StringView) -> NaturalKey {
   let runs = []
   let mut start = 0
   while start < s.length() {
