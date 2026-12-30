@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Sort a headerless TSV manifest by its second column with `examples/manifest`. Offline and live checks compare the CLI and typed records with numeric filename IDs from two pinned public trees.
+- Link to a bilingual feedback template from the demo without including user input or options.
 - Opt into `sorted_by_key_with_shared_prefix` for whole-string natural keys with common runs. Extract once per record and keep the existing tie, case and direction rules. All 0.3.0 APIs retain their signatures.
 - Check the prefix boundaries against the direct comparator and benchmark four strategies on eight distributions. See [verification/prefix_bench](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/prefix_bench) for timings, process memory and limitations.
 
