@@ -144,6 +144,10 @@ jobs:
         if: runner.os == 'Linux'
         run: python3 verification/crosscheck.py
 
+      - name: Verify public numeric filenames and row alignment offline
+        if: runner.os == 'Linux'
+        run: python3 verification/public_files/check.py --target both
+
       - name: Verify the Actions log index against public step metadata
         if: runner.os == 'Linux'
         run: python3 case-studies/actions-logs/verify.py

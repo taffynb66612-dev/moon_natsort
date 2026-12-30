@@ -124,6 +124,18 @@ MoonBit Check & Test (ubuntu-latest) _ verify/10_Verify generated .mbti interfac
 MoonBit Check & Test (windows-latest) _ verify/10_Verify generated .mbti interfaces.txt
 ```
 
+## 编号文件与清单 / Numbered files and manifests
+
+在源码仓库运行下方命令，用 4 个 MoonBit 文档快照名和 1,326 个 Go 回归文件名核对 CLI 与[清单示例](https://github.com/taffynb66612-dev/moon_natsort/blob/main/examples/manifest/main.mbt)。示例对 TSV 第二列做自然排序，编号和备注随整行移动。期望顺序由整数编号独立生成。两个仓库仅为公开文件名来源。
+
+From a checkout, replay 1,330 public filenames against numeric IDs. The example sorts whole TSV records by column two, preserving other fields and stable ties. [Sources, live verification and a runnable TSV example](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/public_files).
+
+```sh
+python3 verification/public_files/check.py
+```
+
+[反馈排序问题 / Report a sorting issue](https://github.com/taffynb66612-dev/moon_natsort/issues/new?template=sorting-feedback.md) · 请只提交脱敏后的最小示例。Share only a small anonymized example.
+
 ## 为什么需要它 / Why
 
 普通字符串排序按字符逐个比较，所以 `"file10"` 会排在 `"file2"` 前面，文件列表、章节号、版本号、日志编号看起来就“乱序”了。自然排序把连续 ASCII 数字当作一个数值来比较：

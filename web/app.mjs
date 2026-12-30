@@ -24,6 +24,7 @@ const labels = {
   result: ['排序结果', 'Sorted output'], copy: ['复制结果', 'Copy'], copyResult: ['复制完整结果', 'Copy all results'],
   save: ['下载为文本', 'Download text'], copied: ['已复制', 'Copied'], copyFail: ['请选中文本手动复制', 'Select the text and copy manually'],
   privacy: ['仅在浏览器本地处理', 'Processed locally in your browser'],
+  feedback: ['反馈排序问题 ↗', 'Report a sorting issue ↗'],
   blank: ['在左侧或上方输入清单', 'Enter a list to see results'], ready: ['等待输入', 'Ready for input'],
   busy: ['排序中…', 'Sorting…'], done: ['排序完成', 'Sorted'], sorted: ['输入已有序', 'Already sorted'],
   limit: ['最多 10,000 行、1 MiB UTF-8 文本', 'Use up to 10,000 lines and 1 MiB of UTF-8 text'],
