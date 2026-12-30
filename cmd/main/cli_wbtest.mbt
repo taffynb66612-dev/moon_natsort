@@ -203,3 +203,47 @@ test "repeated flags and options after a filename" {
   assert_true(cfg.opts.ignore_case && cfg.opts.descending)
   assert_eq(cfg.files, ["a", "-", "b"])
 }
+
+///|
+test "CRLF is one terminator at every chunk boundary, including after CR" {
+  let input = "\u{FEFF}ab3\r\r\nab4\n\rab5\r"
+  for split in 0..<=input.length() {
+    let lines : Array[String] = []
+    let stream = LineStream::new()
+    stream.feed(input[:split].to_owned(), line => lines.push(line))
+    stream.feed("", line => lines.push(line))
+    stream.feed(input[split:].to_owned(), line => lines.push(line))
+    assert_eq(lines, ["ab3", "", "ab4", "", "ab5"])
+    assert_true(stream.pending.is_empty())
+  }
+}
+
+///|
+async test "CR-only, BOM-only and unterminated UTF-8 files keep logical lines" {
+  let lines : Array[String] = []
+  for bytes in [b"\xEF\xBB\xBF", b"a10\ra2\r", b"\n\xF0\x9F\x98\x80\rx"] {
+    let (r, w) = @io.memory_pipe()
+    @async.with_task_group(group => {
+      group.spawn_bg(() => {
+        defer w.close()
+        w.write(bytes)
+      })
+      append_reader_lines(@io.Utf8Reader(r), lines)
+    })
+  }
+  assert_eq(lines, ["a10", "a2", "", "😀", "x"])
+}
+
+///|
+test "strict check stops immediately on CR, even before the next chunk" {
+  let checker = OrderCheck::new(config_for(["-ciu"]))
+  let stream = LineStream::new()
+  stream.feed("a1\r\na2\r", line => checker.accept(line))
+  stream.feed("A2\r", line => checker.accept(line)) catch {
+    OrderViolation(at, reason) => {
+      assert_eq((at, reason), (3, "duplicate"))
+      return
+    }
+  }
+  fail("expected the CR-terminated duplicate to be reported")
+}

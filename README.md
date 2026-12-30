@@ -14,8 +14,8 @@ Open the [media sample](https://taffynb66612-dev.github.io/moon_natsort/?lang=en
 
 The playground runs this MoonBit library in your browser. Paste or drop a UTF-8 list of up to 10,000 lines and 1 MiB. The list stays on your device.
 
-> **v0.2.0** · 104 个库测试，27 个 CLI 测试。Ubuntu 和 Windows 自动验证，macOS 手动运行。
-> 104 library tests and 27 CLI tests. Automatic checks run on Ubuntu and Windows, with a separate manual workflow for macOS.
+> **main** · 104 个库测试，30 个 CLI 测试。Ubuntu 和 Windows 自动验证，macOS 手动运行。
+> 104 library tests and 30 CLI tests. Automatic checks run on Ubuntu and Windows, with a separate manual workflow for macOS.
 
 参赛项目 / Hackathon entry · [MoonBit 线上开源黑客松 2026–2027](https://moonbitlang.github.io/Hackathon2026/)
 
@@ -150,9 +150,12 @@ fn main {
 
 ## 命令行工具 / CLI Usage
 
-`cmd/main` 提供零依赖的自然排序命令行工具（基于 `moonbitlang/core/async/fs`、`async/stdio` 与 `env`，支持 `wasm` 与 `native` 目标，自动兼容 Unix LF、Windows CRLF 及 UTF-8 BOM）。
+`cmd/main` 提供零依赖的自然排序命令行工具（基于 `moonbitlang/core/async/fs`、`async/stdio` 与 `env`，支持 `wasm` 与 `native` 目标，支持混合 LF、CRLF、单独的 CR 和每个输入开头的 UTF-8 BOM）。
 
-`cmd/main` provides a zero-dependency CLI backed by MoonBit's core async stdio/fs packages (supports `wasm` and `native` targets, automatically handling Unix LF, Windows CRLF, and optional UTF-8 BOM).
+`cmd/main` provides a zero-dependency CLI backed by MoonBit's core async stdio/fs packages (supports `wasm` and `native` targets, accepting mixed LF, CRLF and standalone CR with an optional UTF-8 BOM per input).
+
+连续的换行保留空行。末尾的分隔符不额外产生一行。已发布的 0.2.0 CLI 仅识别 LF 和 CRLF。
+Consecutive delimiters preserve blank lines. A final terminator adds no extra line. The published 0.2.0 CLI recognizes LF and CRLF only.
 
 ### 查看帮助 / Show Help
 
@@ -309,15 +312,17 @@ pub fn Options::new(
 | 9 | `"第2章"` | `"第10章"` | `b < a` | **`a < b`** | Unicode 文本段 `"第"` 相等，嵌入 ASCII 数字 `2 < 10` |
 | 10 | `"file2.txt"` | `"file-2.txt"` | `b < a` | **`a < b`** | 首段文本 `"file"` 是 `"file-"` 的真前缀（`"file" < "file-"`） |
 
-## 与 `cli/sort -V` 及普通排序的区别 / Differences from `cli/sort -V`
+## 自然排序与版本排序 / Natural and version ordering
 
-| 对比维度 / Aspect | `moon_natsort` | `cli/sort -V` (GNU version sort) | 普通字典序 / Lexical sort |
-| --- | --- | --- | --- |
-| 形态 / Form | 可复用的纯 MoonBit 库 API + CLI | 命令行工具（非通用库 API） | 语言内置字符串比较 |
-| 数字比较 / Numbers | 任意长度非负整数精确比较，前导零仅作决胜 | 面向 Debian 版本号规则（`filevercmp`） | 逐字符比较（`"10" < "2"`） |
-| `~` 与扩展名特判 / Special syntax | 无特判，规则统一透明 | `~` 排在所有字符（含串尾）之前；对文件扩展名做特殊剥离 | 无特判 |
-| 标点与字母次序 / Punctuation order | 标准码元字典序，满足严格弱序（反对称、传递） | 字母优先于非字母符号，部分边界受 locale 影响 | 标准码元顺序 |
-| 跨平台与依赖 / Targets & deps | 零第三方依赖，支持 Wasm / Wasm-GC / JS / Native | 依赖外部 GNU coreutils / OS 环境 | 内置 |
+| 工具 / Tool | 规则与用途 / Ordering and use | 实现 / Implementation |
+| --- | --- | --- |
+| `moon_natsort` | ASCII 整数段精确比较，前导零最后决胜，支持路径和文件名模式 / Arbitrary-length integers, deferred padding ties and path modes | 纯 MoonBit 库及 CLI，无第三方依赖 / Pure MoonBit library and CLI |
+| [`moonx cli/sort -V`](https://github.com/moonbit-community/cmd/tree/main/commands/sort) | MoonX 的版本排序模式 / Version sorting in MoonX | [MoonBit 实现的 cli/core/filevercmp](https://github.com/moonbit-community/cmd/blob/main/core/filevercmp/compare.mbt)，无需另装 GNU sort / No external GNU sort required |
+| [GNU `sort -V`](https://www.gnu.org/software/coreutils/manual/html_node/Version-sort-overview.html) | 文件版本排序，含波浪号和扩展名规则 / Version rules for tildes and file extensions | 独立的 GNU Coreutils 命令 / GNU Coreutils executable |
+| 网页字典序 / Lexical | 整行逐码元比较，`file10` 在 `file2` 前 / Whole-line code-unit comparison | MoonBit 字符串比较 / MoonBit string comparison |
+
+例如，本库将 `v1` 排在 `v1~rc1` 之前，GNU 版本排序则把含 `~` 的预发布版本排在前面。
+For example, this library orders `v1` before `v1~rc1`. GNU version sort puts the tilde suffix first.
 
 ---
 
@@ -364,13 +369,13 @@ Visit [127.0.0.1:8080](http://127.0.0.1:8080/). The Pages workflow builds and te
 
 | Target | Library | CLI | Total |
 | --- | ---: | ---: | ---: |
-| Wasm | 104 | 27 | 131 |
-| Native | 104 | 27 | 131 |
+| Wasm | 104 | 30 | 134 |
+| Native | 104 | 30 | 134 |
 | Wasm-GC | 104 | — | 104 |
 | JS | 104 | — | 104 |
 
-共 131 个不同测试。命令行仅支持 Wasm 和 native，其他两个后端运行完整库测试。
-There are 131 distinct tests. The CLI targets Wasm and native, and all four targets run the library tests.
+共 134 个不同测试。命令行仅支持 Wasm 和 native，其他两个后端运行完整库测试。
+There are 134 distinct tests. The CLI targets Wasm and native, and all four targets run the library tests.
 
 ```sh
 moon test scale_test.mbt --target wasm
