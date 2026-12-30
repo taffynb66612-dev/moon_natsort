@@ -1,0 +1,9 @@
+import {
+  "taffynb66612-dev/moon_natsort",
+}
+
+// JS powers the browser. Wasm is the module's canonical interface target.
+
+supported_targets = "js+wasm"
+
+pkgtype(kind: "foreign_library")

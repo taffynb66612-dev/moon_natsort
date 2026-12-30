@@ -1,0 +1,15 @@
+// Generated file, DON'T EDIT IT
+package "taffynb66612-dev/moon_natsort/cmd/web"
+
+// Values
+pub fn compare_lines(String, String, Int32, Bool, Bool, Bool) -> Int32
+
+pub fn sort_lines(String, Int32, Bool, Bool, Bool, Bool) -> String
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits
