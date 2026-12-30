@@ -174,20 +174,72 @@ fn strip_bom(line : String) -> String {
 }
 
 ///|
-/// Read all lines from any async `TextReader` and append them into `out`,
-/// stripping an optional leading UTF-8 BOM on the first line of the stream.
+/// CR ends a line immediately. Only a following LF is absorbed, including
+/// when the reader delivers that LF in the next chunk.
+priv struct LineStream {
+  pending : StringBuilder
+  mut after_cr : Bool
+  mut first : Bool
+}
+
+///|
+fn LineStream::new() -> LineStream {
+  { pending: StringBuilder(), after_cr: false, first: true, }
+}
+
+///|
+fn LineStream::feed(
+  self : LineStream,
+  chunk : String,
+  emit : (String) -> Unit raise OrderViolation,
+) -> Unit raise OrderViolation {
+  if chunk.is_empty() {
+    return
+  }
+  let s = if self.first { strip_bom(chunk) } else { chunk }
+  self.first = false
+  let mut start = 0
+  for i in 0..<s.length() {
+    let c = s[i]
+    let skip = self.after_cr && c == '\n'
+    self.after_cr = c == '\r'
+    if skip {
+      start = i + 1
+    } else if c == '\n' || c == '\r' {
+      if self.pending.is_empty() {
+        emit(s[start:i].to_owned())
+      } else {
+        self.pending.write_view(s[start:i])
+        emit(self.pending.to_string())
+        self.pending.reset()
+      }
+      start = i + 1
+    }
+  }
+  if start < s.length() {
+    self.pending.write_view(s[start:])
+  }
+}
+
+///|
+/// One decoder per input keeps CR/LF pairs and the BOM local to that file.
+/// The checker survives across files and can fail before the next read.
 async fn[R : @io.TextReader] append_reader_lines(
   reader : R,
   out : Array[String],
   checker? : OrderCheck,
 ) -> Unit {
-  let mut first = true
-  while reader.read_line() is Some(raw) {
-    let line = if first { strip_bom(raw) } else { raw }
-    first = false
+  let stream = LineStream::new()
+  fn emit(line : String) -> Unit raise OrderViolation {
     match checker {
       Some(state) => state.accept(line)
       None => out.push(line)
     }
+  }
+  while reader.read() is Some(chunk) {
+    stream.feed(chunk, emit)
+  }
+  if !stream.pending.is_empty() {
+    emit(stream.pending.to_string())
   }
 }

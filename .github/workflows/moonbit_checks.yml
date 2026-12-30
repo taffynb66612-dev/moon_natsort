@@ -78,6 +78,15 @@ jobs:
           }
           for target in wasm native; do
             echo "Cross-file checks on $target"
+            printf '\357\273\277a10\ra2\r\na1\n\r' > _build/mixed.txt
+            run_cli _build/mixed.txt
+            printf '\na1\na2\na10\n' | diff -u - _build/out.txt
+            test ! -s _build/err.txt
+            code=0
+            printf 'a1\ra10\ra2\r' | run_cli -c || code=$?
+            test "$code" = 1
+            test ! -s _build/out.txt
+            printf 'natsort: line 3: out of order\n' | diff -u - _build/err.txt
             run_cli -ci _build/left.txt _build/right.txt
             test ! -s _build/out.txt
             test ! -s _build/err.txt
