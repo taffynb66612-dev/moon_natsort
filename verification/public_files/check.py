@@ -4,6 +4,7 @@ import argparse
 from dataclasses import dataclass
 import hashlib
 import json
+import math
 from pathlib import Path
 import re
 import subprocess
@@ -60,15 +61,20 @@ def load(case, live):
     return ranks, expected
 
 
-def check(target, package, data, expected, *flags, code=0, error=b""):
+def invoke(target, package, data, *flags, code=0, error=b""):
     cmd = ["moon", "run", package, "--target", target, "--release", "-j", "2", "--", *flags]
     result = subprocess.run(cmd, cwd=ROOT, input=data, capture_output=True, timeout=180)
     if (result.returncode, result.stderr) != (code, error):
         raise RuntimeError(f"{cmd}: exit {result.returncode}, stderr {result.stderr[:600]!r}")
-    if result.stdout != expected:
-        offset = next((i for i, pair in enumerate(zip(result.stdout, expected))
-                       if pair[0] != pair[1]), min(len(result.stdout), len(expected)))
-        raise ValueError(f"{cmd}: stdout differs at byte {offset}")
+    return result.stdout
+
+
+def check(target, package, data, expected, *flags, code=0, error=b""):
+    actual = invoke(target, package, data, *flags, code=code, error=error)
+    if actual != expected:
+        offset = next((i for i, pair in enumerate(zip(actual, expected))
+                       if pair[0] != pair[1]), min(len(actual), len(expected)))
+        raise ValueError(f"{package} / {target} {flags}: stdout differs at byte {offset}")
 
 
 def replay(case, ranks, ordered, target):
@@ -100,10 +106,42 @@ def check_manifest(target):
     print(f"manifest / {target}: stable ties, UTF-8, CRLF, EOF and invalid records passed")
 
 
+def check_profile(target, paths):
+    """Check the shape of the report, never require a particular speed."""
+    package = "verification/profile"
+    for data in (b"", b"single\n"):
+        check(target, package, data, b"", code=2,
+              error=b"profile: provide at least two lines\n")
+    check(target, package, b"", b"", "--unknown", code=2,
+          error=b"usage: profile [--raw] < names.txt\n")
+
+    def report(data, count, *flags):
+        output = invoke(target, package, data, *flags).decode("ascii").splitlines()
+        if (len(output) != (13 if flags else 2)
+                or output[0] != "rows,direct_ms,cached_ms,shared_ms"):
+            raise ValueError("Unexpected timing report")
+        for row in output[1:]:
+            fields = row.split(",")
+            if len(fields) != 4 or fields[0] != str(count):
+                raise ValueError("Invalid profile row count")
+            for cell in fields[1:]:
+                if not math.isfinite(float(cell)) or float(cell) < 0:
+                    raise ValueError("Invalid duration")
+        return output
+
+    # Raw output must contain only measurements even with blank lines,
+    # tied records, a leading BOM, CRLF and a missing final line break.
+    report("\ufeff片2\r\n\r\n片10\r\n片02\r\n片2".encode(), 5, "--raw")
+    print(f"Go filenames / {target}, median milliseconds per sort")
+    print(*report(lines(sorted(paths)), len(paths)), sep="\n")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--target", choices=["wasm", "native", "both"], default="wasm")
     parser.add_argument("--live", action="store_true", help="Also compare IDs with GitHub trees")
+    parser.add_argument("--profile", action="store_true",
+                        help="Time direct, cached and shared keys on the Go filenames")
     args = parser.parse_args()
     print("LIVE: checking pinned GitHub trees" if args.live else "OFFLINE: replaying recorded IDs")
     inputs = [(case, *load(case, args.live)) for case in CASES]
@@ -111,6 +149,9 @@ def main():
         for item in inputs:
             replay(*item, target)
         check_manifest(target)
+        if args.profile:
+            paths = next(ranks for case, ranks, _ in inputs if case.repo == "golang/go")
+            check_profile(target, paths)
 
 
 if __name__ == "__main__":

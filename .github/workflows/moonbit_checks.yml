@@ -146,7 +146,7 @@ jobs:
 
       - name: Verify public numeric filenames and row alignment offline
         if: runner.os == 'Linux'
-        run: python3 verification/public_files/check.py --target both
+        run: python3 verification/public_files/check.py --target both --profile
 
       - name: Verify the Actions log index against public step metadata
         if: runner.os == 'Linux'

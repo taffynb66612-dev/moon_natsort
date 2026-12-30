@@ -131,8 +131,12 @@ MoonBit Check & Test (windows-latest) _ verify/10_Verify generated .mbti interfa
 From a checkout, replay 1,330 public filenames against numeric IDs. The example sorts whole TSV records by column two, preserving other fields and stable ties. [Sources, live verification and a runnable TSV example](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/public_files).
 
 ```sh
-python3 verification/public_files/check.py
+python3 verification/public_files/check.py --profile
 ```
+
+加上 `--profile` 可比较 1,326 个 Go 文件名的三种排序耗时。也可以[测自己的清单](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/profile)。工具在本机核对每一条记录，只输出行数和毫秒数。短键和已有序输入有时用直接排序更快。
+
+Use `--profile` to time three strategies on the Go filenames. The [local profiler](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/profile) also accepts your own list and reports only the row count and timings. Direct sorting can win on short or ordered keys.
 
 [反馈排序问题 / Report a sorting issue](https://github.com/taffynb66612-dev/moon_natsort/issues/new?template=sorting-feedback.md) · 请只提交脱敏后的最小示例。Share only a small anonymized example.
 
@@ -462,8 +466,8 @@ Visit [127.0.0.1:8080](http://127.0.0.1:8080/). The Pages workflow builds and te
 
 ## 复现与性能 / Verification and performance
 
-Mooncakes 0.3.0 包含库、排序 CLI、141 个独立测试和文本样例。下表统计当前源码，额外包含 12 个公共前缀测试和 5 个日志索引测试。网页、日志索引和外部对照工具在仓库中单独提供。
-Mooncakes 0.3.0 ships the library, sorting CLI, 141 tests and text examples. This checkout also has 12 shared-prefix tests and five log index tests. The playground, indexer and verification tools live in the repository.
+Mooncakes 0.3.0 包含库、排序 CLI、141 个独立测试和文本样例。下表统计当前源码，额外包含 14 个公共前缀测试和 5 个日志索引测试。网页、日志索引和外部对照工具在仓库中单独提供。
+Mooncakes 0.3.0 ships the library, sorting CLI, 141 tests and text examples. This checkout also has 14 shared-prefix tests and five log index tests. The playground, indexer and verification tools live in the repository.
 
 在源码仓库运行以下命令，可用独立项目分别验证打包产物或从 Mooncakes 安装的版本。
 From a checkout, run either [consumer check](https://github.com/taffynb66612-dev/moon_natsort/blob/main/verification/release.py) to test the archive or install this version from Mooncakes.
@@ -475,13 +479,13 @@ python3 verification/release.py --registry
 
 | Target | Library | CLI | Log index | Total |
 | --- | ---: | ---: | ---: | ---: |
-| Wasm | 123 | 30 | 5 | 158 |
-| Native | 123 | 30 | — | 153 |
-| Wasm-GC | 123 | — | — | 123 |
-| JS | 123 | — | — | 123 |
+| Wasm | 125 | 30 | 5 | 160 |
+| Native | 125 | 30 | — | 155 |
+| Wasm-GC | 125 | — | — | 125 |
+| JS | 125 | — | — | 125 |
 
-共 158 个不同测试，四后端合计执行 557 次。排序库支持全部四个后端，主命令行支持 Wasm 和 Native，独立日志索引示例使用 Wasm。
-There are 158 distinct tests and 557 executions. All four targets run the library tests. The sorting CLI runs on Wasm and Native. The separate log index example targets Wasm.
+共 160 个不同测试，四后端合计执行 565 次。排序库支持全部四个后端，主命令行支持 Wasm 和 Native，独立日志索引示例使用 Wasm。
+There are 160 distinct tests and 565 executions. All four targets run the library tests. The sorting CLI runs on Wasm and Native. The separate log index example targets Wasm.
 
 ```sh
 moon test scale_test.mbt --target wasm

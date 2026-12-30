@@ -1,0 +1,10 @@
+import {
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/core/bench",
+  "moonbitlang/core/env",
+  "taffynb66612-dev/moon_natsort" @nat,
+}
+
+supported_targets = "native+wasm"
+
+pkgtype(kind: "executable")

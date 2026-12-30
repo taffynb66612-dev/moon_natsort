@@ -51,14 +51,25 @@ test "case-folded mixed pairs keep input order even when reversed" {
 
 ///|
 test "shorter keys and runs longer than the proposed prefix stay intact" {
-  // The sampled x19aN keys propose x19. Dropping that prefix from
-  // x190b would make its suffix "0b" sort before the letters.
+  // A sample dominated by x19aN suggests x19a, but too few rows match.
   let input = [
     "x19a2", "x19z", "x19a1", "x190b", "x19a3", "x19d", "x19e", "x19", "x19f", "x19a4",
   ]
-  assert_eq(@moon_natsort.sorted_by_key_with_shared_prefix(input, s => s), [
+  let expected = [
     "x19", "x19a1", "x19a2", "x19a3", "x19a4", "x19d", "x19e", "x19f", "x19z", "x190b",
-  ])
+  ]
+  assert_eq(
+    @moon_natsort.sorted_by_key_with_shared_prefix(input, s => s),
+    expected,
+  )
+  // Put x19d into the sample. Now exactly eight rows can skip x19.
+  // Cutting x190b would make "0b" sort before the letters.
+  input[2] = "x19d"
+  input[5] = "x19a1"
+  assert_eq(
+    @moon_natsort.sorted_by_key_with_shared_prefix(input, s => s),
+    expected,
+  )
 }
 
 ///|
