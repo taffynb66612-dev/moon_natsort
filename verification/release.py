@@ -1,0 +1,93 @@
+"""Exercise the packaged MoonBit library from a fresh project. Never publishes."""
+
+import argparse
+import re
+import subprocess
+import tempfile
+from pathlib import Path
+from zipfile import ZipFile
+
+ROOT = Path(__file__).resolve().parents[1]
+MODULE = "taffynb66612-dev/moon_natsort"
+VERSION = re.search(r'^version = "([^"]+)"', (ROOT / "moon.mod").read_text("utf-8"), re.M)[1]
+SPEC = f"{MODULE}@{VERSION}"
+
+
+def moon(folder, *args):
+    subprocess.run(["moon", *args], cwd=folder, check=True)
+
+
+def unpack_local(folder):
+    moon(ROOT, "package")
+    archive = ROOT / "_build/publish" / f"{MODULE.replace('/', '-')}-{VERSION}.zip"
+    expected = {"moon.mod", "README.md", "LICENSE", "CHANGELOG.md", "examples/demo.sh"}
+    for pattern in ("*.mbt", "moon.pkg", "pkg.generated.mbti"):
+        for base in (ROOT, ROOT / "cmd/main"):
+            expected.update(p.relative_to(ROOT).as_posix() for p in base.glob(pattern))
+    expected.update(p.relative_to(ROOT).as_posix() for p in (ROOT / "examples").rglob("*.txt"))
+    with ZipFile(archive) as package:
+        names = package.namelist()
+        if set(names) != expected or len(names) != len(expected):
+            raise SystemExit(f"Unexpected, missing or duplicate entries: {set(names) ^ expected}")
+        for name in names:
+            if package.read(name) != (ROOT / name).read_bytes():
+                raise SystemExit(f"Packaged file differs from source: {name}")
+        package.extractall(folder)
+    print(f"Verified {len(names)} archive entries against source.")
+
+
+def example(readme, section, language):
+    block = readme.split(section + "\n", 1)[1]
+    return block.split("```" + language + "\n", 1)[1].split("\n```", 1)[0] + "\n"
+
+
+def verify(base, registry):
+    consumer = base / "consumer"
+    consumer.mkdir()
+    manifest = consumer / "moon.mod"
+    manifest.write_text('name = "local/release_client"\n', encoding="utf-8")
+    if registry:
+        moon(consumer, "add", SPEC)
+        source = consumer / ".mooncakes" / MODULE
+    else:
+        source = base / "package"
+        unpack_local(source)
+        with manifest.open("a", encoding="utf-8") as output:
+            output.write(f'import {{ "{SPEC}", }}\n')
+        moon(consumer, "work", "init", ".", "../package")
+
+    installed = (source / "moon.mod").read_text("utf-8")
+    if (f'name = "{MODULE}"' not in installed or f'version = "{VERSION}"' not in installed
+            or f'"{SPEC}"' not in manifest.read_text("utf-8")):
+        raise SystemExit(f"Expected {SPEC}")
+    readme = (source / "README.md").read_text("utf-8")
+    # Compile the consumer snippets verbatim, including the documented alias.
+    files = {
+        "moon.pkg": example(readme, "## 安装 / Installation", "text")
+                    + 'pkgtype(kind: "executable")\n',
+        "main.mbt": example(readme, "## 库代码用法示例 / Library Usage Examples", "moonbit"),
+        "cache_wbtest.mbt": example(readme, "### 重复取键的成本 / When to cache keys", "moonbit"),
+    }
+    for name, text in files.items():
+        (consumer / name).write_text(text, encoding="utf-8")
+    moon(consumer, "check", "--target", "all", "--deny-warn")
+    moon(consumer, "test", ".", "--target", "all", "-j", "2")
+    expected = ["file1.txt", "file2.txt", "file02.txt", "file10.txt",
+                "V10", "第2章", "ep2/clip10.mp4", "ep10/clip2.mp4"]
+    for target in ("wasm", "wasm-gc", "js", "native"):
+        result = subprocess.check_output(
+            ["moon", "run", ".", "--target", target], cwd=consumer
+        ).decode("utf-8").splitlines()
+        if result != expected:
+            raise SystemExit(f"Unexpected {target} output: {result!r}")
+        print(f"{target}: all {len(expected)} output lines matched.")
+    print(f"PASS {SPEC} from {'Mooncakes' if registry else 'local archive'}")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--registry", action="store_true",
+                        help="install the pinned release from Mooncakes instead")
+    args = parser.parse_args()
+    with tempfile.TemporaryDirectory(prefix="natsort-consumer-") as tmp:
+        verify(Path(tmp), args.registry)
