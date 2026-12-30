@@ -1,0 +1,35 @@
+0_MoonBit Check & Test (windows-latest) _ verify.txt
+MoonBit Check & Test (windows-latest) _ verify/system.txt
+MoonBit Check & Test (windows-latest) _ verify/1_Set up job.txt
+MoonBit Check & Test (windows-latest) _ verify/2_Disable auto CRLF on Windows.txt
+MoonBit Check & Test (windows-latest) _ verify/3_Checkout repository.txt
+MoonBit Check & Test (windows-latest) _ verify/4_Run actions_setup-node@v5.txt
+MoonBit Check & Test (windows-latest) _ verify/6_Install MoonBit CLI (Windows).txt
+MoonBit Check & Test (windows-latest) _ verify/7_Verify MoonBit version.txt
+MoonBit Check & Test (windows-latest) _ verify/8_Check formatting.txt
+MoonBit Check & Test (windows-latest) _ verify/9_Type-check all targets with warnings denied.txt
+MoonBit Check & Test (windows-latest) _ verify/10_Verify generated .mbti interfaces.txt
+MoonBit Check & Test (windows-latest) _ verify/11_Setup MSVC for Native target on Windows.txt
+MoonBit Check & Test (windows-latest) _ verify/12_Build all targets.txt
+MoonBit Check & Test (windows-latest) _ verify/13_Run tests on all targets.txt
+MoonBit Check & Test (windows-latest) _ verify/14_Check duplicate handling across two files.txt
+MoonBit Check & Test (windows-latest) _ verify/29_Post Run actions_setup-node@v5.txt
+MoonBit Check & Test (windows-latest) _ verify/30_Post Checkout repository.txt
+MoonBit Check & Test (windows-latest) _ verify/31_Complete job.txt
+1_MoonBit Check & Test (ubuntu-latest) _ verify.txt
+MoonBit Check & Test (ubuntu-latest) _ verify/system.txt
+MoonBit Check & Test (ubuntu-latest) _ verify/1_Set up job.txt
+MoonBit Check & Test (ubuntu-latest) _ verify/3_Checkout repository.txt
+MoonBit Check & Test (ubuntu-latest) _ verify/4_Run actions_setup-node@v5.txt
+MoonBit Check & Test (ubuntu-latest) _ verify/5_Install MoonBit CLI (Unix).txt
+MoonBit Check & Test (ubuntu-latest) _ verify/7_Verify MoonBit version.txt
+MoonBit Check & Test (ubuntu-latest) _ verify/8_Check formatting.txt
+MoonBit Check & Test (ubuntu-latest) _ verify/9_Type-check all targets with warnings denied.txt
+MoonBit Check & Test (ubuntu-latest) _ verify/10_Verify generated .mbti interfaces.txt
+MoonBit Check & Test (ubuntu-latest) _ verify/12_Build all targets.txt
+MoonBit Check & Test (ubuntu-latest) _ verify/13_Run tests on all targets.txt
+MoonBit Check & Test (ubuntu-latest) _ verify/14_Check duplicate handling across two files.txt
+MoonBit Check & Test (ubuntu-latest) _ verify/15_Smoke-test CLI (--help and stdin).txt
+MoonBit Check & Test (ubuntu-latest) _ verify/29_Post Run actions_setup-node@v5.txt
+MoonBit Check & Test (ubuntu-latest) _ verify/30_Post Checkout repository.txt
+MoonBit Check & Test (ubuntu-latest) _ verify/31_Complete job.txt

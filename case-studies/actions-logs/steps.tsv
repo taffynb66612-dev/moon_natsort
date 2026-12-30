@@ -1,0 +1,36 @@
+MoonBit Check & Test (ubuntu-latest) / verify	1	success	Set up job
+MoonBit Check & Test (ubuntu-latest) / verify	2	skipped	Disable auto CRLF on Windows
+MoonBit Check & Test (ubuntu-latest) / verify	3	success	Checkout repository
+MoonBit Check & Test (ubuntu-latest) / verify	4	success	Run actions/setup-node@v5
+MoonBit Check & Test (ubuntu-latest) / verify	5	success	Install MoonBit CLI (Unix)
+MoonBit Check & Test (ubuntu-latest) / verify	6	skipped	Install MoonBit CLI (Windows)
+MoonBit Check & Test (ubuntu-latest) / verify	7	success	Verify MoonBit version
+MoonBit Check & Test (ubuntu-latest) / verify	8	success	Check formatting
+MoonBit Check & Test (ubuntu-latest) / verify	9	success	Type-check all targets with warnings denied
+MoonBit Check & Test (ubuntu-latest) / verify	10	success	Verify generated .mbti interfaces
+MoonBit Check & Test (ubuntu-latest) / verify	11	skipped	Setup MSVC for Native target on Windows
+MoonBit Check & Test (ubuntu-latest) / verify	12	success	Build all targets
+MoonBit Check & Test (ubuntu-latest) / verify	13	success	Run tests on all targets
+MoonBit Check & Test (ubuntu-latest) / verify	14	success	Check duplicate handling across two files
+MoonBit Check & Test (ubuntu-latest) / verify	15	success	Smoke-test CLI (--help and stdin)
+MoonBit Check & Test (ubuntu-latest) / verify	29	success	Post Run actions/setup-node@v5
+MoonBit Check & Test (ubuntu-latest) / verify	30	success	Post Checkout repository
+MoonBit Check & Test (ubuntu-latest) / verify	31	success	Complete job
+MoonBit Check & Test (windows-latest) / verify	1	success	Set up job
+MoonBit Check & Test (windows-latest) / verify	2	success	Disable auto CRLF on Windows
+MoonBit Check & Test (windows-latest) / verify	3	success	Checkout repository
+MoonBit Check & Test (windows-latest) / verify	4	success	Run actions/setup-node@v5
+MoonBit Check & Test (windows-latest) / verify	5	skipped	Install MoonBit CLI (Unix)
+MoonBit Check & Test (windows-latest) / verify	6	success	Install MoonBit CLI (Windows)
+MoonBit Check & Test (windows-latest) / verify	7	success	Verify MoonBit version
+MoonBit Check & Test (windows-latest) / verify	8	success	Check formatting
+MoonBit Check & Test (windows-latest) / verify	9	success	Type-check all targets with warnings denied
+MoonBit Check & Test (windows-latest) / verify	10	success	Verify generated .mbti interfaces
+MoonBit Check & Test (windows-latest) / verify	11	success	Setup MSVC for Native target on Windows
+MoonBit Check & Test (windows-latest) / verify	12	success	Build all targets
+MoonBit Check & Test (windows-latest) / verify	13	success	Run tests on all targets
+MoonBit Check & Test (windows-latest) / verify	14	success	Check duplicate handling across two files
+MoonBit Check & Test (windows-latest) / verify	15	skipped	Smoke-test CLI (--help and stdin)
+MoonBit Check & Test (windows-latest) / verify	29	success	Post Run actions/setup-node@v5
+MoonBit Check & Test (windows-latest) / verify	30	success	Post Checkout repository
+MoonBit Check & Test (windows-latest) / verify	31	success	Complete job
