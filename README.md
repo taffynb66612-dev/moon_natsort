@@ -14,8 +14,8 @@ Open the [media sample](https://taffynb66612-dev.github.io/moon_natsort/?lang=en
 
 The playground runs this MoonBit library in your browser. Paste or drop a UTF-8 list of up to 10,000 lines and 1 MiB. The list stays on your device.
 
-> **main** · 111 个库测试，30 个 CLI 测试。Ubuntu 和 Windows 自动验证，macOS 手动运行。
-> 111 library tests and 30 CLI tests. Automatic checks run on Ubuntu and Windows, with a separate manual workflow for macOS.
+> **main** · 111 个库测试，30 个 CLI 测试，5 个日志索引测试。Ubuntu 和 Windows 自动验证，macOS 手动运行。
+> 111 library tests, 30 CLI tests and 5 log index tests. Automatic checks run on Ubuntu and Windows, with a separate manual workflow for macOS.
 
 参赛项目 / Hackathon entry · [MoonBit 线上开源黑客松 2026–2027](https://moonbitlang.github.io/Hackathon2026/)
 
@@ -94,6 +94,27 @@ moon run cmd/main -- -iu examples/logs.txt
 
 同名的 `clip2.mp4` 来自两个目录。按文件名排序时，原始输入中先出现的 `ep10/clip2.mp4` 仍然在前。加上 `-u`，这两条中只保留它。
 In basename mode the two copies of `clip2.mp4` tie. Stable sorting keeps `ep10/clip2.mp4` first because it occurs earlier in the input. With `-u`, only that copy survives.
+
+## 真实案例 / Find a step in GitHub Actions logs
+
+排查 CI 时，按文件名排序会让步骤 10 出现在步骤 2 之前。我们将 `sorted_paths` 接入本项目的[日志索引工具](https://github.com/taffynb66612-dev/moon_natsort/tree/main/case-studies/actions-logs)。它直接读取 ZIP 的目录，按任务和步骤号列出原始路径，无须解压日志。
+The [indexer](https://github.com/taffynb66612-dev/moon_natsort/tree/main/cmd/logindex) lists step logs by job and step number using only the ZIP directory. It keeps the original paths. For example, find step 10 on both runners.
+
+在源码仓库根目录运行。第一条使用仓库自带的文件名与公开步骤信息离线复现，第二条需要自己下载的 GitHub Actions 日志归档。
+Run from the repository root. The first command needs no ZIP or login. For the second, download a GitHub Actions log archive as `run.zip`.
+
+```sh
+python3 case-studies/actions-logs/verify.py
+moon run cmd/logindex --target wasm -- --step 10 run.zip
+```
+
+[实际运行 #52706252682](https://github.com/taffynb66612-dev/moon_natsort/actions/runs/52706252682) 有 35 个文件。排除 4 个汇总与系统文件后，31 个步骤日志与 GitHub Jobs API 编号顺序逐项一致。以下为步骤 10 的结果。
+All 31 step paths matched the independent Jobs API ordering after excluding four summaries and system files. The step 10 query returns these two paths.
+
+```text
+MoonBit Check & Test (ubuntu-latest) _ verify/10_Verify generated .mbti interfaces.txt
+MoonBit Check & Test (windows-latest) _ verify/10_Verify generated .mbti interfaces.txt
+```
 
 ## 为什么需要它 / Why
 
@@ -396,15 +417,15 @@ Visit [127.0.0.1:8080](http://127.0.0.1:8080/). The Pages workflow builds and te
 
 ## 复现与性能 / Verification and performance
 
-| Target | Library | CLI | Total |
-| --- | ---: | ---: | ---: |
-| Wasm | 111 | 30 | 141 |
-| Native | 111 | 30 | 141 |
-| Wasm-GC | 111 | — | 111 |
-| JS | 111 | — | 111 |
+| Target | Library | CLI | Log index | Total |
+| --- | ---: | ---: | ---: | ---: |
+| Wasm | 111 | 30 | 5 | 146 |
+| Native | 111 | 30 | — | 141 |
+| Wasm-GC | 111 | — | — | 111 |
+| JS | 111 | — | — | 111 |
 
-共 141 个不同测试。命令行仅支持 Wasm 和 native，其他两个后端运行完整库测试。
-There are 141 distinct tests. The CLI targets Wasm and native, and all four targets run the library tests.
+共 146 个不同测试，四后端合计执行 509 次。排序库支持全部四个后端，主命令行支持 Wasm 和 Native，独立日志索引示例使用 Wasm。
+There are 146 distinct tests and 509 executions. All four targets run the library tests. The sorting CLI runs on Wasm and Native. The separate log index example targets Wasm.
 
 ```sh
 moon test scale_test.mbt --target wasm

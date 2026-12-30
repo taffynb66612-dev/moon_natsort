@@ -140,3 +140,7 @@ jobs:
       - name: Replay natural-order comparisons against the recorded matrix
         if: runner.os == 'Linux'
         run: python3 verification/crosscheck.py
+
+      - name: Verify the Actions log index against public step metadata
+        if: runner.os == 'Linux'
+        run: python3 case-studies/actions-logs/verify.py
