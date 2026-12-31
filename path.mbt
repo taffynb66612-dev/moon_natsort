@@ -73,10 +73,9 @@ pub fn sorted_paths(
   basename~ : Bool = false,
   opts~ : Options = Options::default(),
 ) -> Array[String] {
-  // Identical text on both sides of one entire digit run fixes every
-  // separator and every other component. Basename mode may ignore the
-  // only varying component, so it must keep its own comparator.
-  if !basename && numbered_copy(items, opts.descending) is Some(fast) {
+  // A batch may vary only in parent directories. Basename mode must
+  // therefore skip the full-path optimizations even for regular names.
+  if !basename && batch_copy(items, opts.descending, true) is Some(fast) {
     return fast
   }
   let result = items.copy()
@@ -94,7 +93,7 @@ pub fn sort_paths_in_place(
   basename~ : Bool = false,
   opts~ : Options = Options::default(),
 ) -> Unit {
-  if !basename && numbered_copy(items, opts.descending) is Some(fast) {
+  if !basename && batch_copy(items, opts.descending, true) is Some(fast) {
     fast.blit_to(items)
     return
   }

@@ -65,6 +65,67 @@ fn bucket_starts(counts : FixedArray[Int32], descending : Bool) -> Unit {
 }
 
 ///|
+/// Stable sorts of integer columns share two index buffers. Items stay
+/// untouched until we have validated every row and ordered every column.
+priv struct Positions {
+  mut order : FixedArray[Int32]
+  mut spare : FixedArray[Int32]
+  descending : Bool
+}
+
+///|
+fn Positions::new(n : Int32, descending : Bool) -> Positions {
+  {
+    order: FixedArray::makei(n, i => i),
+    spare: FixedArray::make(n, 0),
+    descending,
+  }
+}
+
+///|
+/// For a short interval use one bucket per value. Otherwise each byte
+/// pass takes 256 buckets, starting at the least significant byte.
+/// All keys are nonnegative and bounded by 999,999,999.
+fn Positions::by_value(
+  self : Positions,
+  values : FixedArray[Int32],
+  low : Int32,
+  high : Int32,
+) -> Unit {
+  let span = high - low
+  if span == 0 {
+    return
+  }
+  let dense = span / 2 < values.length() && span < 65536
+  let counts = FixedArray::make(if dense { span + 1 } else { 256 }, 0)
+  let mask = if dense { -1 } else { 255 }
+  let mut shift = 0
+  let mut rest = span
+  while rest > 0 {
+    if shift != 0 {
+      counts.fill(0)
+    }
+    for value in values {
+      counts[((value - low) >> shift) & mask] += 1
+    }
+    bucket_starts(counts, self.descending)
+    for i in self.order {
+      let key = ((values[i] - low) >> shift) & mask
+      self.spare[counts[key]] = i
+      counts[key] += 1
+    }
+    let tmp = self.order
+    self.order = self.spare
+    self.spare = tmp
+    if dense {
+      break
+    }
+    shift += 8
+    rest = rest >> 8
+  }
+}
+
+///|
 /// Sparse numbers use at most four byte passes. When widths vary, first
 /// scatter on width, the least important field. Equal values have the same
 /// number of significant digits, so width is exactly the padding tiebreak.
@@ -77,8 +138,7 @@ fn radix_positions(
   descending : Bool,
 ) -> FixedArray[Int32] {
   let n = names.length()
-  let mut order = FixedArray::makei(n, i => i)
-  let mut next = FixedArray::make(n, 0)
+  let positions = Positions::new(n, descending)
   if compare_width {
     let widths = FixedArray::make(10, 0)
     for name in names {
@@ -87,31 +147,12 @@ fn radix_positions(
     bucket_starts(widths, descending)
     for i in 0..<n {
       let w = names[i].length() - width_base
-      order[widths[w]] = i
+      positions.order[widths[w]] = i
       widths[w] += 1
     }
   }
-  let counts = FixedArray::make(256, 0)
-  let mut high = maximum
-  let mut shift = 0
-  while high > 0 {
-    counts.fill(0)
-    for key in values {
-      counts[(key >> shift) & 255] += 1
-    }
-    bucket_starts(counts, descending)
-    for i in order {
-      let digit = (values[i] >> shift) & 255
-      next[counts[digit]] = i
-      counts[digit] += 1
-    }
-    let tmp = order
-    order = next
-    next = tmp
-    high = high >> 8
-    shift += 8
-  }
-  order
+  positions.by_value(values, 0, maximum)
+  positions.order
 }
 
 ///|

@@ -51,22 +51,26 @@ def encode(names):
     return "".join(name + "\n" for name in names).encode("utf-8")
 
 
+def fetch_index(url):
+    request = urllib.request.Request(url, headers={"User-Agent": "moon_natsort catalog check"})
+    with urllib.request.urlopen(request, timeout=60) as response:
+        if response.headers.get_content_type() != "text/html":
+            raise ValueError("Expected an HTML directory index")
+        limit = 10 * 1024 * 1024
+        index = response.read(limit + 1)
+        if len(index) > limit:
+            raise ValueError("Unexpectedly large directory index")
+    return index.decode("utf-8")
+
+
 def confirm(catalog, live):
     paths = catalog.paths()
     if hashlib.sha256(encode(paths)).hexdigest() != catalog.digest:
         raise ValueError(f"Catalog checksum mismatch for {catalog.name}")
     if live:
         url = "https://media.xiph.org/" + catalog.directory
-        request = urllib.request.Request(url, headers={"User-Agent": "moon_natsort catalog check"})
-        with urllib.request.urlopen(request, timeout=60) as response:
-            if response.headers.get_content_type() != "text/html":
-                raise ValueError("Expected an HTML directory index")
-            limit = 10 * 1024 * 1024
-            index = response.read(limit + 1)
-            if len(index) > limit:
-                raise ValueError("Unexpectedly large directory index")
         parser = Links(catalog)
-        parser.feed(index.decode("utf-8"))
+        parser.feed(fetch_index(url))
         parser.close()
         if sorted(catalog.directory + name for name in parser.names) != paths:
             raise ValueError(f"Public index has changed for {catalog.name}")

@@ -424,9 +424,11 @@ test "check a delivery" {
 
 ### 批量编号 / Numbered batches
 
-源码版的 `sorted`、`sort_in_place`、`sorted_paths` 和 `sort_paths_in_place` 会检查整批输入。至少 64 行、只有一个完整的 1–9 位 ASCII 数字段发生变化时，按编号范围选择稳定计数排序或基数排序。其他输入保持原来的精确比较，超过 9 位的数字同样能排。仅文件名模式始终单独比较。用本地引用运行以下测试。
+源码版的 `sorted`、`sort_in_place`、`sorted_paths` 和 `sort_paths_in_place` 会检查整批输入。至少 64 行、只有一个完整的 1–9 位 ASCII 数字段发生变化时，按编号范围选择稳定计数排序或基数排序。目录和文件编号同时变化时，至少 256 行、每行 2–6 个完整的 1–9 位数字段、其余文字完全相同的清单也能加速。普通模式最后才比较补零，路径模式每段单独比较。其余输入保持精确比较，超过 9 位的数字同样能排。仅文件名模式始终单独比较。用本地引用运行以下测试。
 
-With a local checkout, the four string and path sort functions can use stable counting or radix sort when only one complete 1–9 digit field varies across at least 64 rows. Exact comparison handles longer numbers, other patterns and basename mode. The CLI and playground use the same code.
+With a local checkout, the four string and path sort functions can use stable counting or radix sort when only one complete 1–9 digit field varies across at least 64 rows. A second path accepts at least 256 rows with 2–6 such numeric runs and identical intervening text. Exact comparison handles longer numbers, other patterns and basename mode. The CLI and playground use the same code.
+
+[多字段实测与 Linux 文件名验证 / Multi-field timings and Linux filename replay](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/numbered/FIELDS.md) · `python3 -B verification/numbered/kernel.py`
 
 ```moonbit
 test "batch of frames" {
@@ -434,6 +436,10 @@ test "batch of frames" {
   @natsort.sort_paths_in_place(paths)
   assert_eq(paths[0], "take2/frame1.exr")
   assert_eq(paths[99], "take2/frame100.exr")
+  let shots = Array::makei(300, i => "ep\{i%3}/take\{99-i/3}.exr")
+  let ordered = @natsort.sorted_paths(shots)
+  assert_eq(ordered[0], "ep0/take0.exr")
+  assert_eq(ordered[299], "ep2/take99.exr")
 }
 ```
 
@@ -564,13 +570,13 @@ python3 verification/release.py --registry
 
 | Target | Library | CLI | Log index | Web adapter | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Wasm | 155 | 40 | 5 | 5 | 205 |
-| Native | 155 | 40 | — | — | 195 |
-| Wasm-GC | 155 | — | — | — | 155 |
-| JS | 155 | — | — | 5 | 160 |
+| Wasm | 166 | 40 | 5 | 5 | 216 |
+| Native | 166 | 40 | — | — | 206 |
+| Wasm-GC | 166 | — | — | — | 166 |
+| JS | 166 | — | — | 5 | 171 |
 
-共 205 个不同测试，四后端合计执行 715 次。排序库支持全部四个后端，主命令行支持 Wasm 和 Native，独立日志索引示例使用 Wasm。
-There are 205 distinct tests and 715 executions. All four targets run the library tests. The sorting CLI runs on Wasm and Native. The separate log index example targets Wasm.
+共 216 个不同测试，四后端合计执行 759 次。排序库支持全部四个后端，主命令行支持 Wasm 和 Native，独立日志索引示例使用 Wasm。
+There are 216 distinct tests and 759 executions. All four targets run the library tests. The sorting CLI runs on Wasm and Native. The separate log index example targets Wasm.
 
 ```sh
 moon test scale_test.mbt --target wasm
