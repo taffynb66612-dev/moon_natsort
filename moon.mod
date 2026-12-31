@@ -1,6 +1,6 @@
 name = "taffynb66612-dev/moon_natsort"
 
-version = "0.4.0"
+version = "0.5.0"
 
 readme = "README.md"
 
@@ -10,6 +10,6 @@ license = "MIT"
 
 keywords = [ "natsort", "natural-sort", "paths", "frame-sequence", "cli" ]
 
-description = "Stable natural sorting for strings and paths in pure MoonBit. Sort numbered batches, find missing or duplicate frames, and check or deduplicate lines with the CLI."
+description = "Stable natural sorting for strings and paths in pure MoonBit. Sort numbered files, audit frame sequences and compare delivery manifests with the library or CLI."
 
 preferred_target = "wasm"

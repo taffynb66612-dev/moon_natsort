@@ -25,11 +25,11 @@ Processing stays in your browser. The sort lab accepts UTF-8 text up to 10,000 l
 
 也可以打开 [Sintel 的 21,312 条记录](https://taffynb66612-dev.github.io/moon_natsort/sequence.html?sample=sintel)，模拟缺帧和重号，然后关闭开关恢复原清单。[Cosmos sample](https://taffynb66612-dev.github.io/moon_natsort/sequence.html?sample=cosmos&lang=en) · The public filenames are intact. The switch introduces simulated defects only in the demo copy. [输入来源与复核 / Data sources](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/numbered).
 
-**[Mooncakes 0.4.0](https://mooncakes.io/docs/taffynb66612-dev/moon_natsort@0.4.0)** · 保留 0.3.0 的全部接口。常用排序函数会自动识别成批编号的文件和目录。新增路径原地排序、共享前缀排序和帧序列核对。已有调用无需改参数。
+**[Mooncakes 0.5.0](https://mooncakes.io/docs/taffynb66612-dev/moon_natsort@0.5.0)** · 新增 `compare_manifests`，即使两份清单行数相等，也能定位缺交文件、多余副本和清单外文件。排序会自动处理同一编号下的多种附件，保留 0.4.0 的全部接口与排序规则。
 
-Existing calls keep their ordering rules. Version 0.4.0 adds automatic handling of numbered batches, in-place path sorting, an opt-in shared-prefix strategy and reports for missing or duplicate frame numbers.
+Version 0.5.0 adds `compare_manifests` for missing files, extra copies and unexpected names. Sorting can now group mixed attachments by number. All 0.4.0 APIs and ordering rules remain available.
 
-[比较规则与实现 / Library API](https://mooncakes.io/docs/taffynb66612-dev/moon_natsort@0.4.0) · [Windows / Linux CLI](https://github.com/taffynb66612-dev/moon_natsort/actions/workflows/stable_check.yml?query=event%3Apush+branch%3Amain) · [实测与慢例 / Measurements and limits](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/numbered) · [更新记录 / Changes](https://github.com/taffynb66612-dev/moon_natsort/blob/main/CHANGELOG.md)
+[比较规则与实现 / Library API](https://mooncakes.io/docs/taffynb66612-dev/moon_natsort@0.5.0) · [Windows / Linux CLI](https://github.com/taffynb66612-dev/moon_natsort/actions/workflows/stable_check.yml?query=event%3Apush+branch%3Amain) · [实测与慢例 / Measurements and limits](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/numbered) · [更新记录 / Changes](https://github.com/taffynb66612-dev/moon_natsort/blob/main/CHANGELOG.md)
 
 参赛项目 / Hackathon entry · [MoonBit 线上开源黑客松 2026–2027](https://moonbitlang.github.io/Hackathon2026/)
 
@@ -45,7 +45,13 @@ moon add taffynb66612-dev/moon_natsort
 如需指定本次版本，可改用以下命令。To select this release explicitly, use the following command instead.
 
 ```sh
-moon add taffynb66612-dev/moon_natsort@0.4.0
+moon add taffynb66612-dev/moon_natsort@0.5.0
+```
+
+已有项目使用旧版时，可在项目根目录升级。To upgrade an existing dependency, run this in the consuming project.
+
+```sh
+moon add --upgrade taffynb66612-dev/moon_natsort@0.5.0
 ```
 
 在调用方的 `moon.pkg` 中加入以下导入声明。下方示例使用别名 `@natsort`。
@@ -217,7 +223,7 @@ To use a local checkout, skip `moon add` and merge this dependency into the adja
 
 ```text
 import {
-  "taffynb66612-dev/moon_natsort@0.4.0",
+  "taffynb66612-dev/moon_natsort@0.5.0",
 }
 ```
 
@@ -364,7 +370,7 @@ The rightmost ASCII number in the filename stem is the ID. One final extension m
 
 ### 交付清单核对 / Manifest comparison
 
-**源码版及 main 的 CLI 构建提供此功能。Mooncakes 0.4.0 不含此命令。**
+**自 0.5.0 起可用。** 安装库后可直接调用 `compare_manifests`。下方命令在仓库根目录运行，也可以用对应版本的 CLI 执行 `--against`。
 
 [打开交付核对](https://taffynb66612-dev.github.io/moon_natsort/delivery.html) · [跨平台路径](https://taffynb66612-dev.github.io/moon_natsort/delivery.html?sample=paths) · [模拟漏交 18,192 个文件](https://taffynb66612-dev.github.io/moon_natsort/delivery.html?sample=catalogs)
 
@@ -374,7 +380,7 @@ The rightmost ASCII number in the filename stem is the ID. One final extension m
 
 两份清单各有 5 行，真的交齐了吗？实际清单里整个 `ep2` 都没了，单看已有帧号无法发现。用应交清单作依据，能同时核对字幕、封面等没有编号的附件。只读取文本清单，不打开媒体文件，也不验证文件内容。
 
-**Available in the checkout and main CI artifacts.** Both lists have five rows, but only three files match. The entire `ep2` folder is missing. Use a reference list to cover unseen groups and unnumbered attachments. Only the names are checked. The CLI never opens the listed media.
+**Available since 0.5.0.** Use `compare_manifests` in a project or `--against` in the CLI. Both lists have five rows, but only three files match. The entire `ep2` folder is missing. Use a reference list to cover unseen groups and unnumbered attachments. Only the names are checked. The CLI never opens the listed media.
 
 ```sh
 moon run cmd/main -- --against examples/expected-delivery.txt examples/received.txt
@@ -412,7 +418,7 @@ Pair occurrences in input order. Missing rows refer to the expected file. Surplu
 | `-u`, `--unique` | 每组保留第一条 / Keep the first equivalent line |
 | `--audit` | 输出缺号、重号、未识别行的 JSON / Audit numbered filenames |
 | `--expect FIRST..LAST` | 审计时为每一组指定含首尾的范围 / Apply an inclusive audit range to each group |
-| `--against FILE` | 按应交清单逐份核对（源码版） / Reconcile with a list (checkout) |
+| `--against FILE` | 按应交清单逐份核对 / Reconcile deliveries against a reference list |
 | `--strict` | 帧序列或清单核对有问题时返回 1 / Exit 1 on audit or manifest findings |
 | `-ri` / `-ir` | 组合短参数 / Combined short flags |
 | `-h`, `--help` | 打印帮助信息并退出 / Show help text and exit |
@@ -461,14 +467,14 @@ pub fn Options::new(
 | `sorted_by_key_with_shared_prefix(items : Array[T], key : (T) -> String, opts? : Options) -> Array[T]` | 每项取键一次，复用相同的完整分段 / Reuse common runs when sorting whole keys |
 | `SequenceRange::parse(text : String) -> SequenceRange?` | 解析形如 `1..8` 的闭区间，错误时返回 `None` / Parse inclusive decimal bounds |
 | `inspect_sequences(names : Array[String], expected? : SequenceRange) -> SequenceReport` | 逐组报告缺号、重号、范围外及未识别行 / Audit each group and keep original line numbers |
-| `compare_manifests(expected : Array[String], actual : Array[String], path_aware? : Bool, opts? : Options) -> ManifestReport` | 按清单核对所有副本和原行号（源码版） / Match occurrences and report differences (checkout) |
+| `compare_manifests(expected : Array[String], actual : Array[String], path_aware? : Bool, opts? : Options) -> ManifestReport` | 按清单核对所有副本和原行号 / Match occurrences and report differences with source lines |
 | `NaturalKey::new(source : String) -> NaturalKey` | 为整串比较预解析数字和文本段 / Prepare a whole-string key for reuse |
 | `NaturalKey::compare(self, other, opts~) -> Int32` | 与 `compare` 的选项和返回值相同 / Same options and result as `compare` |
 
 ### 重复取键的成本 / When to cache keys
 
-安装 0.4.0 后，按上文导入 `@natsort`，将以下示例保存为调用方包中的 `cache_wbtest.mbt`，运行 `moon test`。
-After installing 0.4.0, import `@natsort` as above. Save this as `cache_wbtest.mbt` in your package and run `moon test`.
+安装 0.5.0 后，按上文导入 `@natsort`，将以下示例保存为调用方包中的 `cache_wbtest.mbt`，运行 `moon test`。
+After installing 0.5.0, import `@natsort` as above. Save this as `cache_wbtest.mbt` in your package and run `moon test`.
 
 ```moonbit
 ///|
@@ -517,7 +523,9 @@ test "check a delivery" {
 
 ### 两份清单的库接口 / Manifest API
 
-仅在包含本次改动的源码中使用，导入别名沿用 `@natsort`。The checkout exposes `ManifestReport` with the JSON fields shown above. Each `ManifestRow` retains its one-based `line` and original `name`. Only the findings need sorting.
+安装 0.5.0 后，把下面的示例保存为调用方的 `manifest_wbtest.mbt`，运行 `moon test`。返回的 `ManifestReport` 与上方 CLI 报告字段一致。`ManifestRow` 保留原始名称和从 1 开始的行号。只有差异项需要排序。
+
+Save this test as `manifest_wbtest.mbt` in the importing package and run `moon test`. Each `ManifestRow` in the report retains its one-based `line` and original `name`. Only the findings need sorting.
 
 ```moonbit
 ///|
@@ -531,6 +539,15 @@ test "match complete paths, including unnumbered attachments" {
   assert_eq(report.matched, 2)
   assert_eq(report.extra_copies[0].line, 3)
   assert_false(report.clean)
+
+  let expected = ["ep1/clip1.exr", "ep2/clip1.exr", "片头.srt"]
+  let actual = ["片头.srt", "ep1/clip1.exr", "notes.txt"]
+  let check = @natsort.compare_manifests(expected, actual)
+  assert_eq(check.missing[0].name, "ep2/clip1.exr")
+  assert_eq(check.missing[0].line, 2)
+  assert_eq(check.unexpected[0].line, 3)
+  actual[2] = "ep2/clip1.exr"
+  assert_true(@natsort.compare_manifests(expected, actual).clean)
 }
 ```
 
@@ -544,11 +561,11 @@ The four string and path sort functions can use stable counting or radix sort wh
 
 For at least 512 rows, up to 64 exceptions and at most 1/64 of the list can be handled separately. The full comparator and original indices determine where these rows belong. See [匹配条件与慢例 / Eligibility and fallback costs](https://github.com/taffynb66612-dev/moon_natsort/blob/main/verification/numbered/EXCEPTIONS.md).
 
-**源码版 / Unreleased** · 以上方法不适用时，至少 512 行的清单还可按 2–4 种格式分组，例如 `clip2.exr`、`clip2.json`、`clip10.exr`。每组匹配 1–6 个 1–9 位的数字段。已排好的编号清单可直接复制。仅扩展名不同时可把后缀作为一列排序。归并时按完整规则比较，平局按输入行号。少量例外仍可插回，无法验证时保留通用比较。
+**多种编号格式 / Mixed layouts** · 以上方法不适用时，至少 512 行的清单还可按 2–4 种格式分组，例如 `clip2.exr`、`clip2.json`、`clip10.exr`。每组匹配 1–6 个 1–9 位的数字段。已排好的编号清单可直接复制。仅扩展名不同时可把后缀作为一列排序。归并时按完整规则比较，平局按输入行号。少量例外仍可插回，无法验证时保留通用比较。
 
-The checkout can rank suffixes as a column, or sort two to four validated layouts separately and merge by the original comparator and input position. Each layout has 1–6 numeric fields of at most nine digits. [实测与反例 / Installed 0.4.0 vs checkout](https://github.com/taffynb66612-dev/moon_natsort/blob/main/verification/numbered/LAYOUTS.md).
+The sorter can rank suffixes as a column, or sort two to four validated layouts separately and merge by the original comparator and input position. Each layout has 1–6 numeric fields of at most nine digits. [历史实测与反例 / Installed 0.4.0 vs 582b7ba](https://github.com/taffynb66612-dev/moon_natsort/blob/main/verification/numbered/LAYOUTS.md).
 
-**源码版 / Unreleased** · 如果每个编号对应很多种文件，例如同一镜头配 20 种语言的字幕，还可按第一个变化的数字段分组。至少 1,024 行时尝试，要求每行该位置前的文字完全相同，编号为 1–9 位 ASCII 数字。先按编号稳定排列，再比较同编号的其余部分。某组的编号宽度不一致时保留完整数字段，保证前导零与目录规则不变。
+**按编号分组 / Grouping by number** · 如果每个编号对应很多种文件，例如同一镜头配 20 种语言的字幕，还可按第一个变化的数字段分组。至少 1,024 行时尝试，要求每行该位置前的文字完全相同，编号为 1–9 位 ASCII 数字。先按编号稳定排列，再比较同编号的其余部分。某组的编号宽度不一致时保留完整数字段，保证前导零与目录规则不变。
 
 For 1,024 or more rows, an identical prefix followed by a varying 1–9 digit field can split the work into smaller stable sorts. Files in a group can have arbitrary suffixes, including long numbers and subdirectories. A mismatch or an unsuitable sample falls back to normal comparison. [五种附件、字幕与极端输入 / Timings and limits](https://github.com/taffynb66612-dev/moon_natsort/blob/main/verification/numbered/PARTITION.md).
 
@@ -644,6 +661,7 @@ The [comparison matrix](https://github.com/taffynb66612-dev/moon_natsort/tree/ma
 
 - [自然比较 / Comparison](https://github.com/taffynb66612-dev/moon_natsort/blob/main/natsort.mbt) · [路径比较 / Paths](https://github.com/taffynb66612-dev/moon_natsort/blob/main/path.mbt)
 - [单段编号 / Numbered](https://github.com/taffynb66612-dev/moon_natsort/blob/main/numbered.mbt) · [多字段 / Columns](https://github.com/taffynb66612-dev/moon_natsort/blob/main/multi_field.mbt) · [例外 / Exceptions](https://github.com/taffynb66612-dev/moon_natsort/blob/main/exceptions.mbt) · [序列核对 / Sequences](https://github.com/taffynb66612-dev/moon_natsort/blob/main/sequence.mbt)
+- [混合格式 / Mixed layouts](https://github.com/taffynb66612-dev/moon_natsort/blob/main/series.mbt) · [按编号分组 / Grouping](https://github.com/taffynb66612-dev/moon_natsort/blob/main/partition.mbt) · [交付核对 / Delivery checks](https://github.com/taffynb66612-dev/moon_natsort/blob/main/manifest.mbt)
 - [解析 / Parsing](https://github.com/taffynb66612-dev/moon_natsort/blob/main/cmd/main/cli.mbt) · [检查与去重 / Check and unique](https://github.com/taffynb66612-dev/moon_natsort/blob/main/cmd/main/order.mbt) · [输入输出 / I/O](https://github.com/taffynb66612-dev/moon_natsort/blob/main/cmd/main/main.mbt)
 - [示例 / Fixtures](https://github.com/taffynb66612-dev/moon_natsort/tree/main/examples/) · [规模测试 / Scale test](https://github.com/taffynb66612-dev/moon_natsort/blob/main/scale_test.mbt)
 - [浏览器接口 / Browser API](https://github.com/taffynb66612-dev/moon_natsort/tree/main/cmd/web) · [界面 / Web UI](https://github.com/taffynb66612-dev/moon_natsort/tree/main/web)
@@ -682,9 +700,9 @@ Visit [127.0.0.1:8080](http://127.0.0.1:8080/). The Pages workflow builds and te
 
 ## 复现与性能 / Verification and performance
 
-Mooncakes 0.4.0 包含核心库、CLI 源码、216 个不同测试和文本样例。下表统计当前源码，包含尚未发布的改动和仅在仓库运行的测试。
+Mooncakes 0.5.0 包含核心库和 CLI 源码、266 项测试（库 220 项、CLI 46 项）及文本样例。下表另含仅在仓库运行的日志索引、网页接口和基准协议测试。
 
-Mooncakes 0.4.0 includes library and CLI sources, 216 distinct tests and text fixtures. The table covers the current checkout, including unreleased changes and repository-only tests.
+The Mooncakes 0.5.0 archive contains library and CLI sources, 266 tests (220 library and 46 CLI) and text fixtures. The table also counts repository-only tests for the log index, web adapter and trial protocol.
 
 在源码仓库运行以下命令，可用独立项目分别验证打包产物或从 Mooncakes 安装的版本。
 From a checkout, run either [consumer check](https://github.com/taffynb66612-dev/moon_natsort/blob/main/verification/release.py) to test the archive or install this version from Mooncakes.
