@@ -1,9 +1,10 @@
-import { sortLines, compareLines } from './engine.mjs'
+const engine = import(self.engineURL || './engine.mjs')
 
 // Use the same compiled comparator for checking and ordering the original rows.
-self.onmessage = ({ data }) => {
+self.onmessage = async ({ data }) => {
   const { id, text, mode, ignore, reverse, unique, lexical } = data
   try {
+    const { sortLines, compareLines } = await engine
     const start = performance.now()
     const sorted = sortLines(text, mode, ignore, reverse, unique, lexical)
     const lines = text.split('\n')

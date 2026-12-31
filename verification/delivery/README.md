@@ -8,16 +8,19 @@ An archive can have the right number of files and still lack its license. These 
 | --- | --- | --- |
 | Native CLI | [Windows](windows.txt) · [Linux](linux.txt) | 解压实跑之后、上传之前 / After smoke tests and before upload |
 | Mooncakes | [源码与样例 / Package](mooncakes.txt) | 在独立项目安装本地 ZIP 之前 / Before installing the local ZIP |
+| Offline ZIP | [四个页面与说明 / Tools and guide](offline.txt) | 对照页面内容和解压摘要后 / After checking archived bytes and checksums |
 | Pages | [网页与资源 / Site](site.txt) | 页面构建后、部署之前 / Before deployment |
 
 ## 复现 / Run locally
 
-在源码仓库根目录运行。使用 Python 3.10+ 标准库、MoonBit 和 Node.js 22+。Windows 下可将 `python3` 换为 `python`。前两条检查站点，第三条生成本地源码包并在临时项目里检查，不会发布。最后一条在临时目录中模拟故障。
+在源码仓库根目录运行。使用 Python 3.10+ 标准库、MoonBit 和 Node.js 22+。Windows 下可将 `python3` 换为 `python`。前四条检查站点和离线包，接着生成本地源码包并在临时项目里检查，不会发布。最后一条在临时目录中模拟故障。
 
 Use the repository root, Python 3.10+, MoonBit and Node.js 22+. On Windows use `python` for `python3`. The package check installs a local archive into a temporary consumer without publishing it. The last command exercises the failure cases.
 
 ```sh
 node scripts/build-web.mjs
+node scripts/test-offline.mjs
+python3 -B scripts/verify-delivery.py verification/delivery/offline.txt _build/site/moon_natsort-offline.zip
 python3 -B scripts/verify-delivery.py verification/delivery/site.txt _build/site
 python3 -B verification/release.py
 python3 -B verification/delivery/check.py

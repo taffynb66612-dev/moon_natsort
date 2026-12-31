@@ -263,3 +263,17 @@ footer a:hover { text-decoration: underline; text-underline-offset: 3px }
   nav a:not(.brand) svg { width: 16px }
   #lang svg { display: none }
 }
+
+#toolkit { display: flex; gap: 9px 18px; align-items: center; padding: 18px 22px; margin: 4px 0 28px; background: #eaf2e9; color: #1c5841; border: 1px solid #cfdfce; border-radius: 14px }
+#toolkit div { margin-right: auto }
+#toolkit b { font-size: 16px }
+#toolkit p { margin-top: 4px; font-size: 14px; color: #46594e }
+#toolkit a { font-size: 13px; white-space: nowrap; text-decoration: underline; text-underline-offset: 3px }
+#toolkit #bundle { border-radius: 8px; padding: 10px 15px; font-weight: 600; background: #205c45; color: white; text-decoration: none }
+#toolkit #bundle:hover { background: #174b38 }
+@media (max-width:930px) {
+  #toolkit { flex-wrap: wrap; padding: 16px }
+  #toolkit div { width: 100% }
+  #toolkit #bundle { margin-right: auto; order: 1 }
+  #toolkit a { order: 2 }
+}

@@ -1,0 +1,29 @@
+moon_natsort · 离线工具 / Offline tools
+
+先完整解压，再用现代浏览器打开 index.html。保留各文件的相对位置。
+无需启动服务器、安装 MoonBit 或登录。浏览器需要允许 JavaScript 和 Web Worker。
+点击 EN 可切到英文。输入只在本机处理，导出的报告可能包含私人路径。
+
+Extract everything, keep the files together and open index.html in a modern browser
+with JavaScript and Web Workers enabled. No server, MoonBit install or login required.
+Use EN for English. Lists stay on this device. Reports may include private paths.
+
+1. index.html
+   自然排序。试试 file10、file2、file02，再切换到按字典序对照。
+   Sort file10, file2 and file02. Compare the lexical and natural results.
+2. sequence.html
+   帧序列检查。样例缺第 3–4 帧，编号 2 重复。
+   Audit frame numbers. Frames 3–4 are missing and frame 2 appears twice.
+3. delivery.html
+   交付核对。两份清单各有 5 行，只配上 3 份，整组 ep2 缺交。
+   Compare entire lists. Each has five rows but only three match. Episode 2 is missing.
+4. benchmark.html
+   性能对照。先看历史结果，再点“在本机运行”生成新的测量。
+   Compare historical results or run new measurements on this device.
+
+文件名检查无法判断文件是否损坏。源码、文档和反馈链接需要联网。
+Names cannot show file corruption. External docs, source and feedback links need internet access.
+
+SHA256SUMS · 解压文件校验值 / Checksums for the extracted files
+licenses.txt · MIT and MoonBit core notices
+https://github.com/taffynb66612-dev/moon_natsort
