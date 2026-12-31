@@ -6,7 +6,7 @@ For changing directories and filenames, see the [multi-field follow-up](FIELDS.m
 
 在一个镜头目录中，成千上万个文件名常常只有帧号不同。比较排序会反复扫描同一段文字。这里把问题拆成两个步骤。首先证明每一行都只在一个完整数字段上有差异，然后按整数和宽度稳定排序。这一步无法确认时，再检查是否符合多字段条件。
 
-`sorted`, `sort_in_place`, `sorted_paths`, `sort_paths_in_place`, the sorting CLI and the browser share this [MoonBit implementation](../../numbered.mbt). The existing `compare`, `NaturalKey` and generic projection APIs are unchanged. Available from a checkout after [ee36216](https://github.com/taffynb66612-dev/moon_natsort/commit/ee3621628c12f50531e842d56daa006f2053a2d7).
+`sorted`, `sort_in_place`, `sorted_paths`, `sort_paths_in_place`, the sorting CLI and the browser share this [MoonBit implementation](../../numbered.mbt). The existing `compare`, `NaturalKey` and generic projection APIs are unchanged. The library APIs ship in [Mooncakes 0.4.0](https://mooncakes.io/docs/taffynb66612-dev/moon_natsort@0.4.0). The raw trials and verification tools are in this repository.
 
 **[打开可离线运行的对照页 / Run on your device](https://taffynb66612-dev.github.io/moon_natsort/benchmark.html)**
 

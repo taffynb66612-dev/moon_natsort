@@ -16,12 +16,11 @@ Processing stays in your browser. The sort lab accepts UTF-8 text up to 10,000 l
 
 也可以打开 [Sintel 的 21,312 条记录](https://taffynb66612-dev.github.io/moon_natsort/sequence.html?sample=sintel)，模拟缺帧和重号，然后关闭开关恢复原清单。[Cosmos sample](https://taffynb66612-dev.github.io/moon_natsort/sequence.html?sample=cosmos&lang=en) · The public filenames are intact. The switch introduces simulated defects only in the demo copy. [输入来源与复核 / Data sources](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/numbered).
 
-> **[v0.3.0](https://mooncakes.io/docs/taffynb66612-dev/moon_natsort@0.3.0)** · 新增可复用的 `NaturalKey` 和每条记录只提取一次键的 `sorted_by_cached_key`。原有接口保持兼容。
-> Reuse a parsed key or extract one key per record with cached sorting. Existing APIs remain available.
+**[Mooncakes 0.4.0](https://mooncakes.io/docs/taffynb66612-dev/moon_natsort@0.4.0)** · 保留 0.3.0 的全部接口。常用排序函数会自动识别成批编号的文件和目录。新增路径原地排序、共享前缀排序和帧序列核对。已有调用无需改参数。
 
-源码预览 / Source preview · 序列核对、`--audit` 和批量编号优化在 GitHub 源码版中提供，尚未包含在 Mooncakes 0.3.0 中。Sequence checks and the batch optimization require a checkout. [两份公开帧序列、四后端耗时与回退成本](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/numbered) · The checkout automatically recognizes numbered batches. No extra flag is needed.
+Existing calls keep their ordering rules. Version 0.4.0 adds automatic handling of numbered batches, in-place path sorting, an opt-in shared-prefix strategy and reports for missing or duplicate frame numbers.
 
-`sorted_by_key_with_shared_prefix` 适用于一批共用较长开头的键。[实测与限制](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/prefix_bench) · This opt-in API is available from a checkout. Mooncakes 0.3.0 provides `sorted_by_cached_key`.
+[比较规则与实现 / Library API](https://mooncakes.io/docs/taffynb66612-dev/moon_natsort@0.4.0) · [Windows / Linux CLI](https://github.com/taffynb66612-dev/moon_natsort/actions/workflows/stable_check.yml?query=event%3Apush+branch%3Amain) · [实测与慢例 / Measurements and limits](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/numbered) · [更新记录 / Changes](https://github.com/taffynb66612-dev/moon_natsort/blob/main/CHANGELOG.md)
 
 参赛项目 / Hackathon entry · [MoonBit 线上开源黑客松 2026–2027](https://moonbitlang.github.io/Hackathon2026/)
 
@@ -37,7 +36,7 @@ moon add taffynb66612-dev/moon_natsort
 如需指定本次版本，可改用以下命令。To select this release explicitly, use the following command instead.
 
 ```sh
-moon add taffynb66612-dev/moon_natsort@0.3.0
+moon add taffynb66612-dev/moon_natsort@0.4.0
 ```
 
 在调用方的 `moon.pkg` 中加入以下导入声明。下方示例使用别名 `@natsort`。
@@ -49,8 +48,20 @@ import {
 }
 ```
 
-`moon add` 添加库依赖。要运行下方的 CLI 和示例脚本，请先克隆[源码仓库](https://github.com/taffynb66612-dev/moon_natsort)并进入仓库根目录。
-`moon add` adds the library dependency. Run the CLI commands and demo script below from the root of a clone of this repository.
+用下面的最小示例确认安装。将代码保存到调用方包中的 `sort_wbtest.mbt`，执行 `moon test`。
+Save this as `sort_wbtest.mbt` in the importing package and run `moon test`.
+
+```moonbit
+///|
+test "sort an asset list" {
+  let names = ["clip10.mp4", "clip02.mp4", "clip2.mp4"]
+  assert_eq(@natsort.sorted(names), ["clip2.mp4", "clip02.mp4", "clip10.mp4"])
+}
+```
+
+`moon add` 添加库依赖。想用命令行可下载下面的试用包。以 `moon run` 或 `bash` 开头的演示命令在[源码仓库](https://github.com/taffynb66612-dev/moon_natsort)根目录执行。
+
+`moon add` installs a library dependency. For the CLI, download a native build below or run the `moon run` and `bash` examples from a clone of this repository.
 
 ### 原生命令行试用包 / Native CLI archives
 
@@ -189,7 +200,7 @@ To use a local checkout, skip `moon add` and merge this dependency into the adja
 
 ```text
 import {
-  "taffynb66612-dev/moon_natsort@0.3.0",
+  "taffynb66612-dev/moon_natsort@0.4.0",
 }
 ```
 
@@ -344,7 +355,7 @@ The rightmost ASCII number in the filename stem is the ID. One final extension m
 | `--basename` | 只按最后一段排序 / Compare only the last component |
 | `-c`, `--check` | 检查原始顺序 / Check input order without sorting |
 | `-u`, `--unique` | 每组保留第一条 / Keep the first equivalent line |
-| `--audit` | 源码版。输出缺号、重号、未识别行的 JSON / Checkout only. Audit numbered filenames |
+| `--audit` | 输出缺号、重号、未识别行的 JSON / Audit numbered filenames |
 | `--expect FIRST..LAST` | 审计时为每一组指定含首尾的范围 / Apply an inclusive audit range to each group |
 | `--strict` | 审计结果有问题时返回 1 / Fail on audit findings |
 | `-ri` / `-ir` | 组合短参数 / Combined short flags |
@@ -383,24 +394,24 @@ pub fn Options::new(
 
 | 签名 / Signature | 说明 / Description |
 | --- | --- |
-| `pub fn compare(a : String, b : String, opts~ : Options = Options::default()) -> Int32` | 按自然顺序比较 `a` 和 `b`，严格返回 `-1`、`0` 或 `1`。开启 `descending` 时仅反转非零值，平局仍返回 `0`。Compares `a` and `b`, returning `-1`, `0`, or `1`; `descending` negates non-zero results while keeping ties `0`. |
+| `pub fn compare(a : String, b : String, opts~ : Options = Options::default()) -> Int32` | 按自然顺序比较 `a` 和 `b`，严格返回 `-1`、`0` 或 `1`。开启 `descending` 时仅反转非零值，平局仍返回 `0`。Returns `-1`, `0` or `1`. Descending order keeps ties at `0`. |
 | `compare_path(a : String, b : String, basename? : Bool, opts? : Options) -> Int32` | 逐段比较，basename 默认为 false / Natural path comparison, optionally basename only |
 | `sorted_paths(items : Array[String], basename? : Bool, opts? : Options) -> Array[String]` | 稳定排序副本 / Stable path-sorted copy |
-| `sort_paths_in_place(items, basename~, opts~)` | 仅源码版。按路径规则稳定地修改原数组 / Checkout only. Stable path sort in place |
-| `pub fn sorted(items : Array[String], opts~ : Options = Options::default()) -> Array[String]` | 返回自然排序后的新数组，不修改原数组，稳定排序。Returns a newly allocated naturally sorted array (stable; does not mutate `items`). |
+| `sort_paths_in_place(items : Array[String], basename? : Bool, opts? : Options) -> Unit` | 按路径规则稳定地修改原数组 / Stable path sort in place |
+| `pub fn sorted(items : Array[String], opts~ : Options = Options::default()) -> Array[String]` | 返回自然排序后的新数组，不修改原数组，稳定排序。Returns a stable, naturally sorted copy and preserves `items`. |
 | `pub fn sort_in_place(items : Array[String], opts~ : Options = Options::default()) -> Unit` | 原地稳定自然排序。Sorts `items` in place in natural order (stable). |
 | `pub fn[T] sorted_by_key(items : Array[T], key : (T) -> String, opts~ : Options = Options::default()) -> Array[T]` | 提取字符串键对任意类型数组做稳定自然排序并返回新数组。Sorts any array stably by a projected `String` key and returns a new array. |
-| `sorted_by_cached_key(items, key, opts~)` | 每项取键一次，预解析后稳定排序，返回副本 / Extract once per item, sort on prepared keys and return a stable copy |
-| `sorted_by_key_with_shared_prefix(items, key, opts~)` | 仅源码版。长公共前缀场景，每行取键一次，按整串稳定排序 / Checkout only. Reuse common runs when sorting whole keys |
-| `SequenceRange::parse(text : String) -> SequenceRange?` | 仅源码版。解析非负整数范围，错误时返回 `None` / Checkout only. Parse inclusive bounds |
-| `inspect_sequences(names : Array[String], expected? : SequenceRange) -> SequenceReport` | 仅源码版。逐组报告缺号、重号、范围外及未识别行 / Checkout only. Audit each group and keep original line numbers |
+| `sorted_by_cached_key(items : Array[T], key : (T) -> String, opts? : Options) -> Array[T]` | 每项取键一次，预解析后稳定排序 / Extract each key once and return a stable copy |
+| `sorted_by_key_with_shared_prefix(items : Array[T], key : (T) -> String, opts? : Options) -> Array[T]` | 每项取键一次，复用相同的完整分段 / Reuse common runs when sorting whole keys |
+| `SequenceRange::parse(text : String) -> SequenceRange?` | 解析形如 `1..8` 的闭区间，错误时返回 `None` / Parse inclusive decimal bounds |
+| `inspect_sequences(names : Array[String], expected? : SequenceRange) -> SequenceReport` | 逐组报告缺号、重号、范围外及未识别行 / Audit each group and keep original line numbers |
 | `NaturalKey::new(source : String) -> NaturalKey` | 为整串比较预解析数字和文本段 / Prepare a whole-string key for reuse |
 | `NaturalKey::compare(self, other, opts~) -> Int32` | 与 `compare` 的选项和返回值相同 / Same options and result as `compare` |
 
 ### 重复取键的成本 / When to cache keys
 
-安装 0.3.0 后，按上文导入 `@natsort`，将以下示例保存为调用方包中的 `cache_wbtest.mbt`，运行 `moon test`。
-After installing 0.3.0, import `@natsort` as above. Save this as `cache_wbtest.mbt` in your package and run `moon test`.
+安装 0.4.0 后，按上文导入 `@natsort`，将以下示例保存为调用方包中的 `cache_wbtest.mbt`，运行 `moon test`。
+After installing 0.4.0, import `@natsort` as above. Save this as `cache_wbtest.mbt` in your package and run `moon test`.
 
 ```moonbit
 ///|
@@ -425,8 +436,16 @@ The example assumes every row has a second column. Cache costly projections to c
 
 ### 库内核对 / Sequence API
 
-以下代码使用源码版。未指定范围时，`expected` 为 `None`，输出的 JSON 会省略这个字段。编号和区间端点都是十进制字符串，原始行号从 1 开始。
-Use a checkout for this example. The optional `expected` is omitted from JSON when absent. IDs and inclusive bounds are decimal strings. Line numbers start at one.
+将下例保存为 `sequence_wbtest.mbt`，运行 `moon test`。编号和区间端点使用十进制字符串，原始行号从 1 开始。省略范围时，`expected` 为 `None`，输出的 JSON 会省略这个字段。
+
+Save as `sequence_wbtest.mbt` and run `moon test`. IDs and bounds are decimal strings. Line numbers start at one. An absent `expected` is omitted from JSON.
+
+| 结果类型 / Result | 如何读取 / Fields |
+| --- | --- |
+| `SequenceReport` | `rows` 是总行数。`groups` 按首次出现排列。`skipped_lines` 记录无编号行。至少有一组且无问题时 `clean` 为真。Groups follow first appearance. A clean report has at least one group and no findings. |
+| `SequenceGroup` | `prefix` 和 `suffix` 确定一组。`entries` 统计行数，`distinct` 统计不同编号数。`first`、`last` 为实有范围，`outside_lines` 是超出约定范围的行。Counts include out-of-range entries. Endpoints reflect observed IDs. |
+| `SequenceRange` | `missing` 中的每个区间用 `first`、`last` 表示，含两端，单个缺号的两个端点相同。A gap stores both inclusive endpoints, even for one missing number. |
+| `RepeatedNumber` | `duplicates` 中的 `number` 是去掉多余前导零后的编号，`lines` 保留每个原始行号。Each duplicate lists every occurrence, including the first. |
 
 ```moonbit
 test "check a delivery" {
@@ -441,15 +460,15 @@ test "check a delivery" {
 
 ### 批量编号 / Numbered batches
 
-源码版的 `sorted`、`sort_in_place`、`sorted_paths` 和 `sort_paths_in_place` 会检查整批输入。至少 64 行、只有一个完整的 1–9 位 ASCII 数字段发生变化时，按编号范围选择稳定计数排序或基数排序。目录和文件编号同时变化时，至少 256 行、每行 2–6 个完整的 1–9 位数字段、其余文字完全相同的清单也能加速。普通模式最后才比较补零，路径模式每段单独比较。其余输入保持精确比较，超过 9 位的数字同样能排。仅文件名模式始终单独比较。用本地引用运行以下测试。
+`sorted`、`sort_in_place`、`sorted_paths` 和 `sort_paths_in_place` 会检查整批输入。至少 64 行、只有一个完整的 1–9 位 ASCII 数字段发生变化时，按编号范围选择稳定计数排序或基数排序。目录和文件编号同时变化时，至少 256 行、每行 2–6 个完整的 1–9 位数字段、其余文字完全相同的清单也能加速。普通模式最后才比较补零，路径模式每段单独比较。其余输入保持精确比较，超过 9 位的数字同样能排。仅文件名模式始终单独比较。下例可保存为 `batch_wbtest.mbt`，用 `moon test` 运行。
 
-With a local checkout, the four string and path sort functions can use stable counting or radix sort when only one complete 1–9 digit field varies across at least 64 rows. A second path accepts at least 256 rows with 2–6 such numeric runs and identical intervening text. Exact comparison handles longer numbers, other patterns and basename mode. The CLI and playground use the same code.
+The four string and path sort functions can use stable counting or radix sort when only one complete 1–9 digit field varies across at least 64 rows. A second path accepts at least 256 rows with 2–6 such numeric runs and identical intervening text. Exact comparison handles longer numbers, other patterns and basename mode. The CLI and playground use the same code. Save the example as `batch_wbtest.mbt` and run `moon test`.
 
-混入少量 `.DS_Store`、说明文件或不同扩展名时，源码版仍会尝试批量排序。例外行参与完整比较，同序时优先保留原始行号较小的记录。大批不规则输入可能更适合缓存键。
+混入少量 `.DS_Store`、说明文件或不同扩展名时，至少 512 行的清单仍有机会加速。最多分离 64 行例外，且不超过总行数的 1/64。例外行参与完整比较，同序时优先保留原始行号较小的记录。大批不规则输入可能更适合缓存键。
 
-Sparse sidecars are merged by the full comparator and original index. See [匹配条件与慢例 / Eligibility and fallback costs](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/numbered/EXCEPTIONS.md).
+For at least 512 rows, up to 64 exceptions and at most 1/64 of the list can be handled separately. The full comparator and original indices determine where these rows belong. See [匹配条件与慢例 / Eligibility and fallback costs](https://github.com/taffynb66612-dev/moon_natsort/blob/main/verification/numbered/EXCEPTIONS.md).
 
-[多字段实测与 Linux 文件名验证 / Multi-field timings and Linux filename replay](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/numbered/FIELDS.md) · `python3 -B verification/numbered/kernel.py`
+[多字段实测与 Linux 文件名验证 / Multi-field timings and Linux filename replay](https://github.com/taffynb66612-dev/moon_natsort/blob/main/verification/numbered/FIELDS.md) · `python3 -B verification/numbered/kernel.py`
 
 ```moonbit
 test "batch of frames" {
@@ -468,8 +487,8 @@ test "batch of frames" {
 
 ### 长公共前缀 / Shared prefixes
 
-按「本地引用」连接本仓库后，可把下例放入调用方的 `prefix_wbtest.mbt`。分隔符仍按普通文本处理。需要逐层排目录时用 `sorted_paths`。
-Use the local development steps above, then save this as `prefix_wbtest.mbt` in your client. Separators are ordinary text here. Use `sorted_paths` for component-wise order.
+将下例放入调用方的 `prefix_wbtest.mbt` 并运行 `moon test`。分隔符仍按普通文本处理。需要逐层排目录时用 `sorted_paths`。
+Save this as `prefix_wbtest.mbt` in your package and run `moon test`. Separators are ordinary text here. Use `sorted_paths` for component-wise order.
 
 ```moonbit
 ///|
@@ -539,9 +558,10 @@ The [comparison matrix](https://github.com/taffynb66612-dev/moon_natsort/tree/ma
 
 ## 代码导航 / Source guide
 
-- [自然比较 / Comparison](natsort.mbt) · [路径比较 / Paths](path.mbt)
-- [解析 / Parsing](cmd/main/cli.mbt) · [检查与去重 / Check and unique](cmd/main/order.mbt) · [输入输出 / I/O](cmd/main/main.mbt)
-- [示例 / Fixtures](examples/) · [规模测试 / Scale test](scale_test.mbt)
+- [自然比较 / Comparison](https://github.com/taffynb66612-dev/moon_natsort/blob/main/natsort.mbt) · [路径比较 / Paths](https://github.com/taffynb66612-dev/moon_natsort/blob/main/path.mbt)
+- [单段编号 / Numbered](https://github.com/taffynb66612-dev/moon_natsort/blob/main/numbered.mbt) · [多字段 / Columns](https://github.com/taffynb66612-dev/moon_natsort/blob/main/multi_field.mbt) · [例外 / Exceptions](https://github.com/taffynb66612-dev/moon_natsort/blob/main/exceptions.mbt) · [序列核对 / Sequences](https://github.com/taffynb66612-dev/moon_natsort/blob/main/sequence.mbt)
+- [解析 / Parsing](https://github.com/taffynb66612-dev/moon_natsort/blob/main/cmd/main/cli.mbt) · [检查与去重 / Check and unique](https://github.com/taffynb66612-dev/moon_natsort/blob/main/cmd/main/order.mbt) · [输入输出 / I/O](https://github.com/taffynb66612-dev/moon_natsort/blob/main/cmd/main/main.mbt)
+- [示例 / Fixtures](https://github.com/taffynb66612-dev/moon_natsort/tree/main/examples/) · [规模测试 / Scale test](https://github.com/taffynb66612-dev/moon_natsort/blob/main/scale_test.mbt)
 - [浏览器接口 / Browser API](https://github.com/taffynb66612-dev/moon_natsort/tree/main/cmd/web) · [界面 / Web UI](https://github.com/taffynb66612-dev/moon_natsort/tree/main/web)
 
 ## 开发与验证 / Development & Verification
@@ -578,8 +598,9 @@ Visit [127.0.0.1:8080](http://127.0.0.1:8080/). The Pages workflow builds and te
 
 ## 复现与性能 / Verification and performance
 
-Mooncakes 0.3.0 包含库、排序 CLI、141 个独立测试和文本样例。下表统计当前源码，涵盖排序、公共前缀、批量编号、序列核对、CLI 和日志索引。网页、日志索引和外部对照工具在仓库中单独提供。
-Mooncakes 0.3.0 ships the library, sorting CLI, 141 tests and text examples. The table below counts the checkout, including shared prefixes, numbered batches, sequence audits, the CLI and the log index. The playground, indexer and verification tools live in the repository.
+Mooncakes 0.4.0 包含核心库、CLI 源码、216 个不同测试和文本样例。仓库另有日志索引、网页接口及基准验证模块的 13 个测试。下表是整仓统计。
+
+Mooncakes 0.4.0 includes library and CLI sources, 216 distinct tests and text fixtures. The repository adds 13 tests for the log index, browser adapter and benchmark protocol. The table covers the whole checkout.
 
 在源码仓库运行以下命令，可用独立项目分别验证打包产物或从 Mooncakes 安装的版本。
 From a checkout, run either [consumer check](https://github.com/taffynb66612-dev/moon_natsort/blob/main/verification/release.py) to test the archive or install this version from Mooncakes.
@@ -621,7 +642,7 @@ The page starts on labeled historical results. **Run locally** uses the same [Mo
 | [混入一行 / One outlier](https://taffynb66612-dev.github.io/moon_natsort/benchmark.html?sample=exception) | 87.92 ms | 3.12 ms | 28.19× |
 | [混合命名 / Mixed names](https://taffynb66612-dev.github.io/moon_natsort/benchmark.html?sample=irregular) | 57.44 ms | 57.46 ms | 1.00× |
 
-历史测量均在 Windows x64、i7-14650HX 上进行。前两行来自 [b86b8cb](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/numbered) 的实验，其余来自 [1e4d760](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/numbered/EXCEPTIONS.md)。旧默认复现 ee36216 的稳定比较排序。Cosmos 相对先前最快的共享前缀方法（43.69 ms）约为 15.78 倍。混合命名时缓存键更快。倍率由未舍入的中位数计算，不能推及所有输入。
+历史测量均在 Windows x64、i7-14650HX 上进行。前两行来自 [b86b8cb](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/numbered) 的实验，其余来自 [1e4d760](https://github.com/taffynb66612-dev/moon_natsort/blob/main/verification/numbered/EXCEPTIONS.md)。旧默认复现 ee36216 的稳定比较排序。Cosmos 相对先前最快的共享前缀方法（43.69 ms）约为 15.78 倍。混合命名时缓存键更快。倍率由未舍入的中位数计算，不能推及所有输入。
 
 These historical samples used Windows x64 and Native. The previous default replays the comparison sort from ee36216. Against the fastest prior opt-in method, the shuffled Cosmos library speedup was 15.78×. Cached keys won on mixed names. The browser runs JS, and CLI measurements include I/O. Ratios use unrounded medians.
 
@@ -633,7 +654,7 @@ moon run verification/numbered --target wasm --release -- --exceptions
 ### 验证在线与离线页面 / Verify the browser tools
 
 在仓库根目录用 MoonBit 和 Node.js 22 或更高版本运行。检查脚本会取出离线页内嵌的真实引擎，在独立线程中运行，并逐项对照命令行的 JSON 报告。
-From the root with MoonBit and Node.js 22+, build and test the actual Pages output. The last command runs the embedded worker and compares full reports with the CLI.
+From the root with MoonBit and Node.js 22+, build and test the actual Pages output. These checks compare complete reports with the CLI, verify sorting against an independent BigInt model and validate the embedded benchmark worker.
 
 ```sh
 node scripts/build-web.mjs
@@ -663,11 +684,11 @@ Each cell shows the mean and standard deviation across five batches in milliseco
 | 100,000 TSV | 4,470 ± 399 | 759.69 ± 5.44 | 6,560 ± 1,720 | 3,230 ± 791 |
 | 10,000 相同短键 / identical | 0.186 ± 0.019 | 6.74 ± 0.24 | 0.192 ± 0.007 | 6.79 ± 0.38 |
 
-[基准源码 / Benchmark](keyed_bench_test.mbt) 在计时前核对两组结果。两者输入相同，均包含提取键、排序和创建结果，缓存版每轮还要构建缓存。TSV 从第二列提取含多段数字的路径，按整串比较。10 万行上 Wasm 约为原来的 5.9 倍速，JS 约 2.0 倍。全部相等时直接比较能立即返回，缓存却仍要为每项分段。缓存另需保存记录、键文本和各段视图，额外空间随其总量线性增长。未测量峰值内存。
+[基准源码 / Benchmark](https://github.com/taffynb66612-dev/moon_natsort/blob/main/keyed_bench_test.mbt) 在计时前核对两组结果。两者输入相同，均包含提取键、排序和创建结果，缓存版每轮还要构建缓存。TSV 从第二列提取含多段数字的路径，按整串比较。10 万行上 Wasm 约为原来的 5.9 倍速，JS 约 2.0 倍。全部相等时直接比较能立即返回，缓存却仍要为每项分段。缓存另需保存记录、键文本和各段视图，额外空间随其总量线性增长。未测量峰值内存。
 
-Both strategies check the full output against numeric rank before timing. Each timed call includes projection, sorting and output allocation, including preparation for the cached strategy. Data generation is excluded. TSV keys use column two as a whole string. Equal strings allow an immediate return in direct mode. Cached sorting still builds every key and retains records, strings and run views, using linear extra space in their total size. Peak memory was not measured. See [correctness tests](cached_key_test.mbt).
+Both strategies check the full output against numeric rank before timing. Each timed call includes projection, sorting and output allocation, including preparation for the cached strategy. Data generation is excluded. TSV keys use column two as a whole string. Equal strings allow an immediate return in direct mode. Cached sorting still builds every key and retains records, strings and run views, using linear extra space in their total size. Peak memory was not measured. See [correctness tests](https://github.com/taffynb66612-dev/moon_natsort/blob/main/cached_key_test.mbt).
 
-[Changes](CHANGELOG.md) · [CI](https://github.com/taffynb66612-dev/moon_natsort/actions/workflows/stable_check.yml)
+[Changes](https://github.com/taffynb66612-dev/moon_natsort/blob/main/CHANGELOG.md) · [CI](https://github.com/taffynb66612-dev/moon_natsort/actions/workflows/stable_check.yml)
 
 ## 来源说明 / Attribution
 
@@ -677,8 +698,8 @@ Conceptual reference only — [SethMMorton/natsort](https://github.com/SethMMort
 
 原创实现，排序规则参考了“自然排序”这一通用概念（例如 Python 社区常用的 `natsort` 思路），未复制任何第三方代码。
 
-Original implementation inspired by the general concept of natural sorting; no third-party code is copied.
+This original implementation follows the general idea of natural sorting. The MoonBit code was written for this library.
 
 ## 许可证 / License
 
-[MIT](LICENSE) © 2026 taffynb66612-dev
+[MIT](https://github.com/taffynb66612-dev/moon_natsort/blob/main/LICENSE) © 2026 taffynb66612-dev
