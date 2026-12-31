@@ -428,6 +428,10 @@ test "check a delivery" {
 
 With a local checkout, the four string and path sort functions can use stable counting or radix sort when only one complete 1–9 digit field varies across at least 64 rows. A second path accepts at least 256 rows with 2–6 such numeric runs and identical intervening text. Exact comparison handles longer numbers, other patterns and basename mode. The CLI and playground use the same code.
 
+混入少量 `.DS_Store`、说明文件或不同扩展名时，源码版仍会尝试批量排序。例外行参与完整比较，同序时优先保留原始行号较小的记录。大批不规则输入可能更适合缓存键。
+
+Sparse sidecars are merged by the full comparator and original index. See [匹配条件与慢例 / Eligibility and fallback costs](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/numbered/EXCEPTIONS.md).
+
 [多字段实测与 Linux 文件名验证 / Multi-field timings and Linux filename replay](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/numbered/FIELDS.md) · `python3 -B verification/numbered/kernel.py`
 
 ```moonbit
@@ -570,13 +574,13 @@ python3 verification/release.py --registry
 
 | Target | Library | CLI | Log index | Web adapter | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Wasm | 166 | 40 | 5 | 5 | 216 |
-| Native | 166 | 40 | — | — | 206 |
-| Wasm-GC | 166 | — | — | — | 166 |
-| JS | 166 | — | — | 5 | 171 |
+| Wasm | 176 | 40 | 5 | 5 | 226 |
+| Native | 176 | 40 | — | — | 216 |
+| Wasm-GC | 176 | — | — | — | 176 |
+| JS | 176 | — | — | 5 | 181 |
 
-共 216 个不同测试，四后端合计执行 759 次。排序库支持全部四个后端，主命令行支持 Wasm 和 Native，独立日志索引示例使用 Wasm。
-There are 216 distinct tests and 759 executions. All four targets run the library tests. The sorting CLI runs on Wasm and Native. The separate log index example targets Wasm.
+共 226 个不同测试，四后端合计执行 799 次。排序库支持全部四个后端，主命令行支持 Wasm 和 Native，独立日志索引示例使用 Wasm。
+There are 226 distinct tests and 799 executions. All four targets run the library tests. The sorting CLI runs on Wasm and Native. The separate log index example targets Wasm.
 
 ```sh
 moon test scale_test.mbt --target wasm

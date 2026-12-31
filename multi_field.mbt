@@ -17,7 +17,7 @@ fn batch_copy(
 /// Each digit run has a literal on its left, plus a final suffix. The
 /// first and last literal may be empty. A small fixed field budget keeps
 /// work and additional storage linear even for adversarial input.
-fn field_literals(first : String) -> Array[StringView]? {
+fn field_literals(first : String, minimum~ : Int32 = 2) -> Array[StringView]? {
   let parts = []
   let mut start = 0
   let mut pos = 0
@@ -35,7 +35,7 @@ fn field_literals(first : String) -> Array[StringView]? {
     }
     start = pos
   }
-  guard parts.length() >= 2 else { return None }
+  guard parts.length() >= minimum else { return None }
   parts.push(first[start:])
   Some(parts)
 }
@@ -116,6 +116,22 @@ fn multi_field_copy(
   for i in [1, n / 2, n - 1] {
     guard read_fields(parts, items[i], [], 0) else { return None }
   }
+  guard column_order(n, parts, i => items[i], descending, paths) is Some(order) else {
+    return None
+  }
+  Some(Array::makei(n, i => items[order[i]]))
+}
+
+///|
+/// The permutation is local to the validated rows. Sparse exceptions keep
+/// a separate mapping from these positions back to original indices.
+fn column_order(
+  n : Int32,
+  parts : Array[StringView],
+  name_at : (Int32) -> String,
+  descending : Bool,
+  paths : Bool,
+) -> FixedArray[Int32]? {
   let columns : Array[NumberColumn] = Array::makei(parts.length() - 1, _ => {
     values: FixedArray::make(n, 0),
     widths: FixedArray::make(n, 0),
@@ -125,7 +141,7 @@ fn multi_field_copy(
     same_width: true,
   })
   for i in 0..<n {
-    guard read_fields(parts, items[i], columns, i) else { return None }
+    guard read_fields(parts, name_at(i), columns, i) else { return None }
   }
   let positions = Positions::new(n, descending)
   let mut end = columns.length()
@@ -146,5 +162,5 @@ fn multi_field_copy(
     }
     end = start
   }
-  Some(Array::makei(n, i => items[positions.order[i]]))
+  Some(positions.order)
 }
