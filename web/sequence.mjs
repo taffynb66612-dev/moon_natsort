@@ -86,9 +86,10 @@ function translate() {
   $('language').setAttribute('aria-label', lang ? '切换到中文' : 'Switch to English')
   $('offline').hidden = offline
   $('local').hidden = !offline
-  $('benchLink').href = (offline ? 'https://taffynb66612-dev.github.io/moon_natsort/' : './') + 'benchmark.html' + (lang ? '?lang=en' : '')
-  $('deliveryLink').href = (offline ? 'https://taffynb66612-dev.github.io/moon_natsort/' : './') + 'delivery.html' + (lang ? '?lang=en' : '')
-  $('sortLink').href = (offline ? 'https://taffynb66612-dev.github.io/moon_natsort/' : './') + (lang ? '?lang=en' : '')
+  showToolkitLink(lang)
+  $('benchLink').href = toolLink('benchmark.html', lang)
+  $('deliveryLink').href = toolLink('delivery.html', lang)
+  $('sortLink').href = toolLink('', lang)
   if (!hasDirectories) {
     $('pick').dataset.tip = 'filesInfo'
     $('pick').querySelector('span').dataset.t = 'files'

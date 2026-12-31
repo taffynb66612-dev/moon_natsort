@@ -5,6 +5,8 @@ engine.mjs
 index.html
 licenses.txt
 mark.svg
+moon_natsort-offline.zip
+moon_natsort-offline.zip.sha256
 rabbit.svg
 samples.mjs
 sequence.html

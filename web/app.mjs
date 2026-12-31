@@ -1,13 +1,34 @@
-import { compareLines } from './engine.mjs'
-import samples from './samples.mjs'
+// Both modes share the same controls, engine, worker code and fixtures.
+// The prebuilt ZIP runs on file:// without browser extensions or a server.
+async function openLab() {
+  const offline = document.getElementById('offlineLab')
+  if (offline) {
+    const { engine, task, samples } = JSON.parse(offline.textContent)
+    const { compareLines } = await import(engine)
+    const blob = new Blob(['self.engineURL = ' + JSON.stringify(engine) + '\n', task],
+      { type: 'text/javascript' })
+    const url = URL.createObjectURL(blob)
+    const worker = new Worker(url)
+    worker.addEventListener('message', () => URL.revokeObjectURL(url), { once: true })
+    return { worker, samples, compareLines }
+  }
+  const [{ compareLines }, { default: samples }] = await Promise.all([
+    import('./engine.mjs'), import('./samples.mjs'),
+  ])
+  const worker = new Worker(new URL('./sort-worker.mjs', import.meta.url), { type: 'module' })
+  return { worker, samples, compareLines }
+}
 
+const { worker, samples, compareLines } = await openLab()
 const $ = id => document.getElementById(id)
 const source = $('source')
 const output = $('output')
-const worker = new Worker(new URL('./sort-worker.mjs', import.meta.url), { type: 'module' })
 const maxBytes = 1024 * 1024
 const maxRows = 10000
 const labels = {
+  allTools: ['把四个工具一起带走', 'Take all four tools offline'],
+  openTools: ['解压后打开 index.html，断网也能排序、检查帧号、核对交付和测量性能。', 'Unzip and open index.html to sort, audit frames, check deliveries and benchmark offline.'],
+  toolkit: ['下载离线包 · ZIP', 'Download tools · ZIP'],
   bench: ['性能对照', 'Benchmark'],
   delivery: ['交付核对', 'Delivery'],
   sequence: ['帧序列检查', 'Frame check'],
@@ -264,7 +285,7 @@ $('lang').onclick = () => {
   lang = 1 - lang
   const url = new URL(location.href)
   url.searchParams.set('lang', lang ? 'en' : 'zh')
-  history.replaceState(null, '', url)
+  if (location.protocol !== 'file:') history.replaceState(null, '', url)
   renderLabels()
   refresh()
 }

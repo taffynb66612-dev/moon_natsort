@@ -176,9 +176,9 @@ function refresh() {
     el.setAttribute('aria-label', el.title)
   })
   text('language', lang ? '中文' : 'EN')
-  const home = offline ? 'https://taffynb66612-dev.github.io/moon_natsort/' : './'
-  $('sortLink').href = home + (lang ? '?lang=en' : '')
-  $('auditLink').href = home + 'sequence.html' + (lang ? '?lang=en' : '')
+  showToolkitLink(lang)
+  $('sortLink').href = toolLink('', lang)
+  $('auditLink').href = toolLink('sequence.html', lang)
   $('offline').hidden = offline
   $('local').hidden = !offline
   $('orderedLabel').hidden = !catalog

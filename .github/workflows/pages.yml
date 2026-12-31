@@ -54,6 +54,9 @@ jobs:
           node --check web/benchmark-worker.mjs
           node --check web/benchmark-logic.mjs
           node scripts/test-benchmark.mjs
+          node --check web/tool-links.mjs
+          node scripts/test-offline.mjs
+          python3 -B scripts/verify-delivery.py verification/delivery/offline.txt _build/site/moon_natsort-offline.zip
       - name: Compare the site with the committed file inventory
         run: python3 -B scripts/verify-delivery.py verification/delivery/site.txt _build/site
       - uses: actions/upload-pages-artifact@v5

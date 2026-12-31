@@ -51,7 +51,7 @@ function standalone(name, fixtures, engine, entry, scripts) {
     fixtures: JSON.stringify(fixtures).replaceAll('<', '\\u003c'),
     licenses: notices.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;'),
     worker: read(name + '-worker.mjs').replace("'" + entry + "'", "'" + embed('text/javascript', engine) + "'"),
-    application: scripts.map(read).join('\n'),
+    application: ['tool-links.mjs', ...scripts].map(read).join('\n'),
   }
   for (const value of Object.values(fragments)) {
     if (/<\/(?:script|style)/i.test(value)) throw new Error('Unexpected closing tag in embedded source')
@@ -78,9 +78,47 @@ standalone('delivery', {
   actual: readFileSync('examples/received.txt', 'utf8').replaceAll('\r\n', '\n').replace(/\n$/, ''),
   catalogs: JSON.parse(readFileSync('verification/numbered/catalogs.json', 'utf8')),
 }, readFileSync(dest + 'engine.mjs'), './engine.mjs',
-['sequence-examples.mjs', 'delivery-data.mjs', 'delivery-panes.mjs', 'delivery-messages.mjs', 'delivery.mjs'])
+  ['sequence-examples.mjs', 'delivery-data.mjs', 'delivery-panes.mjs', 'delivery-messages.mjs', 'delivery.mjs'])
 
 execFileSync('moon', ['build', 'cmd/speed', '--target', 'js', '--release', '--deny-warn'], { stdio: 'inherit' })
 const speed = readFileSync('_build/js/release/build/cmd/speed/speed.js')
 standalone('benchmark', records(speed), speed, './speed.mjs', ['benchmark-logic.mjs', 'benchmark.mjs'])
+
+// Freeze the same lab into one file. Leave the site entry point and its
+// separately cacheable modules intact. Keep markup substitutions checked.
+function replaceOnce(text, marker, value) {
+  if (text.split(marker).length !== 2) throw new Error('Sort lab template changed: ' + marker)
+  return text.replace(marker, () => value)
+}
+
+function offlineLab() {
+  const read = name => readFileSync(dest + name, 'utf8')
+  const app = read('app.mjs')
+  const styles = read('site.css')
+  if (/<\/(?:script|style)/i.test(app + styles)) throw new Error('Unexpected closing tag in lab')
+  const runtime = JSON.stringify({
+    engine: embed('text/javascript', readFileSync(dest + 'engine.mjs')),
+    task: read('sort-worker.mjs'),
+    samples,
+  }).replaceAll('<', '\\u003c')
+  const policy = "default-src 'none'; img-src data:; script-src 'unsafe-inline' data: blob:; " +
+    "worker-src blob:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'"
+  let html = replaceOnce(page, '<head>', '<head>\n  <meta http-equiv="Content-Security-Policy" content="' + policy + '">')
+  html = replaceOnce(html, '<link rel="stylesheet" href="./site.css">', '<style>' + styles + '</style>')
+  html = replaceOnce(html, '<script type="module" src="./app.mjs"></script>',
+    '<script type="application/json" id="offlineLab">' + runtime + '</script>\n' +
+    '  <script type="module">\n' + app + '\n</script>')
+  for (const file of ['mark.svg', 'rabbit.svg']) {
+    html = html.replaceAll('./' + file, embed('image/svg+xml', readFileSync(dest + file)))
+  }
+  html = replaceOnce(html, 'class="brand" href="./"', 'class="brand" href="./index.html"')
+  const promo = html.match(/<aside id="toolkit">[\s\S]*?<\/aside>/)?.[0]
+  if (!promo) throw new Error('Missing download link')
+  html = replaceOnce(html, promo, '')
+  writeFileSync('_build/offline-lab.html', html)
+}
+
+offlineLab()
+execFileSync(process.platform === 'win32' ? 'python' : 'python3',
+  ['-B', 'scripts/package-offline.py'], { stdio: 'inherit' })
 console.log('Ready: ' + dest)

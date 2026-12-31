@@ -40,8 +40,9 @@ function translate() {
   $('language').setAttribute('aria-label', lang ? '切换到中文' : 'Switch to English')
   $('offline').hidden = offline
   $('local').hidden = !offline
-  $('auditLink').href = (offline ? 'https://taffynb66612-dev.github.io/moon_natsort/' : './') + 'sequence.html' + (lang ? '?lang=en' : '')
-  $('sortLink').href = (offline ? 'https://taffynb66612-dev.github.io/moon_natsort/' : './') + (lang ? '?lang=en' : '')
+  showToolkitLink(lang)
+  $('auditLink').href = toolLink('sequence.html', lang)
+  $('sortLink').href = toolLink('', lang)
   for (const node of document.querySelectorAll('[data-t]')) node.textContent = t(node.dataset.t)
   for (const node of document.querySelectorAll('[data-tip]')) {
     node.title = t(node.dataset.tip)

@@ -4,6 +4,8 @@
 
 **Natural sort and sequence checks for numbered files.** The library and CLI use pure MoonBit, with no third-party dependencies or C FFI.
 
+**[下载四合一离线包 / Download all four tools](https://taffynb66612-dev.github.io/moon_natsort/moon_natsort-offline.zip)** · [SHA-256](https://taffynb66612-dev.github.io/moon_natsort/moon_natsort-offline.zip.sha256) · 完整解压后双击 `index.html`。无需安装工具链或启动服务器。Unzip the folder and open `index.html` in a modern browser. The four tools work together offline.
+
 | 在线演示 / Live tools | 试试看 / Try this |
 | --- | --- |
 | [自然排序](https://taffynb66612-dev.github.io/moon_natsort/) · [Sort lab](https://taffynb66612-dev.github.io/moon_natsort/?lang=en) | 从「路径分段」切换到「仅文件名」，看 `clip2` 的位置变化。Try the [media paths](https://taffynb66612-dev.github.io/moon_natsort/?lang=en&sample=assets) in both modes. |
@@ -654,9 +656,9 @@ Pushes to main and pull requests run on Ubuntu and Windows. For macOS, select Ac
 
 ### 在本地运行网页 / Run the playground locally
 
-在源码仓库根目录使用 MoonBit、Node.js 22 和 Python 3。构建脚本把 MoonBit 编译为 JavaScript，从仓库里的文本样例生成预设，输出到 `_build/site`。
+在源码仓库根目录使用 MoonBit、Node.js 22+ 和 Python 3.10+。构建脚本把 MoonBit 编译为 JavaScript，从仓库里的文本样例生成预设，输出到 `_build/site`。
 
-From a checkout, use MoonBit, Node.js 22 and Python 3. The build compiles MoonBit to JavaScript and bundles the text samples into `_build/site`.
+From a checkout, use MoonBit, Node.js 22+ and Python 3.10+. The build compiles MoonBit to JavaScript and bundles the text samples into `_build/site`.
 
 ```sh
 node scripts/build-web.mjs
@@ -723,10 +725,29 @@ python3 -B verification/numbered/samples.py --check
 moon run verification/numbered --target wasm --release -- --exceptions
 ```
 
+### 整套工具离线使用 / Offline toolkit
+
+在已部署的排序页点「下载离线包」，或用上方的 ZIP 链接。先完整解压，再打开 `index.html`。下载包内的工具链接均指向同目录文件。单独下载的 HTML 仍可独立运行，切换到其他工具会打开在线站点。使用支持 JavaScript 和 Web Worker 的现代浏览器。
+
+Extract the whole ZIP and open `index.html` with JavaScript and Web Workers enabled. Links between tools stay within the extracted folder. A standalone HTML download can still run independently and links to the public site for the other tools.
+
+下载 ZIP 和同目录的校验文件后，可在下载目录中执行以下任一方式。校验值用于检查下载是否完整。解压后的 `SHA256SUMS` 另列出每个文件的摘要。
+
+To check the download, save both the ZIP and its `.sha256` file in the same directory. The archive also contains `SHA256SUMS` for the extracted files.
+
+```powershell
+$want = (Get-Content -Raw .\moon_natsort-offline.zip.sha256).Split(' ')[0]
+(Get-FileHash .\moon_natsort-offline.zip -Algorithm SHA256).Hash -eq $want
+```
+
+```sh
+sha256sum -c moon_natsort-offline.zip.sha256
+```
+
 ### 验证在线与离线页面 / Verify the browser tools
 
-在仓库根目录用 MoonBit 和 Node.js 22 或更高版本运行。检查脚本会取出离线页内嵌的真实引擎，在独立线程中运行，并逐项对照命令行的 JSON 报告。
-From the root with MoonBit and Node.js 22+, build and test the actual Pages output. These checks compare complete reports with the CLI, verify sorting against an independent BigInt model and validate the embedded benchmark worker.
+在仓库根目录使用 MoonBit、Node.js 22+ 和 Python 3.10+ 运行。打包脚本只使用 Python 标准库。检查脚本会取出离线页内嵌的真实引擎，在独立线程中运行，并逐项对照命令行的 JSON 报告。
+From the root with MoonBit, Node.js 22+ and Python 3.10+, build and test the actual Pages output. These checks compare complete reports with the CLI, verify sorting against an independent BigInt model and validate the embedded benchmark worker.
 
 ```sh
 node scripts/build-web.mjs
@@ -735,9 +756,12 @@ node scripts/test-sequence.mjs
 node scripts/test-delivery.mjs
 node scripts/test-order-model.mjs
 node scripts/test-benchmark.mjs
+node scripts/test-offline.mjs
 ```
 
-离线文件 / Standalone pages · `_build/site/sequence.html` · `_build/site/delivery.html` · `_build/site/benchmark.html`
+离线整包 / Toolkit · `_build/site/moon_natsort-offline.zip`
+
+单页下载 / Standalone pages · `_build/site/sequence.html` · `_build/site/delivery.html` · `_build/site/benchmark.html`
 
 ### 排序键性能对照 / Key benchmarks
 
