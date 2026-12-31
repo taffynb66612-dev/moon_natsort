@@ -4,7 +4,7 @@
 
 同一份素材清单中，目录、机位和帧号可能同时变化。旧的单字段优化遇到 `dir2/file10.txt`、`dir10/file2.txt` 这类清单会回退。这里保留单字段分支，再验证一组数字列，直接排原始行号。实现见 [multi_field.mbt](../../multi_field.mbt) 和 [numbered.mbt](../../numbered.mbt)。
 
-The checkout tries a single varying number first. The second path recognizes two to six complete numeric runs in at least 256 rows. Every literal must match exactly, with the same case and separators. Every run must contain 1–9 ASCII digits. An unsuccessful probe cannot change the caller's array. Basename comparisons always ignore these whole-path optimizations.
+Version 0.4.0 tries a single varying number first. The second path recognizes two to six complete numeric runs in at least 256 rows. Every literal must match exactly, with the same case and separators. Every run must contain 1–9 ASCII digits. An unsuccessful probe cannot change the caller's array. Basename comparisons always ignore these whole-path optimizations.
 
 ## 为什么等价 / Why the order is preserved
 

@@ -5,13 +5,18 @@ All notable changes to `moon_natsort` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.4.0] - 2026-12-31
+
+### Compatibility
+- Keep the 0.3.0 interfaces and stable ordering rules. Existing calls to `sorted`, `sort_in_place` and `sorted_paths` can now select a numeric algorithm automatically. General comparison still handles arbitrary-length integers and irregular names.
+- The Mooncakes package contains the pure MoonBit library, CLI sources, 216 tests and text examples. The browser tools, manifest and log examples, measurements and independent checks live in the [repository](https://github.com/taffynb66612-dev/moon_natsort). CI snapshots of the CLI are separate downloads.
+- Use `SequenceRange::parse` and `inspect_sequences` to check filename numbers. Only groups present in the input can be checked. The report cannot establish that an image is readable or that an entire missing group should exist.
 
 ### Added
 - Build Windows and Linux x64 [Native CLI archives](https://github.com/taffynb66612-dev/moon_natsort/actions/workflows/stable_check.yml?query=event%3Apush+branch%3Amain). Exercise the extracted executable with only system tools on PATH, include checked examples, licenses and checksums, and upload on main pushes.
 - Compare four strategies in a [downloadable benchmark](https://taffynb66612-dev.github.io/moon_natsort/benchmark.html?lang=en). The browser uses the terminal trial code, verifies inputs and reference outputs independently, and exports complete measurements. Include the MoonBit core license and notices with the site.
-- Keep a small set of [irregular filenames](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/numbered/EXCEPTIONS.md) separate, then merge them into the stable numeric order using original row numbers to break ties. Keep a general fallback and verify all recorded sample medians in CI.
-- Sort regular batches with 2–6 numeric fields using stable, per-component passes. Preserve whole-line and path padding rules. [Replay 770 public Linux patch filenames](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/numbered/FIELDS.md) and cross-check the browser engine with an independent BigInt model.
+- Keep a small set of [irregular filenames](https://github.com/taffynb66612-dev/moon_natsort/blob/main/verification/numbered/EXCEPTIONS.md) separate, then merge them into the stable numeric order using original row numbers to break ties. Keep a general fallback and verify all recorded sample medians in CI.
+- Sort regular batches with 2–6 numeric fields using stable, per-component passes. Preserve whole-line and path padding rules. [Replay 770 public Linux patch filenames](https://github.com/taffynb66612-dev/moon_natsort/blob/main/verification/numbered/FIELDS.md) and cross-check the browser engine with an independent BigInt model.
 - Bring sequence checks to a [bilingual, offline-capable web page](https://taffynb66612-dev.github.io/moon_natsort/sequence.html). Select a folder by name, paste a list, toggle simulated defects in two public catalogs, locate source rows and save the report. Verify the embedded MoonBit worker directly against CLI output.
 - Audit numbered files with `inspect_sequences` and `--audit`. Report compact missing ranges, original duplicate and skipped line numbers, and optional delivery bounds. Add `--strict` for CI and [independent report checks](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/numbered#sequence-audit).
 - Detect batches with one varying number before sorting strings and paths, including CLI and browser input. Use stable counting or radix sorting only after validating every row. Add `sort_paths_in_place` and [reproducible library and CLI comparisons](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/numbered) on two public animation frame indexes.

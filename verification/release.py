@@ -30,7 +30,10 @@ def unpack_local(folder):
         if set(names) != expected or len(names) != len(expected):
             raise SystemExit(f"Unexpected, missing or duplicate entries: {set(names) ^ expected}")
         for name in names:
-            if package.read(name) != (ROOT / name).read_bytes():
+            payload = package.read(name)
+            if b"\r\n" in payload:
+                raise SystemExit(f"Expected LF line endings: {name}")
+            if payload != (ROOT / name).read_bytes():
                 raise SystemExit(f"Packaged file differs from source: {name}")
         package.extractall(folder)
     print(f"Verified {len(names)} archive entries against source.")
@@ -61,6 +64,9 @@ def verify(base, registry):
             or f'"{SPEC}"' not in manifest.read_text("utf-8")):
         raise SystemExit(f"Expected {SPEC}")
     readme = (source / "README.md").read_text("utf-8")
+    for requirement in (f"moon add {MODULE}\n", f"moon add {SPEC}\n"):
+        if requirement not in readme:
+            raise SystemExit(f"Missing install command: {requirement.strip()}")
     # Compile the consumer snippets verbatim, including the documented alias.
     files = {
         "moon.pkg": example(readme, "## 安装 / Installation", "text")
@@ -68,19 +74,14 @@ def verify(base, registry):
         "main.mbt": example(readme, "## 库代码用法示例 / Library Usage Examples", "moonbit"),
         "cache_wbtest.mbt": example(readme, "### 重复取键的成本 / When to cache keys", "moonbit"),
     }
-    # A checkout can document APIs that have not reached the registry yet.
-    if "### 长公共前缀 / Shared prefixes\n" in readme or not registry:
-        files["prefix_wbtest.mbt"] = example(
-            readme, "### 长公共前缀 / Shared prefixes", "moonbit"
-        )
-    if "### 批量编号 / Numbered batches\n" in readme or not registry:
-        files["batch_wbtest.mbt"] = example(
-            readme, "### 批量编号 / Numbered batches", "moonbit"
-        )
-    if "### 库内核对 / Sequence API\n" in readme or not registry:
-        files["sequence_wbtest.mbt"] = example(
-            readme, "### 库内核对 / Sequence API", "moonbit"
-        )
+    # These sections all describe published APIs. A missing example is a failure.
+    for stem, heading in (
+        ("sort", "## 安装 / Installation"),
+        ("prefix", "### 长公共前缀 / Shared prefixes"),
+        ("batch", "### 批量编号 / Numbered batches"),
+        ("sequence", "### 库内核对 / Sequence API"),
+    ):
+        files[f"{stem}_wbtest.mbt"] = example(readme, heading, "moonbit")
     for name, text in files.items():
         (consumer / name).write_text(text, encoding="utf-8")
     moon(consumer, "check", "--target", "all", "--deny-warn")
