@@ -1,6 +1,10 @@
 # 单一编号变化的清单 / Numbered batches
 
-在一个镜头目录中，成千上万个文件名常常只有帧号不同。比较排序会反复扫描同一段文字。这里把问题拆成两个步骤。首先证明每一行都只在一个完整数字段上有差异，然后按整数和宽度稳定排序。任意一项不符合条件，整批使用常规比较器。
+同时改变目录、版本号或文件编号的清单，见[多字段排序与反例](FIELDS.md)。以下保留首次单编号测量，方便区分前后两次优化。
+
+For changing directories and filenames, see the [multi-field follow-up](FIELDS.md). The historical results below correspond to the [first numbered implementation](https://github.com/taffynb66612-dev/moon_natsort/commit/b86b8cb).
+
+在一个镜头目录中，成千上万个文件名常常只有帧号不同。比较排序会反复扫描同一段文字。这里把问题拆成两个步骤。首先证明每一行都只在一个完整数字段上有差异，然后按整数和宽度稳定排序。这一步无法确认时，再检查是否符合多字段条件。
 
 `sorted`, `sort_in_place`, `sorted_paths`, `sort_paths_in_place`, the sorting CLI and the browser share this [MoonBit implementation](../../numbered.mbt). The existing `compare`, `NaturalKey` and generic projection APIs are unchanged. Available from a checkout after [ee36216](https://github.com/taffynb66612-dev/moon_natsort/commit/ee3621628c12f50531e842d56daa006f2053a2d7).
 
@@ -58,9 +62,9 @@ Counts refer to matching file links. The project stores templates and digests of
 | wasm-gc | cosmos | 18192 | 235.569 | 99.176 | 15.616 | 2.160 | 109.05× |
 | wasm-gc | sintel | 21312 | 104.754 | 42.818 | 16.292 | 0.943 | 111.08× |
 
-`mixed` 同时改变目录和编号。`late` 只在倒数第二行出现例外，迫使验证几乎扫完整批后回退。两者看不到稳定加速，缓存键有时更快。原序的两份目录也比置乱版加速低。长路径上的倍率不能外推到任意文本。
+首次测量中的 `mixed` 同时改变目录和编号。`late` 只在倒数第二行出现例外，迫使验证几乎扫完整批后回退。两者看不到稳定加速，缓存键有时更快。原序的两份目录也比置乱版加速低。长路径上的倍率不能外推到任意文本。
 
-For mixed folders or a late exception, validation can be pure overhead. Use the cached or shared-prefix APIs when they fit. The default gets its largest gains on shuffled, single-field numbering. Already ordered and irregular inputs have different costs.
+In the original single-field measurement, mixed folders and late exceptions could cost extra. Use the cached or shared-prefix APIs when they fit. The default gets its largest gains on shuffled, single-field numbering. Already ordered and irregular inputs have different costs.
 
 **完整进程 / End to end** · [cli.py](cli.py) 将 ee36216 归档到临时目录，分别构建两版 CLI。各预热两次，交替执行八轮，测量启动、管道输入、排序和输出回收，全量逐字节比对。构建、生成输入和核对不计时。
 

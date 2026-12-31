@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Sort regular batches with 2–6 numeric fields using stable, per-component passes. Preserve whole-line and path padding rules. [Replay 770 public Linux patch filenames](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/numbered/FIELDS.md) and cross-check the browser engine with an independent BigInt model.
 - Bring sequence checks to a [bilingual, offline-capable web page](https://taffynb66612-dev.github.io/moon_natsort/sequence.html). Select a folder by name, paste a list, toggle simulated defects in two public catalogs, locate source rows and save the report. Verify the embedded MoonBit worker directly against CLI output.
 - Audit numbered files with `inspect_sequences` and `--audit`. Report compact missing ranges, original duplicate and skipped line numbers, and optional delivery bounds. Add `--strict` for CI and [independent report checks](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/numbered#sequence-audit).
 - Detect batches with one varying number before sorting strings and paths, including CLI and browser input. Use stable counting or radix sorting only after validating every row. Add `sort_paths_in_place` and [reproducible library and CLI comparisons](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/numbered) on two public animation frame indexes.

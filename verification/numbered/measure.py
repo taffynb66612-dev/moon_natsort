@@ -13,6 +13,8 @@ ROOT = Path(__file__).resolve().parents[2]
 TARGETS = ("wasm", "wasm-gc", "js", "native")
 METHODS = ("previous", "cached", "shared", "adaptive")
 DISTRIBUTIONS = ("short", "frames", "sparse", "widths", "deep", "ordered", "mixed", "late")
+FIELDS = ("mixed", "mixed-ordered", "timeline", "version", "remote", "padding",
+          "irregular", "exception")
 
 
 def measure(backend, flags, sizes, label, directory):
@@ -47,12 +49,18 @@ def main():
     parser.add_argument("--out", type=Path, help="Write raw timings to this directory")
     parser.add_argument("--large", action="store_true", help="Also time 100,000 frame names")
     parser.add_argument("--catalogs", action="store_true", help="Also time two public frame lists")
+    parser.add_argument("--fields", action="store_true", help="Only time the multi-field matrix")
     args = parser.parse_args()
+    if args.fields and (args.large or args.catalogs):
+        parser.error("--fields is a separate matrix")
     ids = (ROOT / "verification/public_files/go.txt").read_text("ascii").split()
     if len(ids) != 1326 or len(set(map(int, ids))) != 1326:
         raise ValueError("Expected 1,326 distinct IDs from the public Go snapshot")
     print("backend  data             rows  previous    cached    shared  adaptive    old/new")
     for target in (TARGETS if args.target == "all" else (args.target,)):
+        if args.fields:
+            measure(target, ["--fields"], dict.fromkeys(FIELDS, 10_000), "fields", args.out)
+            continue
         measure(target, ["--go", ",".join(sorted(ids, key=int))], {"go": len(ids)}, "go", args.out)
         measure(target, [], dict.fromkeys(DISTRIBUTIONS, 10_000), "10k", args.out)
         if args.catalogs:

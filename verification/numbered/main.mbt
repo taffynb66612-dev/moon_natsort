@@ -34,7 +34,24 @@ fn corpus(n : Int32, label : String) -> (Array[String], Array[String]) {
       "widths" => if i % 2 == 0 { "img\{i / 2}" } else { "img0\{i / 2}" }
       "deep" =>
         "archive2026/show17/season2/episode12/camera3/take4/frame\{i}.png"
-      "mixed" => "dir\{i/100}/file\{i%100}.txt"
+      "mixed" | "mixed-ordered" => "dir\{i/100}/file\{i%100}.txt"
+      "timeline" =>
+        "片场🐇/s\{i/2000}/e\{i/200%10}/镜头\{i/20%10}/cam\{i/10%2}/f\{i%10}.exr"
+      "version" => "v\{i/1000}.\{i/10%100}.\{i%10}"
+      "remote" => "rack\{(i/100)*9977777}/id\{(i%100)*9999999}.png"
+      // Order by the pair's values first, then the width of each field.
+      "padding" => {
+        let a = if i % 4 >= 2 { "0" } else { "" }
+        let b = if i % 2 == 1 { "0" } else { "" }
+        "d\{a}\{i/200}/f\{b}\{i/4%50}"
+      }
+      "irregular" => if i < n / 2 { "a\{i}/frame1" } else { "d\{i}/raw" }
+      "exception" =>
+        if i == n - 1 {
+          "z-end"
+        } else {
+          "dir\{i/100}/file\{i%100}.txt"
+        }
       "late" => if i == n - 1 { "z-end" } else { "name\{i}" }
       _ => abort("unknown data set")
     }
@@ -46,7 +63,7 @@ fn corpus(n : Int32, label : String) -> (Array[String], Array[String]) {
   } else {
     Array::makei(n, i => expected[(i * 7919 + 37) % n])
   }
-  if label == "late" {
+  if label == "late" || label == "exception" {
     let last = input.search("z-end").unwrap()
     input.swap(last, n - 2)
   }
@@ -111,6 +128,22 @@ fn main {
     let input = expected.copy()
     input.sort_by((a, b) => a.lexical_compare(b))
     measure("go", input, expected, false)
+    return
+  }
+  if args.contains("--fields") {
+    for
+      label in [
+        "mixed", "mixed-ordered", "timeline", "version", "remote", "padding", "irregular",
+        "exception",
+      ] {
+      let (input, expected) = corpus(if smoke { 1000 } else { 10_000 }, label)
+      measure(label, input, expected, smoke)
+    }
+    if smoke {
+      println(
+        "Multi-field and irregular inputs match independent numeric ranks.",
+      )
+    }
     return
   }
   if args.contains("--large") {

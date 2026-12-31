@@ -223,7 +223,7 @@ pub fn sorted(
   items : Array[String],
   opts~ : Options = Options::default(),
 ) -> Array[String] {
-  if numbered_copy(items, opts.descending) is Some(fast) {
+  if batch_copy(items, opts.descending, false) is Some(fast) {
     return fast
   }
   let out = items.copy()
@@ -238,7 +238,7 @@ pub fn sort_in_place(
   items : Array[String],
   opts~ : Options = Options::default(),
 ) -> Unit {
-  if numbered_copy(items, opts.descending) is Some(fast) {
+  if batch_copy(items, opts.descending, false) is Some(fast) {
     fast.blit_to(items)
     return
   }
