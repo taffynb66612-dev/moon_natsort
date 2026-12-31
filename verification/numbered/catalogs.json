@@ -1,0 +1,22 @@
+[
+  {
+    "name": "cosmos",
+    "directory": "cosmoslaundromat/Cosmos_Laundromat_1-2k24p-HDR_P3PQ-exr/",
+    "stem": "CosmosLaundromat_2k24p_HDR_P3PQ_",
+    "extension": ".exr",
+    "width": 5,
+    "first": 0,
+    "count": 18192,
+    "digest": "3e9599b40182505853568d3be90fc3241336410e5d54baacbe1ee7bec56b5807"
+  },
+  {
+    "name": "sintel",
+    "directory": "sintel/sintel-4k-tiff16/",
+    "stem": "",
+    "extension": ".tif",
+    "width": 8,
+    "first": 1,
+    "count": 21312,
+    "digest": "5f3e556157f46569680db892ffa825658e3b3d249873614457c5e7b749f004e2"
+  }
+]

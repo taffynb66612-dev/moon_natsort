@@ -1,10 +1,20 @@
 # moon_natsort
 
-**自然排序库：让 `file2` 排在 `file10` 前面。** 纯 MoonBit 实现，零第三方依赖，无 C FFI。
+**让 `file2` 排在 `file10` 前面，也能找出一组素材中缺少的编号。** 核心库和命令行由纯 MoonBit 实现，零第三方依赖，无 C FFI。
 
-**Natural sort order for strings with embedded numbers**, written in pure MoonBit with zero third-party dependencies and no C FFI.
+**Natural sort and sequence checks for numbered files.** The library and CLI use pure MoonBit, with no third-party dependencies or C FFI.
 
 **[在线体验自然排序](https://taffynb66612-dev.github.io/moon_natsort/)** · **[Try it in English](https://taffynb66612-dev.github.io/moon_natsort/?lang=en)** · [Mooncakes](https://mooncakes.io/docs/taffynb66612-dev/moon_natsort)
+
+**[帧序列检查](https://taffynb66612-dev.github.io/moon_natsort/sequence.html)** · **[Frame sequence check](https://taffynb66612-dev.github.io/moon_natsort/sequence.html?lang=en)**
+
+打开检查页，样例缺少第 3–4 帧。点击重号旁的「第 4 行」查看原始文件名。关闭「模拟缺帧和重号」可恢复完整样例。也可以打开 [Sintel 的 21,312 个文件名](https://taffynb66612-dev.github.io/moon_natsort/sequence.html?sample=sintel)，再切换开关验证首尾与中间缺帧。大清单取自[公开目录](https://media.xiph.org/sintel/sintel-4k-tiff16/)，缺陷只在演示副本中人为加入。
+
+The check page starts with two missing frames and a repeated ID. Click **Line 4**, then disable **Simulate defects** to restore the intact set. [Try a larger list](https://taffynb66612-dev.github.io/moon_natsort/sequence.html?sample=cosmos&lang=en) rebuilt from public names. [Sources and reproduction](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/numbered).
+
+选择文件夹时只读取相对文件名。点「下载离线版」可保存整个检查页，双击本地 HTML 即可运行，无需安装 MoonBit。上限为 50,000 行、6 MiB。报告包含文件路径，分享前请检查。
+
+**Save offline** downloads a self-contained HTML file. Open it locally without a server. Folder selection uses names only. The checker accepts up to 50,000 rows and 6 MiB. Reports contain paths, so review them before sharing.
 
 打开[素材路径样例](https://taffynb66612-dev.github.io/moon_natsort/?sample=assets)，先看「路径分段」怎样排列 `ep2` 和 `ep10`，再切到「仅文件名」看 `clip2.mp4` 怎样跨目录排在一起。点击「字典序」可对照整行逐字符比较的结果。
 
@@ -17,7 +27,7 @@ The playground runs this MoonBit library in your browser. Paste or drop a UTF-8 
 > **[v0.3.0](https://mooncakes.io/docs/taffynb66612-dev/moon_natsort@0.3.0)** · 新增可复用的 `NaturalKey` 和每条记录只提取一次键的 `sorted_by_cached_key`。原有接口保持兼容。
 > Reuse a parsed key or extract one key per record with cached sorting. Existing APIs remain available.
 
-源码预览 / Source preview · 默认排序现在会自动识别连续编号和稀疏编号。[两份公开帧序列、四后端耗时与回退成本](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/numbered) · The checkout automatically recognizes numbered batches. No extra flag is needed.
+源码预览 / Source preview · 序列核对、`--audit` 和批量编号优化在 GitHub 源码版中提供，尚未包含在 Mooncakes 0.3.0 中。Sequence checks and the batch optimization require a checkout. [两份公开帧序列、四后端耗时与回退成本](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/numbered) · The checkout automatically recognizes numbered batches. No extra flag is needed.
 
 `sorted_by_key_with_shared_prefix` 适用于一批共用较长开头的键。[实测与限制](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/prefix_bench) · This opt-in API is available from a checkout. Mooncakes 0.3.0 provides `sorted_by_cached_key`.
 
@@ -552,15 +562,15 @@ python3 verification/release.py
 python3 verification/release.py --registry
 ```
 
-| Target | Library | CLI | Log index | Total |
-| --- | ---: | ---: | ---: | ---: |
-| Wasm | 155 | 40 | 5 | 200 |
-| Native | 155 | 40 | — | 195 |
-| Wasm-GC | 155 | — | — | 155 |
-| JS | 155 | — | — | 155 |
+| Target | Library | CLI | Log index | Web adapter | Total |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Wasm | 155 | 40 | 5 | 5 | 205 |
+| Native | 155 | 40 | — | — | 195 |
+| Wasm-GC | 155 | — | — | — | 155 |
+| JS | 155 | — | — | 5 | 160 |
 
-共 200 个不同测试，四后端合计执行 705 次。排序库支持全部四个后端，主命令行支持 Wasm 和 Native，独立日志索引示例使用 Wasm。
-There are 200 distinct tests and 705 executions. All four targets run the library tests. The sorting CLI runs on Wasm and Native. The separate log index example targets Wasm.
+共 205 个不同测试，四后端合计执行 715 次。排序库支持全部四个后端，主命令行支持 Wasm 和 Native，独立日志索引示例使用 Wasm。
+There are 205 distinct tests and 715 executions. All four targets run the library tests. The sorting CLI runs on Wasm and Native. The separate log index example targets Wasm.
 
 ```sh
 moon test scale_test.mbt --target wasm
@@ -569,6 +579,19 @@ moon bench --target wasm
 
 `scale_test.mbt` 生成视频、图片、日志和中文章节名各 2,500 条。步长 7,919 与 10,000 互质，保证打乱后每一项恰好出现一次。每个后端都检查完整的 10,000 个位置，并确认输入未被修改。基准单独计时，包含复制和稳定排序，排除生成数据的时间。CI 不设置耗时门槛。
 The scale test compares every output against a reference generated directly from numeric rank. Its input is a fixed permutation of four filename families. The separate benchmark times the public sorted-copy API on the same input each iteration. Timing varies by machine and is never a CI pass criterion.
+
+### 验证在线与离线页面 / Verify both browser tools
+
+在仓库根目录用 MoonBit 和 Node.js 22 或更高版本运行。检查脚本会取出离线页内嵌的真实引擎，在独立线程中运行，并逐项对照命令行的 JSON 报告。
+From the root with MoonBit and Node.js 22+, build and test the actual Pages output. The last command runs the embedded worker and compares full reports with the CLI.
+
+```sh
+node scripts/build-web.mjs
+node scripts/test-web-engine.mjs _build/site/engine.mjs
+node scripts/test-sequence.mjs
+```
+
+离线文件 / Standalone file · `_build/site/sequence.html`
 
 ### 排序键性能对照 / Key benchmarks
 

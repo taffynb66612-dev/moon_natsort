@@ -4,6 +4,7 @@ import argparse
 from dataclasses import dataclass
 import hashlib
 from html.parser import HTMLParser
+import json
 from pathlib import Path
 import re
 import subprocess
@@ -28,13 +29,9 @@ class Catalog:
                 for i in range(self.first, self.first + self.count)]
 
 
-CATALOGS = (
-    Catalog("cosmos", "cosmoslaundromat/Cosmos_Laundromat_1-2k24p-HDR_P3PQ-exr/",
-            "CosmosLaundromat_2k24p_HDR_P3PQ_", ".exr", 5, 0, 18192,
-            "3e9599b40182505853568d3be90fc3241336410e5d54baacbe1ee7bec56b5807"),
-    Catalog("sintel", "sintel/sintel-4k-tiff16/", "", ".tif", 8, 1, 21312,
-            "5f3e556157f46569680db892ffa825658e3b3d249873614457c5e7b749f004e2"),
-)
+CATALOGS = tuple(Catalog(**row) for row in json.loads(
+    Path(__file__).with_name("catalogs.json").read_text("ascii")
+))
 
 
 class Links(HTMLParser):

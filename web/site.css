@@ -156,7 +156,11 @@ footer a:hover { text-decoration: underline; text-underline-offset: 3px }
 @media (max-width:720px) {
   :root { --lh: 28px }
   .wrap { width: 92% }
-  nav { height: 61px; gap: 18px }
+  nav { height: 61px; gap: 13px }
+  nav a[data-label=docs] { display: inline-flex }
+  nav #sequenceLink span { display: inline }
+  nav #sequenceLink svg { display: none }
+  #sequenceLink { color: var(--rust); font-size: 13px }
   nav a:not(.brand) span, .version { display: none }
   #lang { padding-left: 13px; gap: 4px }
   .brand { font-size: 17px; gap: 7px }
@@ -214,6 +218,11 @@ footer a:hover { text-decoration: underline; text-underline-offset: 3px }
   .art { width: 35% }
   #samples button { padding: 7px 9px }
   .hero h1 { font-size: 24px }
+  nav { gap: 7px }
+  nav .brand { font-size: 15px; gap: 5px }
+  nav .brand img { width: 25px; height: 25px }
+  nav #lang { padding-left: 7px }
+  nav #sequenceLink { font-size: 12px }
 }
 .nums.wide { width: 62px; font-size: 12px; padding-right: 10px }
 @media (prefers-reduced-motion: reduce) {

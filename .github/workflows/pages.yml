@@ -37,6 +37,11 @@ jobs:
           node --check _build/site/app.mjs
           node --check _build/site/sort-worker.mjs
           node scripts/test-web-engine.mjs _build/site/engine.mjs
+          test -s _build/site/sequence.html
+          node --check web/sequence.mjs
+          node --check web/sequence-worker.mjs
+          node --check web/sequence-examples.mjs
+          node scripts/test-sequence.mjs
       - uses: actions/upload-pages-artifact@v5
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:

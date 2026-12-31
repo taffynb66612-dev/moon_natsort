@@ -1,5 +1,6 @@
 import {
   "taffynb66612-dev/moon_natsort",
+  "moonbitlang/core/json",
 }
 
 // JS powers the browser. Wasm is the module's canonical interface target.
