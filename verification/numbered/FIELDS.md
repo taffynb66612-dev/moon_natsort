@@ -1,5 +1,7 @@
 # 多个编号一起变化 / Multiple numbered fields
 
+> [后续优化 / Follow-up](EXCEPTIONS.md) · 下面保留 [4d6b0d0](https://github.com/taffynb66612-dev/moon_natsort/commit/4d6b0d043f87112ffcfb3fe6d6663eb1b32d9385) 的原始慢例。本轮测量之后已增加少量例外合并。The measurements here predate the sparse exception optimization.
+
 同一份素材清单中，目录、机位和帧号可能同时变化。旧的单字段优化遇到 `dir2/file10.txt`、`dir10/file2.txt` 这类清单会回退。这里保留单字段分支，再验证一组数字列，直接排原始行号。实现见 [multi_field.mbt](../../multi_field.mbt) 和 [numbered.mbt](../../numbered.mbt)。
 
 The checkout tries a single varying number first. The second path recognizes two to six complete numeric runs in at least 256 rows. Every literal must match exactly, with the same case and separators. Every run must contain 1–9 ASCII digits. An unsuccessful probe cannot change the caller's array. Basename comparisons always ignore these whole-path optimizations.
@@ -30,7 +32,7 @@ node scripts/build-web.mjs
 node scripts/test-order-model.mjs
 ```
 
-The independent [seeded oracle](../../scripts/test-order-model.mjs) uses ECMAScript regular expressions and BigInt. It compares the compiled MoonBit engine on 313,200 pairs and 600 batches across text, path and basename modes, both directions, case options and deduplication. The inputs include malformed layouts, huge values and supplementary characters.
+The independent [seeded oracle](../../scripts/test-order-model.mjs) uses ECMAScript regular expressions and BigInt. At the time of this measurement it checked the compiled engine on 313,200 pairs and 600 batches across text, path and basename modes, both directions, case options and deduplication. The inputs include malformed layouts, huge values and supplementary characters.
 
 ## 八组对照 / Eight controlled distributions
 

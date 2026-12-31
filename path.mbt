@@ -75,7 +75,7 @@ pub fn sorted_paths(
 ) -> Array[String] {
   // A batch may vary only in parent directories. Basename mode must
   // therefore skip the full-path optimizations even for regular names.
-  if !basename && batch_copy(items, opts.descending, true) is Some(fast) {
+  if !basename && adaptive_copy(items, true, opts) is Some(fast) {
     return fast
   }
   let result = items.copy()
@@ -93,7 +93,7 @@ pub fn sort_paths_in_place(
   basename~ : Bool = false,
   opts~ : Options = Options::default(),
 ) -> Unit {
-  if !basename && batch_copy(items, opts.descending, true) is Some(fast) {
+  if !basename && adaptive_copy(items, true, opts) is Some(fast) {
     fast.blit_to(items)
     return
   }

@@ -1,8 +1,8 @@
 # 单一编号变化的清单 / Numbered batches
 
-同时改变目录、版本号或文件编号的清单，见[多字段排序与反例](FIELDS.md)。以下保留首次单编号测量，方便区分前后两次优化。
+同时改变目录、版本号或文件编号的清单，见[多字段排序与反例](FIELDS.md)。其中少量文件不规则时，见[例外合并与回退对照](EXCEPTIONS.md)。以下保留首次单编号测量，方便区分前后两次优化。
 
-For changing directories and filenames, see the [multi-field follow-up](FIELDS.md). The historical results below correspond to the [first numbered implementation](https://github.com/taffynb66612-dev/moon_natsort/commit/b86b8cb).
+For changing directories and filenames, see the [multi-field follow-up](FIELDS.md) and [sparse exception handling](EXCEPTIONS.md). The historical results below correspond to the [first numbered implementation](https://github.com/taffynb66612-dev/moon_natsort/commit/b86b8cb).
 
 在一个镜头目录中，成千上万个文件名常常只有帧号不同。比较排序会反复扫描同一段文字。这里把问题拆成两个步骤。首先证明每一行都只在一个完整数字段上有差异，然后按整数和宽度稳定排序。这一步无法确认时，再检查是否符合多字段条件。
 

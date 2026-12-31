@@ -13,6 +13,8 @@ ROOT = Path(__file__).resolve().parents[2]
 TARGETS = ("wasm", "wasm-gc", "js", "native")
 METHODS = ("previous", "cached", "shared", "adaptive")
 DISTRIBUTIONS = ("short", "frames", "sparse", "widths", "deep", "ordered", "mixed", "late")
+EXCEPTIONS = ("first", "center", "late", "exception", "sidecars", "embedded",
+              "excess", "mixed", "irregular")
 FIELDS = ("mixed", "mixed-ordered", "timeline", "version", "remote", "padding",
           "irregular", "exception")
 
@@ -49,15 +51,20 @@ def main():
     parser.add_argument("--out", type=Path, help="Write raw timings to this directory")
     parser.add_argument("--large", action="store_true", help="Also time 100,000 frame names")
     parser.add_argument("--catalogs", action="store_true", help="Also time two public frame lists")
-    parser.add_argument("--fields", action="store_true", help="Only time the multi-field matrix")
+    matrix = parser.add_mutually_exclusive_group()
+    matrix.add_argument("--fields", action="store_true", help="Only time the multi-field matrix")
+    matrix.add_argument("--exceptions", action="store_true", help="Only time sparse exceptions")
     args = parser.parse_args()
-    if args.fields and (args.large or args.catalogs):
-        parser.error("--fields is a separate matrix")
+    if (args.fields or args.exceptions) and (args.large or args.catalogs):
+        parser.error("--fields and --exceptions are separate matrices")
     ids = (ROOT / "verification/public_files/go.txt").read_text("ascii").split()
     if len(ids) != 1326 or len(set(map(int, ids))) != 1326:
         raise ValueError("Expected 1,326 distinct IDs from the public Go snapshot")
     print("backend  data             rows  previous    cached    shared  adaptive    old/new")
     for target in (TARGETS if args.target == "all" else (args.target,)):
+        if args.exceptions:
+            measure(target, ["--exceptions"], dict.fromkeys(EXCEPTIONS, 10_000), "exceptions", args.out)
+            continue
         if args.fields:
             measure(target, ["--fields"], dict.fromkeys(FIELDS, 10_000), "fields", args.out)
             continue

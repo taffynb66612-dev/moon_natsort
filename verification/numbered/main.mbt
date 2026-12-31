@@ -45,6 +45,20 @@ fn corpus(n : Int32, label : String) -> (Array[String], Array[String]) {
         let b = if i % 2 == 1 { "0" } else { "" }
         "d\{a}\{i/200}/f\{b}\{i/4%50}"
       }
+      "first" => if i == 0 { ".DS_Store" } else { "name\{i}.tif" }
+      "center" => if i == n - 1 { "z-readme.md" } else { "file\{i}" }
+      "sidecars" | "excess" => {
+        let count = if label == "sidecars" { n / 250 } else { n / 25 }
+        if i < count {
+          ".note\{i}.md"
+        } else {
+          "dir\{i/100}/file\{i%100}.txt"
+        }
+      }
+      "embedded" => {
+        let suffix = if i % 250 == 0 { "png" } else { "exr" }
+        "stage\{i/100}/img\{i%100}.\{suffix}"
+      }
       "irregular" => if i < n / 2 { "a\{i}/frame1" } else { "d\{i}/raw" }
       "exception" =>
         if i == n - 1 {
@@ -62,6 +76,12 @@ fn corpus(n : Int32, label : String) -> (Array[String], Array[String]) {
     expected.copy()
   } else {
     Array::makei(n, i => expected[(i * 7919 + 37) % n])
+  }
+  if label == "first" {
+    input.swap(0, input.search(".DS_Store").unwrap())
+  }
+  if label == "center" {
+    input.swap(n / 2, input.search("z-readme.md").unwrap())
   }
   if label == "late" || label == "exception" {
     let last = input.search("z-end").unwrap()
@@ -128,6 +148,22 @@ fn main {
     let input = expected.copy()
     input.sort_by((a, b) => a.lexical_compare(b))
     measure("go", input, expected, false)
+    return
+  }
+  if args.contains("--exceptions") {
+    for
+      label in [
+        "first", "center", "late", "exception", "sidecars", "embedded", "excess",
+        "mixed", "irregular",
+      ] {
+      let (input, expected) = corpus(if smoke { 1000 } else { 10_000 }, label)
+      measure(label, input, expected, smoke)
+    }
+    if smoke {
+      println(
+        "Sparse files, over-budget outliers and controls match independent ranks.",
+      )
+    }
     return
   }
   if args.contains("--fields") {

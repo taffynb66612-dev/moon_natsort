@@ -102,4 +102,23 @@ for (let i = 0; i < 24; i++) {
   if (i % 5 === 0) input[n - 2] += '!'
   checkBatch(input)
 }
+// A minority can tie the main group after folding case or slashes.
+// Compare the entire resulting text, including which spelling survives -u.
+for (const variant of ['file', 'folder', 'fixed', 'over']) {
+  const input = Array.from({ length: 512 }, (_, i) => {
+    const frame = 'f' + (i % 13) + '.exr'
+    if (variant === 'file') return frame
+    if (variant === 'fixed') return 's1/v2/ch3/e4/c5/t6/' + frame
+    return 'd' + String(i % 3).padStart(1 + i % 2, '0') + '/' + frame
+  })
+  for (const i of [0, 23, 211, 256, 510]) {
+    input[i] = input[i].replaceAll('/', '\\').toUpperCase()
+  }
+  if (variant === 'over') {
+    for (let i = 330; i < 350; i++) input[i] = 'NOTES-' + i + '.txt'
+  }
+  input[43] = 'f' + '9'.repeat(4096)
+  input[44] = '.DS_Store'
+  checkBatch(input)
+}
 console.log('BigInt order model matched', { seed, pairs, lists, rows })

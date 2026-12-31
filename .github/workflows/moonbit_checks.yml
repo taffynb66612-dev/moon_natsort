@@ -75,6 +75,13 @@ jobs:
       - name: Compare multi-field and fallback batches with independent ranks
         run: moon run verification/numbered --target wasm --release -- --fields --smoke
 
+      - name: Verify sparse exceptions and over-budget controls
+        run: moon run verification/numbered --target wasm --release -- --exceptions --smoke
+
+      - name: Recompute all recorded medians without timing thresholds
+        if: runner.os == 'Linux'
+        run: python3 -B verification/numbered/samples.py --check
+
       - name: Compare Linux release names with integer ranks and GNU version sort
         if: runner.os == 'Linux'
         run: python3 -B verification/numbered/kernel.py --target both --gnu
