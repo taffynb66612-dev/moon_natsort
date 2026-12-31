@@ -1,0 +1,7 @@
+import {
+  "taffynb66612-dev/moon_natsort" @nat,
+  "moonbitlang/core/bench",
+  "moonbitlang/core/env",
+}
+
+pkgtype(kind: "executable")

@@ -223,17 +223,25 @@ pub fn sorted(
   items : Array[String],
   opts~ : Options = Options::default(),
 ) -> Array[String] {
+  if numbered_copy(items, opts.descending) is Some(fast) {
+    return fast
+  }
   let out = items.copy()
   out.mut_view().stable_sort_by((x, y) => compare(x, y, opts~))
   out
 }
 
 ///|
-/// Sort `items` in place in natural order (stable).
+/// Sort `items` in place in natural order (stable). May use linear
+/// temporary storage for a verified batch of numbered strings.
 pub fn sort_in_place(
   items : Array[String],
   opts~ : Options = Options::default(),
 ) -> Unit {
+  if numbered_copy(items, opts.descending) is Some(fast) {
+    fast.blit_to(items)
+    return
+  }
   items.mut_view().stable_sort_by((x, y) => compare(x, y, opts~))
 }
 
