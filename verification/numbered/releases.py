@@ -21,9 +21,18 @@ ARCHIVES = {
     "0.3.0": "ac0799d40dd647f2b6e9094cc4e38a291ad2ba1edb99232cc09946250b5a91a0",
     "0.4.0": "6f88078d594dbe686646b6aa97ffc7dc405eec1813f91fa04f975637a58ce6eb",
 }
+CANDIDATE = ("0.4.0", "checkout")
 TARGETS = ("native", "wasm", "wasm-gc", "js")
 CASES = {c.name: c.count for c in CATALOGS}
 CASES.update(mixed=10000, exception=10000, excess=10000, irregular=10000)
+LAYOUT_CASES = dict(CASES)
+LAYOUT_CASES.update(dict.fromkeys(("pairs", "pairs-ordered", "quartet", "fifth", "diverse"), 10000))
+
+
+def cases_for(pair):
+    return LAYOUT_CASES if pair == CANDIDATE else CASES
+
+
 HEADER = ["target", "case", "rows", "round", "position", "release", "ms"]
 ROUNDS = 8
 CLIENT = r"""///|
@@ -48,16 +57,23 @@ fn main {
     }
   }
 }
-""".replace("CASES_HERE", ", ".join(f'("{k}", {v})' for k, v in CASES.items()))
+"""
 
 
-def reference():
+def reference(cases=CASES):
     """Check every exported input and rank against independently built byte strings."""
     catalogs = {c.name: confirm(c, False) for c in CATALOGS}
     result = bytearray()
-    for label, n in CASES.items():
+    for label, n in cases.items():
         if label in catalogs:
             ranked = catalogs[label]
+        elif label in ("pairs", "pairs-ordered", "quartet", "fifth", "diverse"):
+            suffixes = ["exr", "json"] if label.startswith("pairs") else ["exr", "json", "png", "txt"]
+            if label == "diverse":
+                suffixes.append("xml")
+            ranked = [f"clip{i}.{ext}" for i in range(n // len(suffixes)) for ext in suffixes]
+            if label == "fifth":
+                ranked[-1] = "z0"
         elif label == "irregular":
             ranked = [f"a{i}/frame1" if i < n // 2 else f"d{i}/raw" for i in range(n)]
         else:
@@ -67,8 +83,10 @@ def reference():
             if label == "excess":
                 ranked[:400] = [f".note{i}.md" for i in range(400)]
         shuffled = [ranked[(i * 7919 + 37) % n] for i in range(n)]
-        if label == "exception":
-            j = shuffled.index("z-end")
+        if label == "pairs-ordered":
+            shuffled = ranked.copy()
+        if label in ("exception", "fifth"):
+            j = shuffled.index(ranked[-1])
             shuffled[j], shuffled[-2] = shuffled[-2], shuffled[j]
         if len(set(shuffled)) != n:
             raise ValueError(f"Not a permutation: {label}")
@@ -80,7 +98,8 @@ def reference():
 class Client:
     """Only the module version changes. Each registry install has a new MOON_HOME."""
 
-    def __init__(self, base, version=None):
+    def __init__(self, base, version=None, cases=CASES):
+        self.cases = cases
         self.path = base / (version or "checkout")
         self.path.mkdir()
         self.env = os.environ.copy()
@@ -109,7 +128,8 @@ class Client:
         (self.path / "moon.pkg").write_text(
             f'import {{ "{MODULE}" @nat, "moonbitlang/core/env", "moonbitlang/core/bench", }}\n'
             'pkgtype(kind: "executable")\n', encoding="utf-8")
-        (self.path / "main.mbt").write_text(CLIENT, encoding="utf-8")
+        inputs = ", ".join(f'("{k}", {v})' for k, v in cases.items())
+        (self.path / "main.mbt").write_text(CLIENT.replace("CASES_HERE", inputs), encoding="utf-8")
         # Copy the data generator alone. No comparator or sort implementation is copied.
         (self.path / "corpus.mbt").write_bytes((HERE / "trials/corpus.mbt").read_bytes())
         self.moon("check", "--target", "all", "--deny-warn")
@@ -130,7 +150,7 @@ class Client:
 
     def measure(self, target):
         values = list(csv.reader(self.run(target).decode("ascii").splitlines()))
-        if [(key, int(n)) for key, n, _ in values] != list(CASES.items()):
+        if [(key, int(n)) for key, n, _ in values] != list(self.cases.items()):
             raise ValueError("Missing or unexpected cases")
         return [(label, int(n), duration(raw)) for label, n, raw in values]
 
@@ -142,10 +162,10 @@ def duration(raw):
     return ms
 
 
-def schedule(targets):
+def schedule(targets, pair=ARCHIVES):
     for target in targets:
         for i in range(ROUNDS):
-            versions = list(ARCHIVES)
+            versions = list(pair)
             if i % 2:
                 versions.reverse()
             for slot, version in enumerate(versions, 1):
@@ -193,7 +213,7 @@ def measure_commands(root):
     return rows
 
 
-def expected_order(targets):
+def expected_order(targets, pair=ARCHIVES):
     if targets == ("cli",):
         # Complete all paired process measurements for a case before switching inputs.
         for case, n in CASES.items():
@@ -201,48 +221,50 @@ def expected_order(targets):
                 yield target, case, str(n), str(number), str(slot), version
     else:
         # One library client process measures all cases in this order.
-        for target, number, slot, version in schedule(targets):
-            for case, n in CASES.items():
+        for target, number, slot, version in schedule(targets, pair):
+            for case, n in cases_for(pair).items():
                 yield target, case, str(n), str(number), str(slot), version
 
 
-def record(targets, output):
+def record(targets, output, pair=ARCHIVES):
     if output.exists():
         raise FileExistsError(f"Choose a new path: {output}")
     with TemporaryDirectory(prefix="natsort-versions-") as tmp:
         root = Path(tmp)
-        rows = measure_commands(root) if targets == ("cli",) else measure_library(root, targets)
+        rows = measure_commands(root) if targets == ("cli",) else measure_library(root, targets, pair)
     with output.open("x", encoding="ascii", newline="") as stream:
         writer = csv.writer(stream, lineterminator="\n")
         writer.writerow(HEADER)
         writer.writerows(rows)
-    print(table(output, targets))
+    print(table(output, targets, pair))
 
 
-def measure_library(root, targets):
-    clients = {v: Client(root, v) for v in ARCHIVES}
-    expected = reference()
+def measure_library(root, targets, pair=ARCHIVES):
+    cases = cases_for(pair)
+    clients = {v: Client(root, None if v == "checkout" else v, cases) for v in pair}
+    expected = reference(cases)
     rows = []
     for target in targets:
         for client in clients.values():
             client.check_data(target, expected)
-        for _, number, slot, version in schedule([target]):
+        for _, number, slot, version in schedule([target], pair):
             for case, n, ms in clients[version].measure(target):
                 rows.append([target, case, n, number, slot, version, ms])
-            print(target, number, slot, version, "all six results checked", flush=True)
+            print(target, number, slot, version, len(cases), "results checked", flush=True)
     return rows
 
 
-def table(source, targets):
+def table(source, targets, pair=ARCHIVES):
     """Require all trials, the alternating order and the exact pair of versions."""
-    result = ["| Target | Case | Rows | 0.3.0 ms | 0.4.0 ms | Old / new | Faster rounds |",
+    base, candidate = pair
+    result = [f"| Target | Case | Rows | {base} ms | {candidate} ms | Old / new | Faster rounds |",
               "| --- | --- | ---: | ---: | ---: | ---: | ---: |"]
     with source.open(encoding="ascii", newline="") as stream:
         reader = csv.reader(stream)
         if next(reader) != HEADER:
             raise ValueError("Invalid header")
         samples = {}
-        for expected in expected_order(targets):
+        for expected in expected_order(targets, pair):
             row = next(reader, [])
             if len(row) != len(HEADER) or tuple(row[:-1]) != expected:
                 raise ValueError(f"Expected sample {expected}, got {row}")
@@ -251,8 +273,8 @@ def table(source, targets):
         if next(reader, None) is not None:
             raise ValueError("Unexpected trailing samples")
     for target in targets:
-        for case, n in CASES.items():
-            old, new = (samples[target, case, v] for v in ARCHIVES)
+        for case, n in cases_for(pair).items():
+            old, new = (samples[target, case, v] for v in pair)
             a, b = median(old), median(new)
             faster = sum(y < x for x, y in zip(old, new))
             factor = f"{a / b:.2f}x" if b else "below resolution"
@@ -262,21 +284,25 @@ def table(source, targets):
 
 
 def check():
-    readme = (HERE / "RELEASES.md").read_text("utf-8")
-    if any(d not in readme for d in ARCHIVES.values()):
-        raise ValueError("Package checksums disagree")
-    for name, targets in [("releases.csv", TARGETS), ("releases-cli.csv", ("cli",))]:
+    for name, targets, pair, document in [
+        ("releases.csv", TARGETS, ARCHIVES, "RELEASES.md"),
+        ("releases-cli.csv", ("cli",), ARCHIVES, "RELEASES.md"),
+        ("layouts.csv", TARGETS, CANDIDATE, "LAYOUTS.md"),
+    ]:
+        readme = (HERE / document).read_text("utf-8")
+        if any(ARCHIVES[v] not in readme for v in pair if v != "checkout"):
+            raise ValueError("Package checksums disagree")
         csv_path = HERE / name
-        summary = table(csv_path, targets)
+        summary = table(csv_path, targets, pair)
         csv_digest = sha256(csv_path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
         if summary not in readme or csv_digest not in readme:
             raise ValueError(f"Recorded values disagree: {name}")
         print(summary)
     with TemporaryDirectory(prefix="natsort-replay-") as tmp:
-        local = Client(Path(tmp))
-        local.check_data("wasm", reference())
+        local = Client(Path(tmp), cases=LAYOUT_CASES)
+        local.check_data("wasm", reference(LAYOUT_CASES))
         local.measure("wasm")
-    print("Offline consumer, ranks, 384 library and 96 CLI samples verified. No timing threshold.")
+    print("Offline consumer, ranks, 1,088 library and 96 CLI samples verified. No timing threshold.")
 
 
 def main():
@@ -285,8 +311,12 @@ def main():
     mode.add_argument("--check", action="store_true", help="verify recorded results offline")
     mode.add_argument("--live", choices=(*TARGETS, "all", "cli"),
                       help="compare one backend, all four library targets, or full Native CLI processes")
+    parser.add_argument("--checkout", action="store_true",
+                        help="compare the current library to the published 0.4.0 instead")
     parser.add_argument("--out", type=Path, help="a new CSV path for the live comparison")
     args = parser.parse_args()
+    if args.checkout and (args.check or args.live == "cli"):
+        parser.error("--checkout requires --live with a library target")
     if args.check:
         if args.out:
             parser.error("--out requires --live")
@@ -294,7 +324,8 @@ def main():
     elif not args.out:
         parser.error("--live requires --out")
     else:
-        record(TARGETS if args.live == "all" else (args.live,), args.out)
+        record(TARGETS if args.live == "all" else (args.live,), args.out,
+               CANDIDATE if args.checkout else ARCHIVES)
 
 
 if __name__ == "__main__":

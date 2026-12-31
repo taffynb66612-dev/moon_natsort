@@ -1,5 +1,7 @@
 # 单一编号变化的清单 / Numbered batches
 
+**[混合编号格式 / Mixed layouts](LAYOUTS.md)** · 源码与已发布 0.4.0 的对照。Includes overlapping runs, ordered inputs and a late rejection.
+
 **[直接对比安装的 0.3.0 和 0.4.0 / Compare the two published versions](RELEASES.md)**
 
 在两个干净项目中保持 `sorted` 调用不变，分别从 Mooncakes 安装，核对四后端的 384 条库内计时和 96 条完整命令行计时。This installation test uses the public packages and separates library calls from process timings. The historical strategy measurements below use a separate benchmark.

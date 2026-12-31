@@ -5,6 +5,11 @@ All notable changes to `moon_natsort` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- Sort batches with two to four numbered layouts in stable runs and merge by the existing text or path comparator. Use a suffix column for interleaved image and sidecar names. Preserve equal names in input order. The [installed 0.4.0 comparison](https://github.com/taffynb66612-dev/moon_natsort/blob/main/verification/numbered/LAYOUTS.md) includes interleaved frames, sidecars and the cost of a fifth layout.
+
 ## [0.4.0] - 2026-12-31
 
 ### Compatibility
