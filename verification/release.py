@@ -77,6 +77,10 @@ def verify(base, registry):
         files["batch_wbtest.mbt"] = example(
             readme, "### 批量编号 / Numbered batches", "moonbit"
         )
+    if "### 库内核对 / Sequence API\n" in readme or not registry:
+        files["sequence_wbtest.mbt"] = example(
+            readme, "### 库内核对 / Sequence API", "moonbit"
+        )
     for name, text in files.items():
         (consumer / name).write_text(text, encoding="utf-8")
     moon(consumer, "check", "--target", "all", "--deny-warn")

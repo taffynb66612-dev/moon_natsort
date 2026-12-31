@@ -3,12 +3,15 @@ package "taffynb66612-dev/moon_natsort"
 
 import {
   "moonbitlang/core/debug",
+  "moonbitlang/core/json",
 }
 
 // Values
 pub fn compare(String, String, opts? : Options) -> Int32
 
 pub fn compare_path(String, String, basename? : Bool, opts? : Options) -> Int32
+
+pub fn inspect_sequences(Array[String], expected? : SequenceRange) -> SequenceReport
 
 pub fn sort_in_place(Array[String], opts? : Options) -> Unit
 
@@ -38,6 +41,41 @@ pub(all) struct Options {
 }
 pub fn Options::default() -> Self
 pub fn Options::new(ignore_case? : Bool, descending? : Bool) -> Self
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub struct RepeatedNumber {
+  number : String
+  lines : Array[Int32]
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub struct SequenceGroup {
+  prefix : String
+  suffix : String
+  entries : Int32
+  distinct : Int32
+  first : String
+  last : String
+  missing : Array[SequenceRange]
+  duplicates : Array[RepeatedNumber]
+  outside_lines : Array[Int32]
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub struct SequenceRange {
+  first : String
+  last : String
+}
+pub fn SequenceRange::parse(String) -> Self?
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub struct SequenceReport {
+  clean : Bool
+  rows : Int32
+  expected : SequenceRange?
+  groups : Array[SequenceGroup]
+  skipped_lines : Array[Int32]
+}
 
 // Type aliases
 

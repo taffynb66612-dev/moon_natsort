@@ -83,3 +83,74 @@ Each cell includes process startup, stdin, sorting and stdout capture for the sh
 For an accepted batch of `n` names with `L` total code units, verification and sorting cost `O(L + n)` and `O(n)` auxiliary space. Dense counting allocates at most `2n` buckets. Sparse sorting keeps three length-`n` integer arrays, a fixed byte histogram and at most ten width buckets. Peak memory was not measured. A failed probe adds at most a linear scan and one temporary array before normal sorting.
 
 [Public behavior tests](../../numbered_test.mbt) · [Probe and stability tests](../../numbered_wbtest.mbt) · [CLI checks](../../cmd/main/order_wbtest.mbt)
+
+## Sequence audit
+
+### 交付前在本机核对 / Before delivery
+
+```sh
+moon run cmd/main -- --audit --expect 1..8 examples/frames.txt
+moon run cmd/main -- --audit --expect 1..8 --strict examples/frames.txt
+```
+
+第二条命令应返回 1。清单故意保留了一个缺口和一对重号。下面将一组完整文件名接到同一个命令，返回 0。
+
+The second command intentionally exits 1. This complete input exits 0 even though its rows are unsorted.
+
+```sh
+printf '%s\n' shot03/f003.exr shot03/f001.exr shot03/f002.exr |
+  moon run cmd/main -- --audit --expect 1..3 --strict
+```
+
+在真实任务里，先把同一次交付、同一范围的文件名写成 UTF-8 清单，每行一个。指定的范围会应用到出现过的每组文件。不同镜头的首尾编号不同时请分开核对。普通排序只要一个文件名即可，缺帧判断需要知道这次交付的范围。
+
+Use one UTF-8 path per line, from a delivery with a common expected range. Check shots with different bounds separately. Each group needs at least one path to be discoverable. No check reads image contents, verifies checksums of the frames or discovers entirely absent groups.
+
+```sh
+# POSIX shell. Read a list, write one JSON report, preserve the exit code.
+moon run cmd/main --target wasm -- --audit --strict --expect 1..120 names.txt > report.json
+```
+
+```powershell
+# From the repository root, with PowerShell 7. List only .exr filenames.
+$files = Get-ChildItem -LiteralPath .\frames -File -Filter '*.exr'
+[IO.File]::WriteAllLines((Join-Path $PWD 'names.txt'), [string[]]@($files.FullName), [Text.UTF8Encoding]::new($false))
+moon run cmd/main --target wasm -- --audit --strict --expect 1..120 names.txt
+$LASTEXITCODE
+```
+
+Windows 上优先用 Wasm 或 MSVC。某些 MinGW 构建的 MoonBit 运行时按旧的 ANSI 方式读取命令行参数，可能无法打开中文清单路径。此时改用 `--target wasm` 即可。清单内容按 UTF-8 读取，不需要把片名改成英文。
+
+Use Wasm or MSVC on Windows. Some MinGW builds of the runtime can misread non-ASCII file arguments through their ANSI argument handling. Wasm also accepts Unicode list filenames. This is separate from decoding the UTF-8 content of each line.
+
+### 字段与边界 / Report contract
+
+| Field | Meaning |
+| --- | --- |
+| `rows` / `skipped_lines` | Total input lines and one-based positions without a recognized number, including blank lines. File boundaries do not reset the counter. |
+| `clean` | True for at least one group, no skipped lines, no gaps, no duplicate IDs and no outside records. |
+| `expected` | Optional inclusive `first` and `last`. Omitted without `--expect`. String values retain numeric precision. |
+| `groups` | Listed in order of first appearance. Each key is the exact pair of `prefix` and `suffix`. |
+| `entries` / `distinct` | All matching rows and number of unique IDs, including out-of-range rows. |
+| `first` / `last` | Observed endpoints after dropping padding. |
+| `missing` | Disjoint inclusive ranges in increasing order. A single missing frame has equal endpoints. |
+| `duplicates` | Each repeated ID with all original line numbers, including its first occurrence. Increasing numeric ID order. |
+| `outside_lines` | One-based input positions outside the requested interval, ordered by line. |
+
+组键保留目录、大小写、斜杠和后缀原文。`ep2/a02.mp4` 与 `ep2/a2.mp4` 指向同一编号，`ep3/a2.mp4` 属于另一组。`take2_v3.exr` 会检查最后的版本号 3。若编号不是最后一个数字段，请先提取实际要核对的列。`--audit` 不接受排序或去重参数，以免丢失行号。
+
+The last complete ASCII digit run in the filename stem is selected. In `take2_v3.exr` this means version 3. If another field matters, extract it first. A leading sign is part of the prefix. Numbers in the parent directories never supply a missing filename ID. Both slashes delimit the filename, but their spelling is preserved for grouping.
+
+对每一组只排序存在的不同编号，逐对检查边界。编号从头到尾用十进制字符串保存，区间大小不影响循环次数。输入和报告会驻留内存。预期范围很宽且分组很多时，报告本身也可能较大。
+
+The library retains an input index per occurrence, sorts distinct IDs per group and compares adjacent endpoints. Space scales with the input and report, independent of the number of values inside a hole. No gap is expanded. JSON contains filenames, so review it before sharing.
+
+### Independent verification
+
+```sh
+python3 -B verification/numbered/audit.py --target both
+```
+
+[The independent check](audit.py) uses Python integers and a regular expression. It compares complete JSON reports and exit codes. Both public lists above are intact in the clean case. A second copy of each list has five filenames deliberately removed (first, three in the middle, last), one copied and one non-numbered entry inserted before shuffling. These defects are simulated. Additional cases include a 1,025-digit endpoint, a Unicode input filename, BOM, CRLF boundaries, multi-file input, unreadable files and invalid options.
+
+[Core implementation](../../sequence.mbt) · [Black-box tests](../../sequence_test.mbt) · [CLI tests](../../cmd/main/audit_wbtest.mbt)

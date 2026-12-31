@@ -3,6 +3,7 @@ import {
   "moonbitlang/core/async/io",
   "moonbitlang/core/async/stdio",
   "moonbitlang/core/env",
+  "moonbitlang/core/json",
   "taffynb66612-dev/moon_natsort",
 }
 
