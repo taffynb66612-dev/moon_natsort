@@ -112,3 +112,23 @@ pub fn audit_lines(text : String, interval : String) -> String {
   let report = @moon_natsort.inspect_sequences(document_lines(text), expected?)
   @json.to_json(report).stringify()
 }
+
+///|
+/// Two distinct text documents. Reuse the CLI report schema and preserve
+/// the line numbering of each side, including any empty rows.
+#export_name("compareManifests")
+pub fn compare_manifests(
+  expected : String,
+  actual : String,
+  paths : Bool,
+  ignore_case : Bool,
+  descending : Bool,
+) -> String {
+  let report = @moon_natsort.compare_manifests(
+    document_lines(expected),
+    document_lines(actual),
+    path_aware=paths,
+    opts=@moon_natsort.Options::new(ignore_case~, descending~),
+  )
+  @json.to_json(report).stringify()
+}

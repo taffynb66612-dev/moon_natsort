@@ -73,6 +73,13 @@ standalone('sequence', {
   catalogs: JSON.parse(readFileSync('verification/numbered/catalogs.json', 'utf8')),
 }, readFileSync(dest + 'engine.mjs'), './engine.mjs', ['sequence-examples.mjs', 'sequence.mjs'])
 
+standalone('delivery', {
+  expected: readFileSync('examples/expected-delivery.txt', 'utf8').replaceAll('\r\n', '\n').replace(/\n$/, ''),
+  actual: readFileSync('examples/received.txt', 'utf8').replaceAll('\r\n', '\n').replace(/\n$/, ''),
+  catalogs: JSON.parse(readFileSync('verification/numbered/catalogs.json', 'utf8')),
+}, readFileSync(dest + 'engine.mjs'), './engine.mjs',
+['sequence-examples.mjs', 'delivery-data.mjs', 'delivery-panes.mjs', 'delivery-messages.mjs', 'delivery.mjs'])
+
 execFileSync('moon', ['build', 'cmd/speed', '--target', 'js', '--release', '--deny-warn'], { stdio: 'inherit' })
 const speed = readFileSync('_build/js/release/build/cmd/speed/speed.js')
 standalone('benchmark', records(speed), speed, './speed.mjs', ['benchmark-logic.mjs', 'benchmark.mjs'])

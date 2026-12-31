@@ -223,3 +223,5 @@ footer { display: flex; gap: 15px; flex-wrap: wrap; justify-content: space-betwe
   #local { padding-inline: 4px }
 }
 @media (max-width:345px) { nav { gap: 7px } }
+
+#deliveryLink { color: var(--rust); font-weight: 600; text-decoration: underline; text-underline-offset: 3px }
