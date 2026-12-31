@@ -1,0 +1,43 @@
+moon_natsort    /    可以直接运行的命令行工具    /    Native CLI
+
+把整包解压到新目录，在该目录打开终端。下面的命令只读取文本清单。
+Extract the whole archive. Open a terminal in that directory. Only the list
+of filenames is read. The program does not open or rename your media.
+
+Windows x64 · PowerShell
+  .\natsort.exe --path-aware examples\assets.txt
+  .\natsort.exe --audit --expect 1..8 examples\frames.txt
+  .\natsort.exe --help
+
+Linux x64 · Bash
+  ./natsort --path-aware examples/assets.txt
+  ./natsort --audit --expect 1..8 examples/frames.txt
+  ./natsort --help
+
+第一条命令先输出 ep2/clip2.mp4。试试把 --path-aware 改成 --basename。
+第二条的示例缺 3–4 帧，第 3、4 行对应同一个编号 2。添加 --strict 会返回 1。
+要改用自己的清单，请准备 UTF-8 文本，每行一个文件名，按需要修改期望范围。
+The first result starts with ep2/clip2.mp4. Try --basename to compare
+filenames only. The second example reports missing numbers 3 and 4, plus
+duplicate 2 on lines 3 and 4. Add --strict for exit 1 on these issues.
+For your own list, use one UTF-8 path per line and adjust the range.
+
+其他示例 / Other inputs
+  -iu examples/logs.txt                -> examples/expected/logs.txt
+  examples/versions.txt                -> examples/expected/versions.txt
+  --basename examples/assets.txt       -> examples/expected/basename.txt
+  --path-aware examples/assets.txt     -> examples/expected/path.txt
+
+这是未签名的 CI 构建。使用前请核对构建页的 SHA-256。BUILD.txt 指向源码提交，
+SHA256SUMS 记录包内文件摘要。Windows 需要兼容的 MSVC 运行库，Linux 需要与
+GitHub Ubuntu 构建环境兼容的 glibc。解压时丢失执行权限可用 chmod +x natsort。
+Unsigned CI build. Check the ZIP against the SHA-256 from the workflow
+before use. BUILD.txt identifies the exact revision. SHA256SUMS covers
+the contents. Windows needs a compatible MSVC runtime. Linux needs glibc
+compatible with the Ubuntu runner. Restore permissions with chmod +x natsort
+if your extractor drops them.
+
+moon_natsort · MIT · LICENSE
+MoonBit core and runtime · International Digital Economy Academy · Apache 2.0
+See MoonBit/LICENSE and MoonBit/NOTICE. MoonBit/CREDITS.md lists toolchain credits.
+https://github.com/taffynb66612-dev/moon_natsort
