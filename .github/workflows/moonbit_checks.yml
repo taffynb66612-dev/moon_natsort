@@ -209,8 +209,23 @@ jobs:
             python3 -B scripts/package-cli.py
           fi
 
+      - name: Check the trial archive with --against --strict
+        if: steps.native.outcome == 'success'
+        id: inventory
+        shell: bash
+        env:
+          ARCHIVE: ${{ steps.native.outputs.archive }}
+        run: |
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            python -B scripts/verify-delivery.py verification/delivery/windows.txt "$ARCHIVE"
+            python -B verification/delivery/check.py
+          else
+            python3 -B scripts/verify-delivery.py verification/delivery/linux.txt "$ARCHIVE"
+            python3 -B verification/delivery/check.py
+          fi
+
       - name: Share the verified CLI on main
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.native.outcome == 'success'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.native.outcome == 'success' && steps.inventory.outcome == 'success'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: ${{ steps.native.outputs.archive }}

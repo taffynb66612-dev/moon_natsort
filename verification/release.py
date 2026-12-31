@@ -3,6 +3,7 @@
 import argparse
 import re
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 from zipfile import ZipFile
@@ -20,6 +21,11 @@ def moon(folder, *args):
 def unpack_local(folder):
     moon(ROOT, "package")
     archive = ROOT / "_build/publish" / f"{MODULE.replace('/', '-')}-{VERSION}.zip"
+    # The independent, versioned inventory also catches a missing source
+    # file when both the working tree and the resulting ZIP lost the file.
+    subprocess.run(
+        [sys.executable, "-B", "scripts/verify-delivery.py", "verification/delivery/mooncakes.txt", archive],
+        cwd=ROOT, check=True)
     expected = {"moon.mod", "README.md", "LICENSE", "CHANGELOG.md", "examples/demo.sh"}
     for pattern in ("*.mbt", "moon.pkg", "pkg.generated.mbti"):
         for base in (ROOT, ROOT / "cmd/main"):
