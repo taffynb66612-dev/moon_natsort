@@ -41,6 +41,8 @@ numbered_test.mbt
 numbered_wbtest.mbt
 options_test.mbt
 order_test.mbt
+partition.mbt
+partition_wbtest.mbt
 path.mbt
 path_test.mbt
 pkg.generated.mbti

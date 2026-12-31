@@ -132,3 +132,12 @@ pub fn compare_manifests(
   )
   @json.to_json(report).stringify()
 }
+
+///|
+/// Generate the benchmark fixture on demand, without shipping 10,000
+/// literal filenames or fetching data when the user is offline.
+#export_name("captionExample")
+pub fn caption_example() -> String {
+  let (rows, _) = @trials.corpus(10_000, "captions")
+  rows.join("\n")
+}

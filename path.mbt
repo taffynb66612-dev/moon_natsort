@@ -25,8 +25,13 @@ fn segment_end(path : String, start : Int32) -> Int32 {
 ///|
 /// Each component is an independent natural key, including its padding.
 /// An empty final segment after a separator still participates.
-fn path_asc(a : String, b : String, opts : Options) -> Int32 {
-  for i = 0, j = 0 {
+fn path_asc(
+  a : String,
+  b : String,
+  opts : Options,
+  start~ : Int32 = 0,
+) -> Int32 {
+  for i = start, j = start {
     let x = segment_end(a, i)
     let y = segment_end(b, j)
     let order = compare_asc(a[i:x], b[j:y], opts)

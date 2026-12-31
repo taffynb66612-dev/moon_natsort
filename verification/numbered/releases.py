@@ -1,4 +1,4 @@
-"""Compare published releases in independent projects, or replay the evidence offline."""
+"""Compare installed releases or a fixed parent checkout, or replay the evidence offline."""
 
 import argparse
 import csv
@@ -22,6 +22,12 @@ ARCHIVES = {
     "0.4.0": "6f88078d594dbe686646b6aa97ffc7dc405eec1813f91fa04f975637a58ce6eb",
 }
 CANDIDATE = ("0.4.0", "checkout")
+PARENT = "bda6041a1116888acd7686f5383ff52a6dc4c10b"
+PARTITION = (PARENT[:7], "checkout")
+PARTITION_CASES = dict.fromkeys((
+    "pairs", "quartet", "diverse", "diverse-ordered", "diverse-near", "diverse-padded", "captions",
+    "directory", "distinct", "two-ids", "foreign", "late-text",
+), 10000)
 TARGETS = ("native", "wasm", "wasm-gc", "js")
 CASES = {c.name: c.count for c in CATALOGS}
 CASES.update(mixed=10000, exception=10000, excess=10000, irregular=10000)
@@ -30,6 +36,8 @@ LAYOUT_CASES.update(dict.fromkeys(("pairs", "pairs-ordered", "quartet", "fifth",
 
 
 def cases_for(pair):
+    if pair == PARTITION:
+        return PARTITION_CASES
     return LAYOUT_CASES if pair == CANDIDATE else CASES
 
 
@@ -67,13 +75,35 @@ def reference(cases=CASES):
     for label, n in cases.items():
         if label in catalogs:
             ranked = catalogs[label]
-        elif label in ("pairs", "pairs-ordered", "quartet", "fifth", "diverse"):
+        elif label == "captions":
+            languages = "ar de en es fi fr hi id it ja ko nl pl pt ru sv th tr vi zh".split()
+            ranked = [f"shot{i}.{lang}.srt" for i in range(n // 20) for lang in languages]
+        elif label in ("distinct", "directory", "two-ids", "foreign"):
+            ranked = []
+            for i in range(n):
+                suffix = ["exr", "json", "png", "txt", "xml"][i % 5]
+                if label == "distinct":
+                    value = f"asset{i * 99999}-rev{i % 17}.{suffix}"
+                elif label == "directory":
+                    value = f"客户/剪辑2026/season9/episode11/exports/seq73/shot{i // 5}/f17.{suffix}"
+                elif label == "two-ids":
+                    value = f"clip{i // (n // 2)}/frame{i // 5}.{suffix}"
+                else:
+                    stem = ["alpha", "beta", "delta", "gamma", "theta"][i // (n // 5)]
+                    value = f"{stem}{i}.{suffix}"
+                ranked.append(value)
+        elif label in ("pairs", "pairs-ordered", "quartet", "fifth", "diverse",
+                       "diverse-ordered", "diverse-near", "diverse-padded", "late-text"):
             suffixes = ["exr", "json"] if label.startswith("pairs") else ["exr", "json", "png", "txt"]
-            if label == "diverse":
+            if label.startswith("diverse") or label == "late-text":
                 suffixes.append("xml")
-            ranked = [f"clip{i}.{ext}" for i in range(n // len(suffixes)) for ext in suffixes]
+            width = 6 if label == "diverse-padded" else 1
+            ranked = [f"clip{str(i).zfill(width)}.{ext}"
+                      for i in range(n // len(suffixes)) for ext in suffixes]
             if label == "fifth":
                 ranked[-1] = "z0"
+            if label == "late-text":
+                ranked[-1] = "z-last"
         elif label == "irregular":
             ranked = [f"a{i}/frame1" if i < n // 2 else f"d{i}/raw" for i in range(n)]
         else:
@@ -83,9 +113,11 @@ def reference(cases=CASES):
             if label == "excess":
                 ranked[:400] = [f".note{i}.md" for i in range(400)]
         shuffled = [ranked[(i * 7919 + 37) % n] for i in range(n)]
-        if label == "pairs-ordered":
+        if label.endswith("-ordered") or label == "diverse-near":
             shuffled = ranked.copy()
-        if label in ("exception", "fifth"):
+            if label == "diverse-near":
+                shuffled[-6], shuffled[-5] = shuffled[-5], shuffled[-6]
+        if label in ("exception", "fifth", "late-text"):
             j = shuffled.index(ranked[-1])
             shuffled[j], shuffled[-2] = shuffled[-2], shuffled[j]
         if len(set(shuffled)) != n:
@@ -105,11 +137,21 @@ class Client:
         self.env = os.environ.copy()
         manifest = self.path / "moon.mod"
         manifest.write_text('name = "demo/compare"\n', encoding="utf-8")
-        if version is None:
-            local = re.search(r'^version = "(.*?)"', (ROOT / "moon.mod").read_text("utf-8"), re.M)
+        if version in (None, PARENT[:7]):
+            root = ROOT
+            if version:
+                root = base / "parent"
+                archive = base / "parent.zip"
+                subprocess.run(["git", "-c", "core.autocrlf=false", "archive", "--format=zip",
+                                "-o", str(archive), PARENT], cwd=ROOT, check=True)
+                with ZipFile(archive) as src:
+                    if src.comment.decode("ascii") != PARENT:
+                        raise ValueError("Unexpected reference commit")
+                    src.extractall(root)
+            local = re.search(r'^version = "(.*?)"', (root / "moon.mod").read_text("utf-8"), re.M)
             with manifest.open("a", encoding="utf-8") as stream:
                 stream.write(f'import {{ "{MODULE}@{local[1]}", }}\n')
-            self.moon("work", "init", ".", str(ROOT))
+            self.moon("work", "init", ".", str(root))
         else:
             home = base / ("empty-" + version)
             home.mkdir()
@@ -288,10 +330,15 @@ def check():
         ("releases.csv", TARGETS, ARCHIVES, "RELEASES.md"),
         ("releases-cli.csv", ("cli",), ARCHIVES, "RELEASES.md"),
         ("layouts.csv", TARGETS, CANDIDATE, "LAYOUTS.md"),
+        ("partition.csv", TARGETS, PARTITION, "PARTITION.md"),
     ]:
         readme = (HERE / document).read_text("utf-8")
-        if any(ARCHIVES[v] not in readme for v in pair if v != "checkout"):
-            raise ValueError("Package checksums disagree")
+        for version in pair:
+            if version == "checkout":
+                continue
+            ref = PARENT if version == PARENT[:7] else ARCHIVES[version]
+            if ref not in readme:
+                raise ValueError(f"Baseline reference mismatch: {name}")
         csv_path = HERE / name
         summary = table(csv_path, targets, pair)
         csv_digest = sha256(csv_path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
@@ -299,10 +346,11 @@ def check():
             raise ValueError(f"Recorded values disagree: {name}")
         print(summary)
     with TemporaryDirectory(prefix="natsort-replay-") as tmp:
-        local = Client(Path(tmp), cases=LAYOUT_CASES)
-        local.check_data("wasm", reference(LAYOUT_CASES))
+        workloads = LAYOUT_CASES | PARTITION_CASES
+        local = Client(Path(tmp), cases=workloads)
+        local.check_data("wasm", reference(workloads))
         local.measure("wasm")
-    print("Offline consumer, ranks, 1,088 library and 96 CLI samples verified. No timing threshold.")
+    print("Offline consumer, ranks, 1,856 library and 96 CLI samples verified. No timing threshold.")
 
 
 def main():
@@ -311,12 +359,15 @@ def main():
     mode.add_argument("--check", action="store_true", help="verify recorded results offline")
     mode.add_argument("--live", choices=(*TARGETS, "all", "cli"),
                       help="compare one backend, all four library targets, or full Native CLI processes")
-    parser.add_argument("--checkout", action="store_true",
-                        help="compare the current library to the published 0.4.0 instead")
+    compare_to = parser.add_mutually_exclusive_group()
+    compare_to.add_argument("--partition", action="store_true",
+                            help="compare shared-number workloads against Git revision " + PARENT)
+    compare_to.add_argument("--checkout", action="store_true",
+                            help="compare the current library to the published 0.4.0 instead")
     parser.add_argument("--out", type=Path, help="a new CSV path for the live comparison")
     args = parser.parse_args()
-    if args.checkout and (args.check or args.live == "cli"):
-        parser.error("--checkout requires --live with a library target")
+    if (args.checkout or args.partition) and (args.check or args.live == "cli"):
+        parser.error("--checkout/--partition requires --live with a library target")
     if args.check:
         if args.out:
             parser.error("--out requires --live")
@@ -324,8 +375,8 @@ def main():
     elif not args.out:
         parser.error("--live requires --out")
     else:
-        record(TARGETS if args.live == "all" else (args.live,), args.out,
-               CANDIDATE if args.checkout else ARCHIVES)
+        pair = PARTITION if args.partition else CANDIDATE if args.checkout else ARCHIVES
+        record(TARGETS if args.live == "all" else (args.live,), args.out, pair)
 
 
 if __name__ == "__main__":

@@ -13,6 +13,12 @@
 | [交付清单核对](https://taffynb66612-dev.github.io/moon_natsort/delivery.html) · [Delivery check](https://taffynb66612-dev.github.io/moon_natsort/delivery.html?lang=en) | 两边各 5 行，为什么会少一整集？点「缺交」查看原行。Find the missing episode, then try [39,504 paths](https://taffynb66612-dev.github.io/moon_natsort/delivery.html?lang=en&sample=catalogs). |
 | [性能对照](https://taffynb66612-dev.github.io/moon_natsort/benchmark.html) · [Benchmark](https://taffynb66612-dev.github.io/moon_natsort/benchmark.html?lang=en) | 点击「在本机运行」，再试试「混合命名」。Run locally, then try [mixed names](https://taffynb66612-dev.github.io/moon_natsort/benchmark.html?lang=en&sample=irregular). |
 
+[试排 10,000 行字幕文件名](https://taffynb66612-dev.github.io/moon_natsort/?sample=captions) · 500 个镜头，每个镜头 20 种语言。切换「字典序」和「自然排序」，比较 `shot2.zh.srt` 和 `shot10.en.srt`。 [Try 10K caption names](https://taffynb66612-dev.github.io/moon_natsort/?sample=captions&lang=en) or reproduce the same input in the checkout.
+
+```sh
+moon run verification/numbered -- --dump captions | moon run cmd/main -- -
+```
+
 四个页面都在本机运行，清单不上传。排序页可粘贴或拖入 UTF-8 文本，最多 10,000 行、1 MiB。帧序列检查与交付核对每份清单支持 50,000 行、6 MiB，选择文件夹只读文件名。报告含路径，分享前请检查。两个检查页和性能页可点「下载离线版」，双击 HTML 打开。
 
 Processing stays in your browser. The sort lab accepts UTF-8 text up to 10,000 lines and 1 MiB. Both checkers accept 50,000 lines and 6 MiB per list, reading names only when you select a folder. Review paths before sharing a report. **Save offline** makes a standalone HTML copy of either checker or the benchmark.
@@ -542,6 +548,10 @@ For at least 512 rows, up to 64 exceptions and at most 1/64 of the list can be h
 
 The checkout can rank suffixes as a column, or sort two to four validated layouts separately and merge by the original comparator and input position. Each layout has 1–6 numeric fields of at most nine digits. [实测与反例 / Installed 0.4.0 vs checkout](https://github.com/taffynb66612-dev/moon_natsort/blob/main/verification/numbered/LAYOUTS.md).
 
+**源码版 / Unreleased** · 如果每个编号对应很多种文件，例如同一镜头配 20 种语言的字幕，还可按第一个变化的数字段分组。至少 1,024 行时尝试，要求每行该位置前的文字完全相同，编号为 1–9 位 ASCII 数字。先按编号稳定排列，再比较同编号的其余部分。某组的编号宽度不一致时保留完整数字段，保证前导零与目录规则不变。
+
+For 1,024 or more rows, an identical prefix followed by a varying 1–9 digit field can split the work into smaller stable sorts. Files in a group can have arbitrary suffixes, including long numbers and subdirectories. A mismatch or an unsuitable sample falls back to normal comparison. [五种附件、字幕与极端输入 / Timings and limits](https://github.com/taffynb66612-dev/moon_natsort/blob/main/verification/numbered/PARTITION.md).
+
 [多字段实测与 Linux 文件名验证 / Multi-field timings and Linux filename replay](https://github.com/taffynb66612-dev/moon_natsort/blob/main/verification/numbered/FIELDS.md) · `python3 -B verification/numbered/kernel.py`
 
 ```moonbit
@@ -686,13 +696,13 @@ python3 verification/release.py --registry
 
 | Target | Library | CLI | Log index | Web adapter | Trial protocol | Total |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Wasm | 208 | 46 | 5 | 8 | 3 | 270 |
-| Native | 208 | 46 | — | — | 3 | 257 |
-| Wasm-GC | 208 | — | — | — | 3 | 211 |
-| JS | 208 | — | — | 8 | 3 | 219 |
+| Wasm | 220 | 46 | 5 | 9 | 3 | 283 |
+| Native | 220 | 46 | — | — | 3 | 269 |
+| Wasm-GC | 220 | — | — | — | 3 | 223 |
+| JS | 220 | — | — | 9 | 3 | 232 |
 
-共 270 个不同测试，四后端合计执行 957 次。排序库支持全部四个后端，主命令行支持 Wasm 和 Native，独立日志索引示例使用 Wasm。
-There are 270 distinct tests and 957 executions. All four targets run the library tests. The sorting CLI runs on Wasm and Native. The separate log index example targets Wasm.
+共 283 个不同测试，四后端合计执行 1007 次。排序库支持全部四个后端，主命令行支持 Wasm 和 Native，独立日志索引示例使用 Wasm。
+There are 283 distinct tests and 1007 executions. All four targets run the library tests. The sorting CLI runs on Wasm and Native. The separate log index example targets Wasm.
 
 ```sh
 moon test scale_test.mbt --target wasm

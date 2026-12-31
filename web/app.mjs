@@ -4,22 +4,23 @@ async function openLab() {
   const offline = document.getElementById('offlineLab')
   if (offline) {
     const { engine, task, samples } = JSON.parse(offline.textContent)
-    const { compareLines } = await import(engine)
+    const { compareLines, captionExample } = await import(engine)
     const blob = new Blob(['self.engineURL = ' + JSON.stringify(engine) + '\n', task],
       { type: 'text/javascript' })
     const url = URL.createObjectURL(blob)
     const worker = new Worker(url)
     worker.addEventListener('message', () => URL.revokeObjectURL(url), { once: true })
-    return { worker, samples, compareLines }
+    return { worker, samples, compareLines, captionExample }
   }
-  const [{ compareLines }, { default: samples }] = await Promise.all([
+  const [{ compareLines, captionExample }, { default: samples }] = await Promise.all([
     import('./engine.mjs'), import('./samples.mjs'),
   ])
   const worker = new Worker(new URL('./sort-worker.mjs', import.meta.url), { type: 'module' })
-  return { worker, samples, compareLines }
+  return { worker, samples, compareLines, captionExample }
 }
 
-const { worker, samples, compareLines } = await openLab()
+const { worker, samples: fixtures, compareLines, captionExample } = await openLab()
+const samples = { ...fixtures, captions: { path: '-', get text() { return captionExample() } } }
 const $ = id => document.getElementById(id)
 const source = $('source')
 const output = $('output')
@@ -36,6 +37,7 @@ const labels = {
   before: ['让', 'Put'], between: ['排在', 'before'], after: ['前面。粘贴清单，实时对比排序结果。', '· Paste a list and compare both orders live.'],
   docs: ['使用文档', 'Docs'], try: ['试试样例', 'Examples'],
   images: ['图片文件', 'Photos'], versions: ['版本号', 'Versions'], assets: ['素材路径', 'Paths'],
+  captions: ['万行字幕', '10K captions'], captionTip: ['500 个镜头，每个镜头 20 种字幕。用管道把同样的 10,000 行交给命令行。', '500 shots in 20 languages. Pipe the same 10,000 lines into the CLI.'],
   logs: ['日志分片', 'Logs'], chapters: ['中文章节', 'Chapters'], reset: ['重置', 'Reset'],
   mode: ['自然排序模式', 'Natural sort mode'], plain: ['普通文本', 'Text'], path: ['路径分段', 'Path'], base: ['仅文件名', 'Filename'],
   ignore: ['忽略大小写', 'Ignore case'], ignoreHint: ['只折叠 ASCII 字母 A–Z', 'Fold ASCII letters A–Z only'],
@@ -68,6 +70,7 @@ let lang = query.get('lang') === 'en' ? 1 : 0
 const t = key => labels[key][lang]
 const opts = { mode: 0, ignore: false, reverse: false, unique: false, lexical: false }
 const pairs = {
+  captions: ['shot2.zh.srt', 'shot10.en.srt'],
   images: ['file2', 'file10'], versions: ['v1.2.10', 'v1.10.0'],
   assets: ['ep2/clip10.mp4', 'ep10/clip2.mp4'], logs: ['Part_2.log', 'part_2.log'], chapters: ['第2章', '第10章'],
 }
@@ -140,12 +143,13 @@ function updateTools() {
   $('ignore').checked = opts.ignore
   $('unique').checked = opts.unique
   const flags = (opts.reverse ? 'r' : '') + (opts.ignore ? 'i' : '') + (opts.unique ? 'u' : '')
+  const pipeline = selected === 'captions' ? 'moon run verification/numbered -- --dump captions | ' : ''
   const path = selected ? samples[selected].path : 'list.txt'
   const args = [flags ? '-' + flags : '', ['', '--path-aware', '--basename'][opts.mode], path].filter(Boolean)
   $('command').textContent = opts.lexical ? 'moon add taffynb66612-dev/moon_natsort'
-    : 'moon run cmd/main -- ' + args.join(' ')
+    : pipeline + 'moon run cmd/main -- ' + args.join(' ')
   document.querySelector('.command h2 span').textContent = t(opts.lexical ? 'install' : 'terminal')
-  document.querySelector('.command p').textContent = t(opts.lexical ? 'lexicalTip' : selected ? 'terminalTip' : 'customTip')
+  document.querySelector('.command p').textContent = t(opts.lexical ? 'lexicalTip' : pipeline ? 'captionTip' : selected ? 'terminalTip' : 'customTip')
   updatePair()
 }
 

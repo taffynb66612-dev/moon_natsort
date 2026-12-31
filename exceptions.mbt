@@ -158,5 +158,8 @@ fn adaptive_copy(
   if exception_copy(items, paths, opts) is Some(result) {
     return Some(result)
   }
-  series_copy(items, paths, opts)
+  if series_copy(items, paths, opts) is Some(result) {
+    return Some(result)
+  }
+  partition_copy(items, paths, opts)
 }

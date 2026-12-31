@@ -1,5 +1,7 @@
 # 多种编号格式 / Mixed numbered layouts
 
+> 这份记录对应 [582b7ba](https://github.com/taffynb66612-dev/moon_natsort/commit/582b7ba3ad31a017089342a41914193fa4b58ba2)。其中五种均匀格式的慢例已单独复测，见[按编号分组](PARTITION.md)。Historical results for the four-layout sorter. See the [subsequent comparison](PARTITION.md) for five or more file types.
+
 在一个全新项目中安装 [Mooncakes 0.4.0](https://mooncakes.io/docs/taffynb66612-dev/moon_natsort@0.4.0)，另一个通过 `moon work` 使用本次源码。两个项目都只调用 `@nat.sorted(input)`，使用同一个数据生成器。下表是 **已发布版本中位耗时 ÷ 本次源码中位耗时**，小于 1 表示此次测量更慢。
 
 Both consumers call the default `sorted` API. One uses the verified registry ZIP. The other resolves the checkout through a workspace. The table compares medians, including slower cases. Each row combines four **separate** target measurements in the order shown.

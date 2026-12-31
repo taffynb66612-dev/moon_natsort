@@ -8,12 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- [Try a 10,000-line caption list](https://taffynb66612-dev.github.io/moon_natsort/?lang=en&sample=captions). The online and offline tools generate it on demand using the same MoonBit code as `moon run verification/numbered -- --dump captions`.
 - Download [all four browser tools](https://taffynb66612-dev.github.io/moon_natsort/moon_natsort-offline.zip) as one offline ZIP with a bilingual guide, license notices and checksums. Run the archived sorting worker in CI and verify its output, including a 10,000-name mixed list.
 - Use the MoonBit CLI in CI to [verify distribution inventories](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/delivery) for the Windows and Linux archives, the Mooncakes source package and the Pages site. Check that a same-count substitution fails before upload.
 - [Check two lists in the browser](https://taffynb66612-dev.github.io/moon_natsort/delivery.html?lang=en), online or offline. Trace individual pairs on short lists, jump from filtered findings to source lines and download the report. Cross-check the embedded worker against the Wasm CLI.
 - Compare complete deliveries with `compare_manifests` and the [`--against` command](https://github.com/taffynb66612-dev/moon_natsort#交付清单核对--manifest-comparison). Track every occurrence and original line number, including missing directories, excess copies, unexpected names and empty lines. Verify a 39,504-row delivery and an intentionally removed directory against an independent queue model on Wasm and Native.
 
 ### Changed
+- [Partition large lists by a shared number](https://github.com/taffynb66612-dev/moon_natsort/blob/main/verification/numbered/PARTITION.md) before sorting each group. This handles arbitrarily many different tails, including subtitle languages and nested paths, while preserving natural comparison for padding and ties.
 - Sort batches with two to four numbered layouts in stable runs and merge by the existing text or path comparator. Use a suffix column for interleaved image and sidecar names. Preserve equal names in input order. The [installed 0.4.0 comparison](https://github.com/taffynb66612-dev/moon_natsort/blob/main/verification/numbered/LAYOUTS.md) includes interleaved frames, sidecars and the cost of a fifth layout.
 
 ## [0.4.0] - 2026-12-31

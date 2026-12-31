@@ -45,7 +45,33 @@ pub fn corpus(n : Int32, label : String) -> (Array[String], Array[String]) {
         let ext = if i % 2 == 0 { "exr" } else { "json" }
         "clip\{i/2}.\{ext}"
       }
-      "diverse" => {
+      "captions" => {
+        let languages = [
+          "ar", "de", "en", "es", "fi", "fr", "hi", "id", "it", "ja", "ko", "nl",
+          "pl", "pt", "ru", "sv", "th", "tr", "vi", "zh",
+        ]
+        "shot\{i / 20}.\{languages[i % 20]}.srt"
+      }
+      "distinct" | "directory" | "two-ids" | "foreign" | "late-text" => {
+        let suffix = ["exr", "json", "png", "txt", "xml"][i % 5]
+        match label {
+          "directory" =>
+            "客户/剪辑2026/season9/episode11/exports/seq73/shot\{i/5}/f17.\{suffix}"
+          "two-ids" => "clip\{i / (n/2)}/frame\{i / 5}.\{suffix}"
+          "foreign" => {
+            let head = ["alpha", "beta", "delta", "gamma", "theta"][i / (n / 5)]
+            "\{head}\{i}.\{suffix}"
+          }
+          "late-text" =>
+            if i == n - 1 {
+              "z-last"
+            } else {
+              "clip\{i/5}.\{suffix}"
+            }
+          _ => "asset\{i*99999}-rev\{i%17}.\{suffix}"
+        }
+      }
+      "diverse" | "diverse-ordered" | "diverse-near" | "diverse-padded" => {
         let ext = match i % 5 {
           0 => "exr"
           1 => "json"
@@ -53,7 +79,12 @@ pub fn corpus(n : Int32, label : String) -> (Array[String], Array[String]) {
           3 => "txt"
           _ => "xml"
         }
-        "clip\{i/5}.\{ext}"
+        if label == "diverse-padded" {
+          let sequence = (1000000 + i / 5).to_string()
+          "clip\{sequence[1:]}.\{ext}"
+        } else {
+          "clip\{i/5}.\{ext}"
+        }
       }
       "quartet" | "fifth" => {
         let ext = match i % 4 {
@@ -81,7 +112,9 @@ pub fn corpus(n : Int32, label : String) -> (Array[String], Array[String]) {
   })
   // 7919 is coprime to all fixed sizes. Keep the outlier away
   // from the three early probes so this measures the late-exception path.
-  let input = if label == "ordered" || label.has_suffix("-ordered") {
+  let input = if label == "ordered" ||
+    label == "diverse-near" ||
+    label.has_suffix("-ordered") {
     expected.copy()
   } else {
     Array::makei(n, i => expected[(i * 7919 + 37) % n])
@@ -95,6 +128,12 @@ pub fn corpus(n : Int32, label : String) -> (Array[String], Array[String]) {
   if label == "late" || label == "exception" {
     let last = input.search("z-end").unwrap()
     input.swap(last, n - 2)
+  }
+  if label == "late-text" {
+    input.swap(input.search("z-last").unwrap(), n - 2)
+  }
+  if label == "diverse-near" {
+    input.swap(n - 6, n - 5)
   }
   if label == "fifth" {
     input.swap(input.search("z0").unwrap(), n - 2)

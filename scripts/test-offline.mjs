@@ -99,6 +99,16 @@ try {
   const ordered = Array.from({ length: 10000 }, (_, i) => 'frame' + Math.floor(i / 2) + (i % 2 ? '.json' : '.exr'))
   const shuffled = ordered.map((_, i) => ordered[(i * 7919) % ordered.length])
   assert.equal((await sort(shuffled.join('\n'))).sorted, ordered.join('\n'))
+  const { captionExample } = await import(engine)
+  const captions = captionExample()
+  const cli = execFileSync('moon', ['run', 'verification/numbered', '--target', 'wasm', '--', '--dump', 'captions'],
+    { encoding: 'utf8' }).replaceAll('\r\n', '\n').replace(/\n$/, '')
+  assert.equal(captions, cli)
+  const langs = 'ar de en es fi fr hi id it ja ko nl pl pt ru sv th tr vi zh'.split(' ')
+  const answer = Array.from({ length: 500 }, (_, id) =>
+    langs.map(lang => 'shot' + id + '.' + lang + '.srt')).flat()
+  assert.equal((await sort(captions)).sorted, answer.join('\n'))
+  assert.equal((await sort(captions, { reverse: true })).sorted, answer.reverse().join('\n'))
   console.log('Offline ZIP: all digests, four applications, navigation and ' + id + ' worker runs passed')
 } finally {
   await thread.terminate()
