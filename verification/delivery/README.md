@@ -1,0 +1,55 @@
+# 用交付核对检查自己的产物 / Checking our own deliveries
+
+如果 `LICENSE` 漏打包，另一份文件重复两次，文件总数不会变化。若构建规则和预期名单由同一个函数产生，删错一条规则后，两边还可能同时少掉一个文件。因此这里单独维护用户应当拿到的文件名，修改交付范围时一起审阅名单。
+
+An archive can have the right number of files and still lack its license. These reviewed inventories live separately from the packing code. Changes to a file's contents do not require an inventory update. Adding, renaming or dropping a delivered file does.
+
+| 产物 / Distribution | 应交清单 / Expected | 检查时机 / Check |
+| --- | --- | --- |
+| Native CLI | [Windows](windows.txt) · [Linux](linux.txt) | 解压实跑之后、上传之前 / After smoke tests and before upload |
+| Mooncakes | [源码与样例 / Package](mooncakes.txt) | 在独立项目安装本地 ZIP 之前 / Before installing the local ZIP |
+| Pages | [网页与资源 / Site](site.txt) | 页面构建后、部署之前 / Before deployment |
+
+## 复现 / Run locally
+
+在源码仓库根目录运行。使用 Python 3.10+ 标准库、MoonBit 和 Node.js 22+。Windows 下可将 `python3` 换为 `python`。前两条检查站点，第三条生成本地源码包并在临时项目里检查，不会发布。最后一条在临时目录中模拟故障。
+
+Use the repository root, Python 3.10+, MoonBit and Node.js 22+. On Windows use `python` for `python3`. The package check installs a local archive into a temporary consumer without publishing it. The last command exercises the failure cases.
+
+```sh
+node scripts/build-web.mjs
+python3 -B scripts/verify-delivery.py verification/delivery/site.txt _build/site
+python3 -B verification/release.py
+python3 -B verification/delivery/check.py
+```
+
+要验证另一个项目的 ZIP，在仓库根目录调用下面的脚本。第一个参数是独立维护的 UTF-8 应交清单，每行一个相对路径。第二个参数可以是 ZIP 或目录。若已有两份文本清单，直接用第二条命令。
+
+To check another project, supply a UTF-8 file containing one intended relative path per line, followed by a ZIP or directory. If you already have two text lists, use the second command directly.
+
+```sh
+python3 -B scripts/verify-delivery.py expected.txt release.zip
+moon run cmd/main --target wasm --release -- --against expected.txt --strict received.txt
+```
+
+脚本只列出 ZIP 中的文件，不解压，也不运行归档中的代码。ZIP 按归档顺序计行，目录按相对路径排序，目录标记不计入文件数。文件名大小写和补零都保留。应交名单中的每个路径只能出现一次，实收名单保留重复项。目录树中遇到符号链接时停止。核对文件名不能验证内容，原有字节对照、摘要、示例执行和安装检查仍然执行。
+
+The adapter passes one name per line to the Wasm CLI, using the original ZIP file order or a sorted directory walk. It does not extract or run code from the archive. Explicit directory markers are ignored. Paths use `/` and retain case, zeros and spaces. A reviewed contract must use unique names. Received duplicates survive, including repeated ZIP entries. The directory walk rejects symbolic links. The independent content checks, hashes and smoke tests are still needed.
+
+- `0` · 文件名和份数全部符合，交付非空。All listed files match and the delivery is nonempty.
+- `1` · 差异或空交付。JSON 保留两边的原行号。Findings or empty delivery, with a full JSON report.
+- `2` · 无法读取、名单有误，或文件名不能表示为单行相对路径。Input or encoding error, invalid contract or unsupported path.
+
+## 故障复现 / Equal counts, failed delivery
+
+[回归脚本](check.py) 创建只含三个空文件的临时 ZIP。以下替换故意保留相同文件总数。测试断言退出码为 `1`，精确核对应交第 1 行和实收第 3 行，同时验证把原清单打乱后可以正常通过。
+
+The test builds a small temporary ZIP. It expects a missing license at expected line 1 and an excess copy at received line 3. A reordered but otherwise intact ZIP passes.
+
+| 行号 / Line | 应交 / Expected | 实收 / Received |
+| ---: | --- | --- |
+| 1 | `LICENSE` | `片头/shot10.txt` |
+| 2 | `片头/shot2.txt` | `片头/shot2.txt` |
+| 3 | `片头/shot10.txt` | `片头/shot2.txt` |
+
+这是项目自身 CI 中的实际使用。表中的故障是测试注入的，不代表发布包出现过这次事故。This is first-party use in our CI. The fault is deliberately injected in a test only.

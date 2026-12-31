@@ -64,6 +64,12 @@ test "sort an asset list" {
 
 `moon add` installs a library dependency. For the CLI, download a native build below or run the `moon run` and `bash` examples from a clone of this repository.
 
+### 用本项目核对自己的发布包 / Checking our own deliveries
+
+每次构建时，CI 会用本项目的 `--against --strict` 对照独立维护的[交付清单](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/delivery)，检查 Windows 与 Linux 命令行 ZIP、Mooncakes 源码包和 Pages 站点。即使总数相等，少一份许可证、多一份副本也会让检查失败。
+
+Our CI checks real distribution file lists before upload. The [walkthrough](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/delivery) includes a same-size substitution test and a command for checking another project's ZIP. The existing byte comparisons, digests and smoke tests still check file contents.
+
 ### 原生命令行试用包 / Native CLI archives
 
 不装 MoonBit 也能试用。登录 GitHub，打开 [main 的 stable-check](https://github.com/taffynb66612-dev/moon_natsort/actions/workflows/stable_check.yml?query=event%3Apush+branch%3Amain)，选择与目标提交对应的成功运行。在 **Artifacts** 下载对应的 ZIP，核对运行摘要中的 SHA-256 后解压。在解压目录打开终端，先试下面的命令。
