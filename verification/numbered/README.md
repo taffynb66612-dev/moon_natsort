@@ -1,5 +1,9 @@
 # 单一编号变化的清单 / Numbered batches
 
+**[直接对比安装的 0.3.0 和 0.4.0 / Compare the two published versions](RELEASES.md)**
+
+在两个干净项目中保持 `sorted` 调用不变，分别从 Mooncakes 安装，核对四后端的 384 条库内计时和 96 条完整命令行计时。This installation test uses the public packages and separates library calls from process timings. The historical strategy measurements below use a separate benchmark.
+
 同时改变目录、版本号或文件编号的清单，见[多字段排序与反例](FIELDS.md)。其中少量文件不规则时，见[例外合并与回退对照](EXCEPTIONS.md)。以下保留首次单编号测量，方便区分前后两次优化。
 
 For changing directories and filenames, see the [multi-field follow-up](FIELDS.md) and [sparse exception handling](EXCEPTIONS.md). The historical results below correspond to the [first numbered implementation](https://github.com/taffynb66612-dev/moon_natsort/commit/b86b8cb).
