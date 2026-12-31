@@ -12,6 +12,8 @@ pub fn compare_path(String, String, basename? : Bool, opts? : Options) -> Int32
 
 pub fn sort_in_place(Array[String], opts? : Options) -> Unit
 
+pub fn sort_paths_in_place(Array[String], basename? : Bool, opts? : Options) -> Unit
+
 pub fn sorted(Array[String], opts? : Options) -> Array[String]
 
 pub fn[T] sorted_by_cached_key(Array[T], (T) -> String, opts? : Options) -> Array[T]

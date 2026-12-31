@@ -38,7 +38,15 @@ fn OrderCheck::accept(
 /// Stable sorting puts the earliest original spelling first within each
 /// equivalence class. Compact in place without constructing a second list.
 fn CliConfig::sort_lines(self : CliConfig, lines : Array[String]) -> Unit {
-  lines.mut_view().stable_sort_by((a, b) => self.compare_line(a, b))
+  if self.mode == Plain {
+    @moon_natsort.sort_in_place(lines, opts=self.opts)
+  } else {
+    @moon_natsort.sort_paths_in_place(
+      lines,
+      basename=self.mode == Basename,
+      opts=self.opts,
+    )
+  }
   if !self.unique || lines.is_empty() {
     return
   }

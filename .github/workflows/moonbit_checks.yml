@@ -69,6 +69,13 @@ jobs:
       - name: Check the four sort strategies on eight distributions
         run: moon run verification/prefix_bench --target wasm --release -- --smoke
 
+      - name: Compare numbered batches with independent ranks
+        run: moon run verification/numbered --target wasm --release -- --smoke
+
+      - name: Replay public frame catalogs offline
+        if: runner.os == 'Linux'
+        run: python3 verification/numbered/check.py --target both
+
       - name: Check duplicate handling across two files
         shell: bash
         run: |

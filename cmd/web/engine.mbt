@@ -53,7 +53,13 @@ pub fn sort_lines(
   let opts = @moon_natsort.Options::new(ignore_case~, descending~)
   let lines = text.split("\n").map(line => line.to_owned()).collect()
   let compare = (a, b) => line_order(a, b, mode, opts, lexical)
-  lines.mut_view().stable_sort_by(compare)
+  if lexical {
+    lines.mut_view().stable_sort_by(compare)
+  } else if mode == 1 || mode == 2 {
+    @moon_natsort.sort_paths_in_place(lines, basename=mode == 2, opts~)
+  } else {
+    @moon_natsort.sort_in_place(lines, opts~)
+  }
   if unique && !lines.is_empty() {
     let mut kept = 1
     for i in 1..<lines.length() {

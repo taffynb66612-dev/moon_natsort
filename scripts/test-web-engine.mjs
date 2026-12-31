@@ -61,4 +61,18 @@ assert.equal(sortLines('\na2\n\n <b> \na10\n', plain, false, false, false, false
   '\n\n\n <b> \na2\na10');
 assert.equal(sortLines('\nA\na\n', plain, true, true, true, false), 'A\n');
 
-console.log('Browser engine passed all five presets, four CLI fixtures and edge cases.');
+// Numeric order is independent of the implementation and the folder ID
+// disappears entirely when sorting by basename.
+const ids = Array.from({ length: 1024 }, (_, i) => i);
+const frames = ids.map(i => `show17/shot02/帧${i}.exr`);
+const permuted = ids.map(i => frames[(i * 37 + 7) % ids.length]);
+for (const mode of [plain, path]) {
+  assert.equal(sortLines(permuted.join('\n'), mode, false, false, false, false),
+    frames.join('\n'));
+  assert.equal(sortLines([...permuted, ...permuted].join('\n'), mode, true, true, true, false),
+    frames.slice().reverse().join('\n'));
+}
+const dirs = ids.map(i => `episode${1024-i}/f2.exr`);
+assert.equal(sortLines(dirs.join('\n'), basename, false, false, false, false), dirs.join('\n'));
+assert.equal(sortLines(dirs.join('\n'), basename, false, false, true, false), dirs[0]);
+console.log('Browser engine passed presets, CLI fixtures, numbered batches and edge cases.');

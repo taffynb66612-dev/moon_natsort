@@ -104,3 +104,38 @@ test "normal sort still retains all equal records" {
   config_for(["-i"]).sort_lines(lines)
   assert_eq(lines, ["X", "x", "X"])
 }
+
+///|
+test "numbered CLI sorts and removes duplicates after direction and mode" {
+  for flags in [["-ru"], ["--path-aware", "-ru"], ["--basename", "-ru"]] {
+    let lines = Array::makei(512, i => "img\{(i*53)%256}.png")
+    config_for(flags).sort_lines(lines)
+    assert_eq(lines, Array::makei(256, i => "img\{255-i}.png"))
+  }
+  let directories = Array::makei(80, i => "dir\{79-i}/file")
+  config_for(["--basename", "-u"]).sort_lines(directories)
+  assert_eq(directories, ["dir79/file"])
+}
+
+///|
+async test "streaming checker catches the first duplicate without collecting the input" {
+  let cfg = config_for(["-ciu", "--path-aware"])
+  let state = OrderCheck::new(cfg)
+  let (r, w) = @io.memory_pipe()
+  let collected = []
+  @async.with_task_group(group => {
+    group.spawn_bg(() => {
+      defer w.close()
+      w.write(b"frames/f1\r\nframes/f2\nFRAMES\\F2\rframes/f10")
+    })
+    append_reader_lines(@io.Utf8Reader(r), collected, checker=state) catch {
+      OrderViolation(at, reason) => {
+        assert_eq((at, reason), (3, "duplicate"))
+        return
+      }
+      err => raise err
+    }
+    fail("duplicate should stop checking")
+  })
+  assert_eq(collected, [])
+}

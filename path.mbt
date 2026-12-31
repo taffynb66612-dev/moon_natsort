@@ -73,9 +73,32 @@ pub fn sorted_paths(
   basename~ : Bool = false,
   opts~ : Options = Options::default(),
 ) -> Array[String] {
+  // Identical text on both sides of one entire digit run fixes every
+  // separator and every other component. Basename mode may ignore the
+  // only varying component, so it must keep its own comparator.
+  if !basename && numbered_copy(items, opts.descending) is Some(fast) {
+    return fast
+  }
   let result = items.copy()
   result
   .mut_view()
   .stable_sort_by((a, b) => compare_path(a, b, basename~, opts~))
   result
+}
+
+///|
+/// Sort paths stably in place with the same component and tie rules as
+/// `sorted_paths`. Temporary sorting storage is linear in the row count.
+pub fn sort_paths_in_place(
+  items : Array[String],
+  basename~ : Bool = false,
+  opts~ : Options = Options::default(),
+) -> Unit {
+  if !basename && numbered_copy(items, opts.descending) is Some(fast) {
+    fast.blit_to(items)
+    return
+  }
+  items
+  .mut_view()
+  .stable_sort_by((a, b) => compare_path(a, b, basename~, opts~))
 }

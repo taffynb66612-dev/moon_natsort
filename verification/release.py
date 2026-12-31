@@ -73,6 +73,10 @@ def verify(base, registry):
         files["prefix_wbtest.mbt"] = example(
             readme, "### 长公共前缀 / Shared prefixes", "moonbit"
         )
+    if "### 批量编号 / Numbered batches\n" in readme or not registry:
+        files["batch_wbtest.mbt"] = example(
+            readme, "### 批量编号 / Numbered batches", "moonbit"
+        )
     for name, text in files.items():
         (consumer / name).write_text(text, encoding="utf-8")
     moon(consumer, "check", "--target", "all", "--deny-warn")
