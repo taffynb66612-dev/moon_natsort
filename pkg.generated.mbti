@@ -9,6 +9,8 @@ import {
 // Values
 pub fn compare(String, String, opts? : Options) -> Int32
 
+pub fn compare_manifests(Array[String], Array[String], path_aware? : Bool, opts? : Options) -> ManifestReport
+
 pub fn compare_path(String, String, basename? : Bool, opts? : Options) -> Int32
 
 pub fn inspect_sequences(Array[String], expected? : SequenceRange) -> SequenceReport
@@ -30,6 +32,28 @@ pub fn sorted_paths(Array[String], basename? : Bool, opts? : Options) -> Array[S
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub struct ManifestReport {
+  clean : Bool
+  expected_rows : Int32
+  actual_rows : Int32
+  matched : Int32
+  missing : Array[ManifestRow]
+  extra_copies : Array[ManifestRow]
+  unexpected : Array[ManifestRow]
+  blank_expected_lines : Array[Int32]
+  blank_actual_lines : Array[Int32]
+  path_aware : Bool
+  ignore_case : Bool
+  descending : Bool
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub struct ManifestRow {
+  line : Int32
+  name : String
+}
+
 type NaturalKey
 pub fn NaturalKey::compare(Self, Self, opts? : Options) -> Int32
 pub fn NaturalKey::new(String) -> Self
