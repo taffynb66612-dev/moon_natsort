@@ -52,6 +52,31 @@ import {
 `moon add` 添加库依赖。要运行下方的 CLI 和示例脚本，请先克隆[源码仓库](https://github.com/taffynb66612-dev/moon_natsort)并进入仓库根目录。
 `moon add` adds the library dependency. Run the CLI commands and demo script below from the root of a clone of this repository.
 
+### 原生命令行试用包 / Native CLI archives
+
+不装 MoonBit 也能试用。登录 GitHub，打开 [main 的 stable-check](https://github.com/taffynb66612-dev/moon_natsort/actions/workflows/stable_check.yml?query=event%3Apush+branch%3Amain)，选择与目标提交对应的成功运行。在 **Artifacts** 下载对应的 ZIP，核对运行摘要中的 SHA-256 后解压。在解压目录打开终端，先试下面的命令。
+
+Sign in to GitHub, open a successful **stable-check** push for the desired commit and download the ZIP for your platform from **Artifacts**. Compare its SHA-256 with the job summary before extracting. Run the examples from the extracted directory. No MoonBit installation is needed.
+
+```powershell
+Get-FileHash .\moon_natsort-windows-x64.zip -Algorithm SHA256
+# 解压后 / After extraction
+.\natsort.exe --path-aware examples\assets.txt
+.\natsort.exe --audit --expect 1..8 examples\frames.txt
+```
+
+```sh
+sha256sum moon_natsort-linux-x64.zip
+# 解压后 / After extraction
+sha256sum -c SHA256SUMS
+./natsort --path-aware examples/assets.txt
+./natsort --audit --expect 1..8 examples/frames.txt
+```
+
+首行应为 `ep2/clip2.mp4`。第二条示例命令会找到缺号 3–4 和重号 2。`START.txt` 说明用法，`BUILD.txt` 指向精确提交。试用包未签名，工作流设置保留 30 天。Windows 需要兼容的 MSVC 运行库，Linux 需要兼容 Ubuntu 构建机的 glibc。其他平台或下载过期时，可从源码运行。
+
+Expect `ep2/clip2.mp4` first, then gaps 3–4 and duplicate 2 in the audit. See `START.txt` and `BUILD.txt` for usage and source revision. These unsigned CI snapshots request 30 days of retention. Use a compatible MSVC runtime on Windows or Ubuntu-compatible glibc on Linux. For other platforms or expired artifacts, use the source commands below.
+
 ## 一键演示 / Quick demo
 
 安装 MoonBit 后，在仓库根目录用 Bash 或 Git Bash 运行以下命令。脚本逐一对照 `examples/expected/`，再用 `--check` 检查结果。全程离线，不需要真实的媒体文件。

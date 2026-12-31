@@ -32,7 +32,8 @@ enum CliAction {
 fn help_text() -> String {
   let lines = [
     "moon_natsort - Natural sort for lines with embedded numbers", "", "Usage:",
-    "  moon run cmd/main -- [OPTIONS] [FILE...]", "", "Reads lines from FILE(s), or from standard input when no FILE is given",
+    "  natsort [OPTIONS] [FILE...]", "  moon run cmd/main -- [OPTIONS] [FILE...]",
+    "", "Reads lines from FILE(s), or from standard input when no FILE is given",
     "(or when FILE is '-'), and writes them in natural sort order.", "", "Options:",
     "  -r, --reverse       Reverse the sort order (descending)", "  -i, --ignore-case   Compare ASCII letters case-insensitively",
     "  -c, --check         Check input only. Report first bad line and exit 1", "  -u, --unique        Keep first equal line. With -c reject equal lines",
