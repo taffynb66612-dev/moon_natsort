@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline' data: blob:; worker-src blob:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+  <meta name="theme-color" content="#f8f8f3">
+  <meta name="description" content="用四种 MoonBit 排序策略对同一份文件清单计时。Run and verify four sort strategies on this device.">
+  <title>排序性能对照 · moon_natsort</title>
+  <link rel="icon" href="{{logo}}">
+  <style>{{styles}}</style>
+</head>
+<body>
+  <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <symbol id="sort" viewBox="0 0 24 24"><path d="M3 5h11M3 12h7M3 19h4M18 5v14m-4-4 4 4 4-4"/></symbol>
+      <symbol id="film" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 3v18m10-18v18M3 12h18M3 7h4m10 0h4M3 17h4m10 0h4"/></symbol>
+      <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+      <symbol id="play" viewBox="0 0 24 24"><path d="M7 4v16l13-8Z" fill="currentColor"/></symbol>
+      <symbol id="stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/></symbol>
+      <symbol id="ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+      <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16H3V3h13v1"/></symbol>
+    </defs>
+  </svg>
+  <header><nav class="wrap">
+    <a class="brand" href="https://github.com/taffynb66612-dev/moon_natsort" target="_blank" rel="noopener noreferrer"><img src="{{logo}}" width="35" height="35" alt="">moon_natsort<span class="tag">main</span></a>
+    <a id="sortLink" href="./" data-tip="sort"><svg><use href="#sort"/></svg><span data-t="sort">自然排序</span></a>
+    <a id="auditLink" href="./sequence.html" data-tip="audit"><svg><use href="#film"/></svg><span data-t="audit">帧序列检查</span></a>
+    <a id="offline" href="./benchmark.html" download="moon_natsort-benchmark.html" data-tip="offline"><svg><use href="#download"/></svg><span data-t="offline">下载离线版</span></a>
+    <span class="tag" id="local" data-t="saved" hidden>离线版</span>
+    <button id="language" type="button">EN</button>
+  </nav></header>
+  <main class="wrap">
+    <section class="hero">
+      <div>
+        <h1><span data-t="title">排序性能对照</span><b>.</b></h1>
+        <p data-t="lead">同一份清单，四种排序方法。用你的设备跑一次，逐行核对结果。</p>
+      </div>
+      <svg class="art" viewBox="0 0 380 150" fill="none" aria-hidden="true">
+        <ellipse cx="219" cy="76" rx="97" ry="66" transform="rotate(-9 219 76)" fill="#ffdec3"/>
+        <g stroke="#262721" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+          <g transform="rotate(-7 154 85)">
+            <rect x="55" y="44" width="160" height="17" rx="5" fill="#fffdf6"/>
+            <rect x="81" y="76" width="111" height="17" rx="5" fill="#ffb16f"/>
+            <rect x="108" y="108" width="58" height="17" rx="5" fill="#ff6027"/>
+            <path d="M21 53h21M10 43h19M45 85h22M66 117h28" stroke-width="2.5"/>
+          </g>
+          <g transform="rotate(12 239 78)">
+            <rect x="231" y="18" width="16" height="20" rx="3" fill="#fff"/>
+            <rect x="224" y="9" width="30" height="13" rx="3" fill="#ff6728"/>
+            <path d="m270 49 14-16 10 9-15 16" fill="#fff9e8"/>
+            <circle cx="241" cy="87" r="54" fill="#262721"/>
+            <circle cx="237" cy="84" r="54" fill="#ffb16f"/>
+            <circle cx="237" cy="84" r="43" fill="#fffdf4"/>
+            <path d="M237 84V42a42 42 0 0 1 39 27Z" fill="#ffcca0" stroke="none"/>
+            <path d="M237 49v-7m0 77v7m-35-42h-7m77 0h7m-68-25-4-4m56 54 4 4m-56-4-4 4"/>
+            <path d="m230 88 39-26-28 28Z" fill="#ff6027"/>
+            <circle cx="237" cy="84" r="5.5" fill="#ff6027"/>
+          </g>
+          <path d="M313 84h21m-29 12 13 5m-11-30 24-9M126 25l-9-11m-3 21-12-6"/>
+        </g>
+        <path d="M73 7q0 17 17 17-17 0-17 17 0-17-17-17 17 0 17-17m255 3q0 22 22 22-22 0-22 22 0-22-22-22 22 0 22-22" fill="#ff6027"/>
+        <path d="M167 14q0 12 12 12-12 0-12 12 0-12-12-12 12 0 12-12m182 91q0 14 14 14-14 0-14 14 0-14-14-14 14 0 14-14" fill="#262721"/>
+      </svg>
+    </section>
+    <section class="choices">
+      <strong data-t="choose">选择清单</strong>
+      <div id="choices" role="group" data-tip="choose"></div>
+    </section>
+    <section class="panel" data-tip="results">
+      <div class="setup">
+        <div class="setupText">
+          <div class="name"><h2 id="heading"></h2><span class="count" id="rows"></span></div>
+          <p id="description"></p>
+        </div>
+        <label id="orderedLabel" hidden><input type="checkbox" id="ordered"><span data-t="ordered">保持原序</span></label>
+        <button id="run" type="button"><svg><use href="#play"/></svg><span data-t="run">在本机运行</span></button>
+      </div>
+      <div class="visual">
+        <section class="plot">
+          <div class="axis">
+            <h3 data-t="median">用时中位数</h3>
+            <label><select id="source" data-tip="source"></select></label>
+          </div>
+          <div id="tracks"></div>
+          <div class="axisFoot">
+            <span id="sourceLabel"></span>
+            <span data-t="units">毫秒 · 越短越快</span>
+          </div>
+        </section>
+        <aside>
+          <div class="key"><span class="keyDot"></span><span id="kind"></span></div>
+          <div id="winner"></div>
+          <p id="winnerLabel"></p>
+          <dl><div><dt data-t="vsOld">自适应用时</dt><dd id="vsOld"></dd></div>
+          <div><dt data-t="vsBest">相对此前最快方法</dt><dd id="vsBest"></dd></div></dl>
+          <p id="insight"></p>
+        </aside>
+      </div>
+      <div class="progressLine" hidden><progress id="progress" max="40" value="0"></progress></div>
+      <div class="bottom">
+        <div id="statusBox"><svg><use href="#ok"/></svg><span role="status" id="status"></span></div>
+        <div class="exports">
+          <button id="names"><svg><use href="#download"/></svg><span data-t="names">输入清单</span></button>
+          <button id="csv"><svg><use href="#download"/></svg><span data-t="csv">原始 CSV</span></button>
+        </div>
+      </div>
+    </section>
+    <noscript>请启用 JavaScript。Enable JavaScript to run the benchmark.</noscript>
+    <div class="notes">
+      <section>
+        <h2 data-t="why">如何读这些数字</h2>
+        <p id="context"></p>
+        <p id="cli"></p>
+      </section>
+      <section>
+        <h2 data-t="replay">在终端复现</h2>
+        <div class="command"><code id="command"></code><button id="copyCommand" data-tip="copy"><svg><use href="#copy"/></svg></button></div>
+        <p data-t="terminal">在仓库根目录运行。浏览器使用 JS 后端，终端数字会随运行环境变化。</p>
+      </section>
+    </div>
+    <details id="detail"><summary data-t="detail">查看 8 轮计时和执行顺序</summary>
+      <div id="timings"></div>
+    </details>
+    <details><summary data-t="method">计时方法、输入来源和适用范围</summary>
+      <p data-t="protocol"></p><p data-t="safety"></p><p data-t="definition"></p>
+      <p id="example"></p><p class="hash" id="hash"></p>
+      <a id="origin" href="https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/numbered" data-t="sourceCode" target="_blank" rel="noopener noreferrer">数据和源码 ↗</a>
+    </details>
+    <details><summary data-t="licenses">开源许可与声明</summary><pre>{{licenses}}</pre></details>
+  </main>
+  <footer class="wrap">
+    <a href="https://github.com/taffynb66612-dev/moon_natsort" target="_blank" rel="noopener noreferrer">moon_natsort · MIT ↗</a>
+    <a href="https://github.com/taffynb66612-dev/moon_natsort/issues/new?template=sorting-feedback.md" target="_blank" rel="noopener noreferrer" data-t="feedback">反馈问题 ↗</a>
+    <a href="https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/numbered" target="_blank" rel="noopener noreferrer" data-t="history">全部历史记录 ↗</a>
+  </footer>
+  <div id="toast" role="status"></div>
+  <script type="application/json" id="fixtures">{{fixtures}}</script>
+  <script type="text/plain" id="worker">{{worker}}</script>
+  <script type="module">{{application}}</script>
+</body>
+</html>

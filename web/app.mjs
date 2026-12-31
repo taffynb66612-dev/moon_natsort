@@ -8,6 +8,7 @@ const worker = new Worker(new URL('./sort-worker.mjs', import.meta.url), { type:
 const maxBytes = 1024 * 1024
 const maxRows = 10000
 const labels = {
+  bench: ['性能对照', 'Benchmark'],
   sequence: ['帧序列检查', 'Frame check'],
   title: ['自然排序实验室', 'Natural Sort Lab'],
   before: ['让', 'Put'], between: ['排在', 'before'], after: ['前面。粘贴清单，实时对比排序结果。', '· Paste a list and compare both orders live.'],
@@ -78,6 +79,7 @@ function toast(text, undo = false) {
 }
 
 function renderLabels() {
+  $('benchLink').href = './benchmark.html' + (lang ? '?lang=en' : '')
   $('sequenceLink').href = './sequence.html' + (lang ? '?lang=en' : '')
   document.documentElement.lang = lang ? 'en' : 'zh-CN'
   document.title = t('title') + ' · moon_natsort'

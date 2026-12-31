@@ -1,0 +1,7 @@
+import {
+  "taffynb66612-dev/moon_natsort/verification/numbered/trials",
+}
+
+supported_targets = "js+wasm"
+
+pkgtype(kind: "foreign_library")

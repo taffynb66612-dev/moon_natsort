@@ -4,25 +4,17 @@
 
 **Natural sort and sequence checks for numbered files.** The library and CLI use pure MoonBit, with no third-party dependencies or C FFI.
 
-**[在线体验自然排序](https://taffynb66612-dev.github.io/moon_natsort/)** · **[Try it in English](https://taffynb66612-dev.github.io/moon_natsort/?lang=en)** · [Mooncakes](https://mooncakes.io/docs/taffynb66612-dev/moon_natsort)
+| 在线演示 / Live tools | 试试看 / Try this |
+| --- | --- |
+| [自然排序](https://taffynb66612-dev.github.io/moon_natsort/) · [Sort lab](https://taffynb66612-dev.github.io/moon_natsort/?lang=en) | 从「路径分段」切换到「仅文件名」，看 `clip2` 的位置变化。Try the [media paths](https://taffynb66612-dev.github.io/moon_natsort/?lang=en&sample=assets) in both modes. |
+| [帧序列检查](https://taffynb66612-dev.github.io/moon_natsort/sequence.html) · [Frame check](https://taffynb66612-dev.github.io/moon_natsort/sequence.html?lang=en) | 缺少 3–4 帧，点「第 4 行」定位重号。Follow the duplicate back to **Line 4**. |
+| [性能对照](https://taffynb66612-dev.github.io/moon_natsort/benchmark.html) · [Benchmark](https://taffynb66612-dev.github.io/moon_natsort/benchmark.html?lang=en) | 点击「在本机运行」，再试试「混合命名」。Run locally, then try [mixed names](https://taffynb66612-dev.github.io/moon_natsort/benchmark.html?lang=en&sample=irregular). |
 
-**[帧序列检查](https://taffynb66612-dev.github.io/moon_natsort/sequence.html)** · **[Frame sequence check](https://taffynb66612-dev.github.io/moon_natsort/sequence.html?lang=en)**
+三个页面都在本机运行，清单不上传。排序页可粘贴或拖入 UTF-8 文本，最多 10,000 行、1 MiB。序列检查页支持 50,000 行、6 MiB，选择文件夹只读文件名。报告含路径，分享前请检查。检查页和性能页可点「下载离线版」，双击 HTML 打开。
 
-打开检查页，样例缺少第 3–4 帧。点击重号旁的「第 4 行」查看原始文件名。关闭「模拟缺帧和重号」可恢复完整样例。也可以打开 [Sintel 的 21,312 个文件名](https://taffynb66612-dev.github.io/moon_natsort/sequence.html?sample=sintel)，再切换开关验证首尾与中间缺帧。大清单取自[公开目录](https://media.xiph.org/sintel/sintel-4k-tiff16/)，缺陷只在演示副本中人为加入。
+Processing stays in your browser. The sort lab accepts UTF-8 text up to 10,000 lines and 1 MiB. The checker accepts 50,000 lines and 6 MiB, reading names only when you select a folder. Review paths before sharing a report. **Save offline** makes a standalone HTML copy of the checker or benchmark.
 
-The check page starts with two missing frames and a repeated ID. Click **Line 4**, then disable **Simulate defects** to restore the intact set. [Try a larger list](https://taffynb66612-dev.github.io/moon_natsort/sequence.html?sample=cosmos&lang=en) rebuilt from public names. [Sources and reproduction](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/numbered).
-
-选择文件夹时只读取相对文件名。点「下载离线版」可保存整个检查页，双击本地 HTML 即可运行，无需安装 MoonBit。上限为 50,000 行、6 MiB。报告包含文件路径，分享前请检查。
-
-**Save offline** downloads a self-contained HTML file. Open it locally without a server. Folder selection uses names only. The checker accepts up to 50,000 rows and 6 MiB. Reports contain paths, so review them before sharing.
-
-打开[素材路径样例](https://taffynb66612-dev.github.io/moon_natsort/?sample=assets)，先看「路径分段」怎样排列 `ep2` 和 `ep10`，再切到「仅文件名」看 `clip2.mp4` 怎样跨目录排在一起。点击「字典序」可对照整行逐字符比较的结果。
-
-Open the [media sample](https://taffynb66612-dev.github.io/moon_natsort/?lang=en&sample=assets). Switch from **Path** to **Filename** to group matching filenames across folders. Select **Lexical** to compare whole lines character by character.
-
-网页用同一份 MoonBit 库在浏览器本地排序。可粘贴或拖入 UTF-8 文本，最多 10,000 行、1 MiB。清单不会上传。
-
-The playground runs this MoonBit library in your browser. Paste or drop a UTF-8 list of up to 10,000 lines and 1 MiB. The list stays on your device.
+也可以打开 [Sintel 的 21,312 条记录](https://taffynb66612-dev.github.io/moon_natsort/sequence.html?sample=sintel)，模拟缺帧和重号，然后关闭开关恢复原清单。[Cosmos sample](https://taffynb66612-dev.github.io/moon_natsort/sequence.html?sample=cosmos&lang=en) · The public filenames are intact. The switch introduces simulated defects only in the demo copy. [输入来源与复核 / Data sources](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/numbered).
 
 > **[v0.3.0](https://mooncakes.io/docs/taffynb66612-dev/moon_natsort@0.3.0)** · 新增可复用的 `NaturalKey` 和每条记录只提取一次键的 `sorted_by_cached_key`。原有接口保持兼容。
 > Reuse a parsed key or extract one key per record with cached sorting. Existing APIs remain available.
@@ -572,15 +564,15 @@ python3 verification/release.py
 python3 verification/release.py --registry
 ```
 
-| Target | Library | CLI | Log index | Web adapter | Total |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Wasm | 176 | 40 | 5 | 5 | 226 |
-| Native | 176 | 40 | — | — | 216 |
-| Wasm-GC | 176 | — | — | — | 176 |
-| JS | 176 | — | — | 5 | 181 |
+| Target | Library | CLI | Log index | Web adapter | Trial protocol | Total |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Wasm | 176 | 40 | 5 | 5 | 3 | 229 |
+| Native | 176 | 40 | — | — | 3 | 219 |
+| Wasm-GC | 176 | — | — | — | 3 | 179 |
+| JS | 176 | — | — | 5 | 3 | 184 |
 
-共 226 个不同测试，四后端合计执行 799 次。排序库支持全部四个后端，主命令行支持 Wasm 和 Native，独立日志索引示例使用 Wasm。
-There are 226 distinct tests and 799 executions. All four targets run the library tests. The sorting CLI runs on Wasm and Native. The separate log index example targets Wasm.
+共 229 个不同测试，四后端合计执行 811 次。排序库支持全部四个后端，主命令行支持 Wasm 和 Native，独立日志索引示例使用 Wasm。
+There are 229 distinct tests and 811 executions. All four targets run the library tests. The sorting CLI runs on Wasm and Native. The separate log index example targets Wasm.
 
 ```sh
 moon test scale_test.mbt --target wasm
@@ -590,7 +582,30 @@ moon bench --target wasm
 `scale_test.mbt` 生成视频、图片、日志和中文章节名各 2,500 条。步长 7,919 与 10,000 互质，保证打乱后每一项恰好出现一次。每个后端都检查完整的 10,000 个位置，并确认输入未被修改。基准单独计时，包含复制和稳定排序，排除生成数据的时间。CI 不设置耗时门槛。
 The scale test compares every output against a reference generated directly from numeric rank. Its input is a fixed permutation of four filename families. The separate benchmark times the public sorted-copy API on the same input each iteration. Timing varies by machine and is never a CI pass criterion.
 
-### 验证在线与离线页面 / Verify both browser tools
+### 在本机核对性能 / Benchmark on your device
+
+一开始显示明确标注的历史数据。点「在本机运行」后，网页会在独立线程验证清单与预期答案的 SHA-256，轮换四种方法，各预热 2 次，测量 8 次。每次停表后逐行核对输出与原始输入。选择「原始 CSV」可导出选中结果的 32 条计时、执行顺序和输入摘要，另可下载原清单。停止后不会保留半次测量。
+
+The page starts on labeled historical results. **Run locally** uses the same [MoonBit trial code](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/numbered/trials) as the terminal. A worker verifies both digests, times four methods in balanced order and checks every output. **Raw CSV** contains the 32 measured samples. Compare medians within a run, never across devices.
+
+| 10,000 行或公开目录 / Selected Native measurements | 旧默认 / Previous | 自适应 / Adaptive | 相对旧默认 / Ratio |
+| --- | ---: | ---: | ---: |
+| [Cosmos · 18,192 条打乱路径 / shuffled](https://taffynb66612-dev.github.io/moon_natsort/benchmark.html?sample=cosmos) | 572.57 ms | 2.77 ms | 206.84× |
+| Cosmos · 完整命令行 / CLI with startup and I/O | 648.32 ms | 69.83 ms | 9.28× |
+| [目录和文件编号 / Folders](https://taffynb66612-dev.github.io/moon_natsort/benchmark.html?sample=mixed) | 89.05 ms | 1.02 ms | 87.15× |
+| [混入一行 / One outlier](https://taffynb66612-dev.github.io/moon_natsort/benchmark.html?sample=exception) | 87.92 ms | 3.12 ms | 28.19× |
+| [混合命名 / Mixed names](https://taffynb66612-dev.github.io/moon_natsort/benchmark.html?sample=irregular) | 57.44 ms | 57.46 ms | 1.00× |
+
+历史测量均在 Windows x64、i7-14650HX 上进行。前两行来自 [b86b8cb](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/numbered) 的实验，其余来自 [1e4d760](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/numbered/EXCEPTIONS.md)。旧默认复现 ee36216 的稳定比较排序。Cosmos 相对先前最快的共享前缀方法（43.69 ms）约为 15.78 倍。混合命名时缓存键更快。倍率由未舍入的中位数计算，不能推及所有输入。
+
+These historical samples used Windows x64 and Native. The previous default replays the comparison sort from ee36216. Against the fastest prior opt-in method, the shuffled Cosmos library speedup was 15.78×. Cached keys won on mixed names. The browser runs JS, and CLI measurements include I/O. Ratios use unrounded medians.
+
+```sh
+python3 -B verification/numbered/samples.py --check
+moon run verification/numbered --target wasm --release -- --exceptions
+```
+
+### 验证在线与离线页面 / Verify the browser tools
 
 在仓库根目录用 MoonBit 和 Node.js 22 或更高版本运行。检查脚本会取出离线页内嵌的真实引擎，在独立线程中运行，并逐项对照命令行的 JSON 报告。
 From the root with MoonBit and Node.js 22+, build and test the actual Pages output. The last command runs the embedded worker and compares full reports with the CLI.
@@ -599,9 +614,11 @@ From the root with MoonBit and Node.js 22+, build and test the actual Pages outp
 node scripts/build-web.mjs
 node scripts/test-web-engine.mjs _build/site/engine.mjs
 node scripts/test-sequence.mjs
+node scripts/test-order-model.mjs
+node scripts/test-benchmark.mjs
 ```
 
-离线文件 / Standalone file · `_build/site/sequence.html`
+离线文件 / Standalone pages · `_build/site/sequence.html` · `_build/site/benchmark.html`
 
 ### 排序键性能对照 / Key benchmarks
 

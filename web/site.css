@@ -228,3 +228,21 @@ footer a:hover { text-decoration: underline; text-underline-offset: 3px }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important }
 }
+
+@media (max-width:910px) {
+  nav { gap: 18px }
+  #benchLink span { display: none }
+}
+@media (max-width:720px) {
+  nav { gap: 10px }
+}
+@media (max-width:450px) {
+  nav { gap: 9px }
+  nav #sequenceLink span { display: none }
+  nav #sequenceLink svg { display: inline }
+  #lang { padding-inline: 8px 0 }
+}
+@media (max-width:345px) {
+  nav { gap: 6px }
+  nav a:not(.brand) svg { width: 16px }
+}
