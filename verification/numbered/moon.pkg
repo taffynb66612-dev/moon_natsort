@@ -1,6 +1,5 @@
 import {
-  "taffynb66612-dev/moon_natsort" @nat,
-  "moonbitlang/core/bench",
+  "taffynb66612-dev/moon_natsort/verification/numbered/trials",
   "moonbitlang/core/env",
 }
 

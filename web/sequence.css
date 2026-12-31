@@ -214,3 +214,12 @@ footer { display: flex; gap: 15px; flex-wrap: wrap; justify-content: space-betwe
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important }
 }
+
+.licenses { margin-top: 10px; max-height: 260px; overflow: auto; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.6 var(--mono) }
+@media (max-width:890px) { nav #benchLink span { display: none } }
+@media (max-width:410px) {
+  nav { gap: 9px }
+  #language { padding-inline: 9px 0 }
+  #local { padding-inline: 4px }
+}
+@media (max-width:345px) { nav { gap: 7px } }

@@ -8,6 +8,12 @@ For changing directories and filenames, see the [multi-field follow-up](FIELDS.m
 
 `sorted`, `sort_in_place`, `sorted_paths`, `sort_paths_in_place`, the sorting CLI and the browser share this [MoonBit implementation](../../numbered.mbt). The existing `compare`, `NaturalKey` and generic projection APIs are unchanged. Available from a checkout after [ee36216](https://github.com/taffynb66612-dev/moon_natsort/commit/ee3621628c12f50531e842d56daa006f2053a2d7).
 
+**[打开可离线运行的对照页 / Run on your device](https://taffynb66612-dev.github.io/moon_natsort/benchmark.html)**
+
+进入页面时的历史记录来自 `observations.csv` 和 `exceptions.csv`。本机结果由同一个 [MoonBit 计时模块](trials/trials.mbt) 生成，每组测量包含 32 个正式样本。命令行生成器和网页端的独立参考会分别生成数据。SHA-256 按 UTF-8、每行末尾一个 LF 计算。终端会运行所选样本所在的整组输入。
+
+The page checks the input and reference digests calculated independently at build time. Both the browser and terminal run the same trial code. Each exported CSV records the source, build, target, dataset, size, trial, position, method, elapsed milliseconds and input digest. For a browser run the build identifier is the compiled engine digest. For a recorded group it is the source commit. CLI process timings remain separate.
+
 ## 先核对结果 / Reproduce
 
 在仓库根目录执行。前三条命令只需 MoonBit 和 Python 3。后两条还需要 JavaScript 和 Native 开发环境。最后一条需要包含上述提交的 Git 历史。`--live` 是可选的，只有它会读取 Xiph 目录网页。

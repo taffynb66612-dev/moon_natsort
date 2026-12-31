@@ -43,6 +43,10 @@ jobs:
           node --check web/sequence-examples.mjs
           node scripts/test-sequence.mjs
           node scripts/test-order-model.mjs
+          node --check web/benchmark.mjs
+          node --check web/benchmark-worker.mjs
+          node --check web/benchmark-logic.mjs
+          node scripts/test-benchmark.mjs
       - uses: actions/upload-pages-artifact@v5
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:

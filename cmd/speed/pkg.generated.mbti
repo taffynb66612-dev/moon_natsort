@@ -1,0 +1,23 @@
+// Generated file, DON'T EDIT IT
+package "taffynb66612-dev/moon_natsort/cmd/speed"
+
+import {
+  "taffynb66612-dev/moon_natsort/verification/numbered/trials",
+}
+
+// Values
+pub fn lines(@trials.Batch, Bool) -> String
+
+pub fn method_at(Int32) -> String
+
+pub fn prepare(String) -> @trials.Batch
+
+pub fn time_ms(@trials.Batch, Int32) -> Double
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

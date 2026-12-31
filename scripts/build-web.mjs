@@ -1,6 +1,9 @@
 // Build only the public files. No package manager or remote assets required.
 import { execFileSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
+import { records } from './benchmark-data.mjs'
 import { fileURLToPath } from 'node:url'
 
 process.chdir(fileURLToPath(new URL('../', import.meta.url)))
@@ -30,36 +33,47 @@ for (const id of ['images', 'chapters', 'assets', 'logs', 'versions']) {
   samples[id] = { path, text }
 }
 writeFileSync(dest + 'samples.mjs', 'export default ' + JSON.stringify(samples, null, 2) + '\n')
-// The audit tool is also a downloadable, network-independent HTML file.
-// Use precisely the ESM build used by the existing playground.
-function embed(mime, path) {
-  return 'data:' + mime + ';base64,' + readFileSync(path).toString('base64')
+// Bundle the notices that accompany this installation of MoonBit core.
+const core = join(process.env.MOON_HOME || join(homedir(), '.moon'), 'lib', 'core')
+const notices = [readFileSync('LICENSE', 'utf8'), 'MoonBit core and runtime',
+  ...['LICENSE', 'NOTICE'].map(file => readFileSync(join(core, file), 'utf8'))].join('\n\n')
+writeFileSync(dest + 'licenses.txt', notices)
+
+function embed(mime, bytes) {
+  return 'data:' + mime + ';base64,' + bytes.toString('base64')
 }
-const engine = embed('text/javascript', dest + 'engine.mjs')
-const fixtures = {
-  frames: readFileSync('examples/frames.txt', 'utf8').replaceAll('\r\n', '\n').replace(/\n$/, ''),
-  catalogs: JSON.parse(readFileSync('verification/numbered/catalogs.json', 'utf8')),
-}
-const fragments = {
-  logo: embed('image/svg+xml', 'web/mark.svg'),
-  styles: readFileSync('web/sequence.css', 'utf8'),
-  fixtures: JSON.stringify(fixtures).replaceAll('<', '\\u003c'),
-  worker: readFileSync('web/sequence-worker.mjs', 'utf8').replace("'./engine.mjs'", "'" + engine + "'"),
-  application: ['web/sequence-examples.mjs', 'web/sequence.mjs']
-    .map(path => readFileSync(path, 'utf8')).join('\n'),
-}
-for (const value of Object.values(fragments)) {
-  if (/<\/(?:script|style)/i.test(value)) throw new Error('Unexpected closing tag in embedded source')
-}
-const sequence = readFileSync('web/sequence.html', 'utf8')
-  .replace(/\{\{(\w+)\}\}/g, (_, key) => {
+
+function standalone(name, fixtures, engine, entry, scripts) {
+  const read = path => readFileSync('web/' + path, 'utf8')
+  const fragments = {
+    logo: embed('image/svg+xml', readFileSync('web/mark.svg')),
+    styles: read(name + '.css'),
+    fixtures: JSON.stringify(fixtures).replaceAll('<', '\\u003c'),
+    licenses: notices.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;'),
+    worker: read(name + '-worker.mjs').replace("'" + entry + "'", "'" + embed('text/javascript', engine) + "'"),
+    application: scripts.map(read).join('\n'),
+  }
+  for (const value of Object.values(fragments)) {
+    if (/<\/(?:script|style)/i.test(value)) throw new Error('Unexpected closing tag in embedded source')
+  }
+  const html = read(name + '.html').replace(/\{\{(\w+)\}\}/g, (_, key) => {
     if (!Object.hasOwn(fragments, key)) throw new Error('Unknown fragment ' + key)
     return fragments[key]
   })
-const sequenceIds = [...sequence.matchAll(/\sid="([^"]+)"/g)].map(match => match[1])
-if (sequenceIds.length !== new Set(sequenceIds).size) throw new Error('Duplicate sequence element ID')
-for (const [, id] of fragments.application.matchAll(/\$\('([^']+)'\)/g)) {
-  if (!sequenceIds.includes(id)) throw new Error('Missing sequence element ' + id)
+  const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(match => match[1])
+  if (ids.length !== new Set(ids).size) throw new Error('Duplicate element ID in ' + name)
+  for (const [, id] of fragments.application.matchAll(/\$\('([^']+)'\)/g)) {
+    if (!ids.includes(id)) throw new Error('Missing element in ' + name + ' ' + id)
+  }
+  writeFileSync(dest + name + '.html', html)
 }
-writeFileSync(dest + 'sequence.html', sequence)
+
+standalone('sequence', {
+  frames: readFileSync('examples/frames.txt', 'utf8').replaceAll('\r\n', '\n').replace(/\n$/, ''),
+  catalogs: JSON.parse(readFileSync('verification/numbered/catalogs.json', 'utf8')),
+}, readFileSync(dest + 'engine.mjs'), './engine.mjs', ['sequence-examples.mjs', 'sequence.mjs'])
+
+execFileSync('moon', ['build', 'cmd/speed', '--target', 'js', '--release', '--deny-warn'], { stdio: 'inherit' })
+const speed = readFileSync('_build/js/release/build/cmd/speed/speed.js')
+standalone('benchmark', records(speed), speed, './speed.mjs', ['benchmark-logic.mjs', 'benchmark.mjs'])
 console.log('Ready: ' + dest)

@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Compare four strategies in a [downloadable benchmark](https://taffynb66612-dev.github.io/moon_natsort/benchmark.html?lang=en). The browser uses the terminal trial code, verifies inputs and reference outputs independently, and exports complete measurements. Include the MoonBit core license and notices with the site.
 - Keep a small set of [irregular filenames](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/numbered/EXCEPTIONS.md) separate, then merge them into the stable numeric order using original row numbers to break ties. Keep a general fallback and verify all recorded sample medians in CI.
 - Sort regular batches with 2–6 numeric fields using stable, per-component passes. Preserve whole-line and path padding rules. [Replay 770 public Linux patch filenames](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/numbered/FIELDS.md) and cross-check the browser engine with an independent BigInt model.
 - Bring sequence checks to a [bilingual, offline-capable web page](https://taffynb66612-dev.github.io/moon_natsort/sequence.html). Select a folder by name, paste a list, toggle simulated defects in two public catalogs, locate source rows and save the report. Verify the embedded MoonBit worker directly against CLI output.
