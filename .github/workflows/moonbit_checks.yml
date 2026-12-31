@@ -82,6 +82,10 @@ jobs:
         if: runner.os == 'Linux'
         run: python3 -B verification/numbered/samples.py --check
 
+      - name: Verify installed-version records and a local consumer offline
+        if: runner.os == 'Linux'
+        run: python3 -B verification/numbered/releases.py --check
+
       - name: Compare Linux release names with integer ranks and GNU version sort
         if: runner.os == 'Linux'
         run: python3 -B verification/numbered/kernel.py --target both --gnu
