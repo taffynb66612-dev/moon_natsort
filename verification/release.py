@@ -1,6 +1,7 @@
 """Exercise the packaged MoonBit library from a fresh project. Never publishes."""
 
 import argparse
+import os
 import re
 import subprocess
 import sys
@@ -46,8 +47,13 @@ def unpack_local(folder):
 
 
 def example(readme, section, language):
-    block = readme.split(section + "\n", 1)[1]
-    return block.split("```" + language + "\n", 1)[1].split("\n```", 1)[0] + "\n"
+    # An absent example must not fall through to the next section's code.
+    _, found, rest = readme.partition(section + "\n")
+    body = re.split(r"^#{1,6} ", rest, maxsplit=1, flags=re.M)[0]
+    match = re.search(r"^```" + re.escape(language) + r"\n(.+?)\n```$", body, re.M | re.S)
+    if not found or not match:
+        raise SystemExit(f"Missing {language} example in {section}")
+    return match[1] + "\n"
 
 
 def verify(base, registry):
@@ -86,10 +92,9 @@ def verify(base, registry):
         ("prefix", "### 长公共前缀 / Shared prefixes"),
         ("batch", "### 批量编号 / Numbered batches"),
         ("sequence", "### 库内核对 / Sequence API"),
+        ("manifest", "### 两份清单的库接口 / Manifest API"),
     ):
         files[f"{stem}_wbtest.mbt"] = example(readme, heading, "moonbit")
-    if not registry or "### 两份清单的库接口 / Manifest API\n" in readme:
-        files["manifest_wbtest.mbt"] = example(readme, "### 两份清单的库接口 / Manifest API", "moonbit")
     for name, text in files.items():
         (consumer / name).write_text(text, encoding="utf-8")
     moon(consumer, "check", "--target", "all", "--deny-warn")
@@ -112,4 +117,9 @@ if __name__ == "__main__":
                         help="install the pinned release from Mooncakes instead")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="natsort-consumer-") as tmp:
+        if args.registry:
+            # Do not satisfy the public install from a developer's existing cache.
+            registry_home = Path(tmp) / "moon-home"
+            registry_home.mkdir()
+            os.environ["MOON_HOME"] = str(registry_home)
         verify(Path(tmp), args.registry)

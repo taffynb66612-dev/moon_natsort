@@ -5,7 +5,12 @@ All notable changes to `moon_natsort` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.5.0] - 2027-01-01
+
+### Compatibility
+- Keep the 0.4.0 public API and stable ordering rules. The new sorting strategies apply automatically. The library still uses only MoonBit core.
+- Add `compare_manifests`, `ManifestReport` and `ManifestRow` to the library. Use `--against` in the CLI and add `--strict` to fail a check on differences, blank lines or empty lists.
+- The Mooncakes archive includes the library, CLI sources, 266 tests and text fixtures. Install with `moon add taffynb66612-dev/moon_natsort@0.5.0`. The [browser tools](https://taffynb66612-dev.github.io/moon_natsort/) and [native CLI builds](https://github.com/taffynb66612-dev/moon_natsort/actions/workflows/stable_check.yml?query=event%3Apush+branch%3Amain) remain separate downloads.
 
 ### Added
 - [Try a 10,000-line caption list](https://taffynb66612-dev.github.io/moon_natsort/?lang=en&sample=captions). The online and offline tools generate it on demand using the same MoonBit code as `moon run verification/numbered -- --dump captions`.
