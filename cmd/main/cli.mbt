@@ -23,6 +23,7 @@ struct CliConfig {
 enum CliAction {
   ShowHelp
   Run(CliConfig)
+  Audit(Array[String], @moon_natsort.SequenceRange?, Bool)
   InvalidArg(String)
 }
 
@@ -36,9 +37,11 @@ fn help_text() -> String {
     "  -r, --reverse       Reverse the sort order (descending)", "  -i, --ignore-case   Compare ASCII letters case-insensitively",
     "  -c, --check         Check input only. Report first bad line and exit 1", "  -u, --unique        Keep first equal line. With -c reject equal lines",
     "  --path-aware        Compare each directory and file component", "  --basename          Compare only the final component (stable ties)",
+    "  --audit             Report missing and repeated filename numbers as JSON",
+    "  --expect FROM..TO   Inclusive decimal range per group (with --audit)", "  --strict            Exit 1 for audit problems, including empty input",
     "  -h, --help          Show this help message and exit", "  --                  Treat all following arguments as file paths",
-    "", "Examples:", "  moon run cmd/main -- files.txt", "  moon run cmd/main -- -r -i a.txt b.txt",
-    "  printf \"file10\\nfile2\\nfile1\\n\" | moon run cmd/main",
+    "", "Examples:", "  moon run cmd/main -- files.txt", "  moon run cmd/main -- --audit --expect 1..8 examples/frames.txt",
+    "  moon run cmd/main -- -r -i a.txt b.txt", "  printf \"file10\\nfile2\\nfile1\\n\" | moon run cmd/main",
   ]
   lines.join("\n")
 }
@@ -50,10 +53,26 @@ fn parse_args(args : Array[String]) -> CliAction {
   let mut descending = false
   let mut check = false
   let mut unique = false
+  let mut audit = false
+  let mut strict = false
+  let mut expect_next = false
+  let mut expected : @moon_natsort.SequenceRange? = None
   let mut mode = Plain
   let mut after_double_dash = false
   let files : Array[String] = []
   for arg in args {
+    if expect_next || (!after_double_dash && arg.has_prefix("--expect=")) {
+      if expected is Some(_) {
+        return InvalidArg("only one --expect range is allowed")
+      }
+      let range = if expect_next { arg } else { arg[9:].to_owned() }
+      expected = @moon_natsort.SequenceRange::parse(range)
+      if expected is None {
+        return InvalidArg("--expect requires an inclusive range such as 1..120")
+      }
+      expect_next = false
+      continue
+    }
     if after_double_dash {
       files.push(arg)
       continue
@@ -75,6 +94,18 @@ fn parse_args(args : Array[String]) -> CliAction {
     }
     if arg == "-i" || arg == "--ignore-case" {
       ignore_case = true
+      continue
+    }
+    if arg == "--audit" {
+      audit = true
+      continue
+    }
+    if arg == "--strict" {
+      strict = true
+      continue
+    }
+    if arg == "--expect" {
+      expect_next = true
       continue
     }
     if arg == "--check" {
@@ -112,6 +143,20 @@ fn parse_args(args : Array[String]) -> CliAction {
       continue
     }
     files.push(arg)
+  }
+  if expect_next {
+    return InvalidArg("--expect requires an inclusive range such as 1..120")
+  }
+  if audit {
+    if check || unique || descending || ignore_case || mode != Plain {
+      return InvalidArg(
+        "--audit cannot be combined with sorting or check options",
+      )
+    }
+    return Audit(files, expected, strict)
+  }
+  if strict || expected is Some(_) {
+    return InvalidArg("--strict and --expect require --audit")
   }
   Run({
     mode,

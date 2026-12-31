@@ -1,0 +1,7 @@
+shot02/frame0008.exr
+shot02/frame0001.exr
+shot02/frame0002.exr
+shot02/frame02.exr
+shot02/frame0005.exr
+shot02/frame0006.exr
+shot02/frame0007.exr

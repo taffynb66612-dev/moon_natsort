@@ -273,6 +273,40 @@ The path modes are mutually exclusive. Both slash styles delimit components and 
 逐段模式先在每段内完成自然比较，包括前导零决胜。公共段相等时，段数少者在前。默认模式仍按整行比较。
 Path mode resolves padding within each component, so `ep2/z` precedes `ep02/a`. With equal shared components, shorter paths come first. Plain mode compares whole lines and places `ep02/a` first.
 
+### 帧序列核对 / Sequence audit
+
+在仓库根目录运行。`--audit` 读取清单并输出一份 JSON。示例清单故意少了第 3、4 帧，第 2 帧则用两种文件名出现了两次。第 3、4 **行**是重复来源，**帧号**是 2。
+
+Run from a checkout. The sample intentionally omits frames 3 and 4. Input lines 3 and 4 both refer to frame 2. The report keeps both line numbers.
+
+```sh
+moon run cmd/main -- --audit --expect 1..8 examples/frames.txt
+```
+
+```json
+{
+  "clean": false,
+  "rows": 7,
+  "expected": {"first": "1", "last": "8"},
+  "groups": [{
+    "prefix": "shot02/frame", "suffix": ".exr",
+    "entries": 7, "distinct": 6, "first": "1", "last": "8",
+    "missing": [{"first": "3", "last": "4"}],
+    "duplicates": [{"number": "2", "lines": [3, 4]}],
+    "outside_lines": []
+  }],
+  "skipped_lines": []
+}
+```
+
+- 默认只查实有最小、最大值之间的缺口。传入 `--expect 1..120` 可以检查首尾，也会列出范围外的行。范围逐组应用，工具无法推断完全没有出现过的镜头或目录。
+- 只读清单中的名字，无法验证每帧内容。编号取文件名主体最右侧的一段 ASCII 数字。忽略目录中的数字和以字母开头的末尾扩展名，例如 `clip02.mp4` 的编号是 `2`，`movie.mp4` 无编号，`shot.008` 的编号是 `8`。编号的前后文本必须逐字相同才归为一组。
+- 报告模式成功生成 JSON 就返回 `0`。加 `--strict`，缺号、重复、范围外、未识别或空清单均返回 `1`。参数或审计输入错误返回 `2`，不会写出残缺的报告。请勿组合排序参数。
+
+The rightmost ASCII number in the filename stem is the ID. One final extension matching `[A-Za-z][A-Za-z0-9]*` after a non-leading dot is ignored. Grouping preserves every other character, including case and separators. Without `--expect`, the report covers observed endpoints only. An explicit inclusive range applies to each observed group. A missing group or a corrupt image cannot be inferred from filenames. Use `--strict` for CI. Exit `0` means the report was generated, `1` indicates findings in strict mode and `2` is an argument or audit input error.
+
+[完整规则、脚本与独立对照 / Rules, delivery script and cross-checks](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/numbered#sequence-audit)
+
 ### 支持的参数 / CLI Options
 
 | 参数 / Flag | 说明 / Description |
@@ -283,6 +317,9 @@ Path mode resolves padding within each component, so `ep2/z` precedes `ep02/a`. 
 | `--basename` | 只按最后一段排序 / Compare only the last component |
 | `-c`, `--check` | 检查原始顺序 / Check input order without sorting |
 | `-u`, `--unique` | 每组保留第一条 / Keep the first equivalent line |
+| `--audit` | 源码版。输出缺号、重号、未识别行的 JSON / Checkout only. Audit numbered filenames |
+| `--expect FIRST..LAST` | 审计时为每一组指定含首尾的范围 / Apply an inclusive audit range to each group |
+| `--strict` | 审计结果有问题时返回 1 / Fail on audit findings |
 | `-ri` / `-ir` | 组合短参数 / Combined short flags |
 | `-h`, `--help` | 打印帮助信息并退出 / Show help text and exit |
 | `--` | 停止解析选项，后续均视为文件路径 / Treat all remaining arguments as file paths |
@@ -328,6 +365,8 @@ pub fn Options::new(
 | `pub fn[T] sorted_by_key(items : Array[T], key : (T) -> String, opts~ : Options = Options::default()) -> Array[T]` | 提取字符串键对任意类型数组做稳定自然排序并返回新数组。Sorts any array stably by a projected `String` key and returns a new array. |
 | `sorted_by_cached_key(items, key, opts~)` | 每项取键一次，预解析后稳定排序，返回副本 / Extract once per item, sort on prepared keys and return a stable copy |
 | `sorted_by_key_with_shared_prefix(items, key, opts~)` | 仅源码版。长公共前缀场景，每行取键一次，按整串稳定排序 / Checkout only. Reuse common runs when sorting whole keys |
+| `SequenceRange::parse(text : String) -> SequenceRange?` | 仅源码版。解析非负整数范围，错误时返回 `None` / Checkout only. Parse inclusive bounds |
+| `inspect_sequences(names : Array[String], expected? : SequenceRange) -> SequenceReport` | 仅源码版。逐组报告缺号、重号、范围外及未识别行 / Checkout only. Audit each group and keep original line numbers |
 | `NaturalKey::new(source : String) -> NaturalKey` | 为整串比较预解析数字和文本段 / Prepare a whole-string key for reuse |
 | `NaturalKey::compare(self, other, opts~) -> Int32` | 与 `compare` 的选项和返回值相同 / Same options and result as `compare` |
 
@@ -356,6 +395,22 @@ test "cached natural order" {
 
 示例假定每行均有第二列。字段提取开销高时，可用缓存将取键次数固定为记录数。相等的短键可直接比较，优先用 `sorted_by_key`。预解析键保留原字符串，按整串比较，路径分段请继续使用 `sorted_paths`。
 The example assumes every row has a second column. Cache costly projections to call them once per record. Direct sorting is cheaper for identical short keys. A prepared key retains its source and compares a whole string. Use `sorted_paths` for path components.
+
+### 库内核对 / Sequence API
+
+以下代码使用源码版。未指定范围时，`expected` 为 `None`，输出的 JSON 会省略这个字段。编号和区间端点都是十进制字符串，原始行号从 1 开始。
+Use a checkout for this example. The optional `expected` is omitted from JSON when absent. IDs and inclusive bounds are decimal strings. Line numbers start at one.
+
+```moonbit
+test "check a delivery" {
+  let files = ["a/img01.png", "a/img3.png", "a/img03.png"]
+  let expected = @natsort.SequenceRange::parse("1..4").unwrap()
+  let report = @natsort.inspect_sequences(files, expected~)
+  assert_false(report.clean)
+  assert_eq(report.groups[0].missing.map(g => g.first), ["2", "4"])
+  assert_eq(report.groups[0].duplicates[0].lines, [2, 3])
+}
+```
 
 ### 批量编号 / Numbered batches
 
@@ -486,8 +541,8 @@ Visit [127.0.0.1:8080](http://127.0.0.1:8080/). The Pages workflow builds and te
 
 ## 复现与性能 / Verification and performance
 
-Mooncakes 0.3.0 包含库、排序 CLI、141 个独立测试和文本样例。下表统计当前源码，涵盖排序、公共前缀、批量编号、CLI 和日志索引。网页、日志索引和外部对照工具在仓库中单独提供。
-Mooncakes 0.3.0 ships the library, sorting CLI, 141 tests and text examples. The table below counts the checkout, including shared prefixes, numbered batches, the CLI and the log index. The playground, indexer and verification tools live in the repository.
+Mooncakes 0.3.0 包含库、排序 CLI、141 个独立测试和文本样例。下表统计当前源码，涵盖排序、公共前缀、批量编号、序列核对、CLI 和日志索引。网页、日志索引和外部对照工具在仓库中单独提供。
+Mooncakes 0.3.0 ships the library, sorting CLI, 141 tests and text examples. The table below counts the checkout, including shared prefixes, numbered batches, sequence audits, the CLI and the log index. The playground, indexer and verification tools live in the repository.
 
 在源码仓库运行以下命令，可用独立项目分别验证打包产物或从 Mooncakes 安装的版本。
 From a checkout, run either [consumer check](https://github.com/taffynb66612-dev/moon_natsort/blob/main/verification/release.py) to test the archive or install this version from Mooncakes.
@@ -499,13 +554,13 @@ python3 verification/release.py --registry
 
 | Target | Library | CLI | Log index | Total |
 | --- | ---: | ---: | ---: | ---: |
-| Wasm | 137 | 32 | 5 | 174 |
-| Native | 137 | 32 | — | 169 |
-| Wasm-GC | 137 | — | — | 137 |
-| JS | 137 | — | — | 137 |
+| Wasm | 155 | 40 | 5 | 200 |
+| Native | 155 | 40 | — | 195 |
+| Wasm-GC | 155 | — | — | 155 |
+| JS | 155 | — | — | 155 |
 
-共 174 个不同测试，四后端合计执行 617 次。排序库支持全部四个后端，主命令行支持 Wasm 和 Native，独立日志索引示例使用 Wasm。
-There are 174 distinct tests and 617 executions. All four targets run the library tests. The sorting CLI runs on Wasm and Native. The separate log index example targets Wasm.
+共 200 个不同测试，四后端合计执行 705 次。排序库支持全部四个后端，主命令行支持 Wasm 和 Native，独立日志索引示例使用 Wasm。
+There are 200 distinct tests and 705 executions. All four targets run the library tests. The sorting CLI runs on Wasm and Native. The separate log index example targets Wasm.
 
 ```sh
 moon test scale_test.mbt --target wasm

@@ -1,10 +1,11 @@
 ///|
-/// Read lines from stdin and/or one or more files according to `cfg.files`.
-/// When `cfg.files` is empty, reads from `@stdio.stdin`; a `"-"` entry also
+/// Read lines from stdin and/or one or more files according to `files`.
+/// When `files` is empty, reads from `@stdio.stdin`; a `"-"` entry also
 /// reads from `@stdio.stdin`.
-async fn collect_input_lines(cfg : CliConfig) -> Array[String] {
-  let files = cfg.files
-  let checker = if cfg.check { Some(OrderCheck::new(cfg)) } else { None }
+async fn collect_input_lines(
+  files : Array[String],
+  checker? : OrderCheck,
+) -> Array[String] {
   let all_lines : Array[String] = []
   if files.is_empty() {
     append_reader_lines(@stdio.stdin.text, all_lines, checker?)
@@ -28,8 +29,8 @@ async fn collect_input_lines(cfg : CliConfig) -> Array[String] {
 
 ///|
 /// CLI entry point for `moon_natsort`.
-/// Supports `-r`/`--reverse`, `-i`/`--ignore-case`, `-h`/`--help`, reading
-/// from standard input (default or `-`) or one or more file paths.
+/// Sorting, streaming checks and sequence audits share the line decoder.
+/// Read standard input (default or `-`) or one or more list files.
 async fn main {
   match parse_env_args(@env.args()) {
     ShowHelp => @stdio.stdout.text.write_string("\{help_text()}\n")
@@ -39,8 +40,24 @@ async fn main {
       )
       @env.exit(2)
     }
+    Audit(files, expected, strict) => {
+      let lines = collect_input_lines(files) catch {
+        err => {
+          @stdio.stderr.text.write_string(
+            "natsort: failed to read input: \{err}\n",
+          )
+          @env.exit(2)
+        }
+      }
+      let report = @moon_natsort.inspect_sequences(lines, expected?)
+      @stdio.stdout.text.write_string(@json.to_json(report).stringify() + "\n")
+      if strict && !report.clean {
+        @env.exit(1)
+      }
+    }
     Run(cfg) => {
-      let lines = collect_input_lines(cfg) catch {
+      let checker = if cfg.check { Some(OrderCheck::new(cfg)) } else { None }
+      let lines = collect_input_lines(cfg.files, checker?) catch {
         OrderViolation(number, reason) => {
           @stdio.stderr.text.write_string(
             "natsort: line \{number}: \{reason}\n",
