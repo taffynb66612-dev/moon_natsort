@@ -72,3 +72,43 @@ pub fn sort_lines(
   }
   lines.join("\n")
 }
+
+///|
+/// A browser list is one UTF-8 document. Keep blank lines, strip just its
+/// first BOM and consume CRLF as one terminator, as the CLI does.
+fn document_lines(text : String) -> Array[String] {
+  let rows = []
+  let mut start = if text.has_prefix("\u{FEFF}") { 1 } else { 0 }
+  let mut i = start
+  while i < text.length() {
+    if text[i] == '\r' || text[i] == '\n' {
+      rows.push(text[start:i].to_owned())
+      if text[i] == '\r' && i + 1 < text.length() && text[i + 1] == '\n' {
+        i += 1
+      }
+      start = i + 1
+    }
+    i += 1
+  }
+  if start < text.length() {
+    rows.push(text[start:].to_owned())
+  }
+  rows
+}
+
+///|
+/// Use the same report and serialization as cmd/main. An empty interval
+/// requests observed bounds. A malformed explicit interval yields JSON null.
+#export_name("auditLines")
+pub fn audit_lines(text : String, interval : String) -> String {
+  let expected = if interval.is_empty() {
+    None
+  } else {
+    guard @moon_natsort.SequenceRange::parse(interval) is Some(valid) else {
+      return "null"
+    }
+    Some(valid)
+  }
+  let report = @moon_natsort.inspect_sequences(document_lines(text), expected?)
+  @json.to_json(report).stringify()
+}
