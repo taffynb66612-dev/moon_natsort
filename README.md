@@ -74,6 +74,7 @@ Get-FileHash .\moon_natsort-windows-x64.zip -Algorithm SHA256
 # 解压后 / After extraction
 .\natsort.exe --path-aware examples\assets.txt
 .\natsort.exe --audit --expect 1..8 examples\frames.txt
+.\natsort.exe --against examples\expected-delivery.txt examples\received.txt
 ```
 
 ```sh
@@ -82,11 +83,12 @@ sha256sum moon_natsort-linux-x64.zip
 sha256sum -c SHA256SUMS
 ./natsort --path-aware examples/assets.txt
 ./natsort --audit --expect 1..8 examples/frames.txt
+./natsort --against examples/expected-delivery.txt examples/received.txt
 ```
 
-首行应为 `ep2/clip2.mp4`。第二条示例命令会找到缺号 3–4 和重号 2。`START.txt` 说明用法，`BUILD.txt` 指向精确提交。试用包未签名，工作流设置保留 30 天。Windows 需要兼容的 MSVC 运行库，Linux 需要兼容 Ubuntu 构建机的 glibc。其他平台或下载过期时，可从源码运行。
+首行应为 `ep2/clip2.mp4`。第二条示例命令会找到缺号 3–4 和重号 2。第三条需要含清单核对功能的构建，匹配 3 行并指出缺失的 `ep2` 目录。`START.txt` 说明用法，`BUILD.txt` 指向精确提交。试用包未签名，工作流设置保留 30 天。Windows 需要兼容的 MSVC 运行库，Linux 需要兼容 Ubuntu 构建机的 glibc。其他平台或下载过期时，可从源码运行。
 
-Expect `ep2/clip2.mp4` first, then gaps 3–4 and duplicate 2 in the audit. See `START.txt` and `BUILD.txt` for usage and source revision. These unsigned CI snapshots request 30 days of retention. Use a compatible MSVC runtime on Windows or Ubuntu-compatible glibc on Linux. For other platforms or expired artifacts, use the source commands below.
+Expect `ep2/clip2.mp4` first, then gaps 3–4 and duplicate 2 in the audit. Builds with `--against` report three matches and the missing `ep2` directory. See `START.txt` and `BUILD.txt` for usage and source revision. These unsigned CI snapshots request 30 days of retention. Use a compatible MSVC runtime on Windows or Ubuntu-compatible glibc on Linux. For other platforms or expired artifacts, use the source commands below.
 
 ## 一键演示 / Quick demo
 
@@ -345,6 +347,38 @@ The rightmost ASCII number in the filename stem is the ID. One final extension m
 
 [完整规则、脚本与独立对照 / Rules, delivery script and cross-checks](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/numbered#sequence-audit)
 
+### 交付清单核对 / Manifest comparison
+
+**源码版及 main 的 CLI 构建提供此功能。Mooncakes 0.4.0 不含此命令。**
+
+两份清单各有 5 行，真的交齐了吗？实际清单里整个 `ep2` 都没了，单看已有帧号无法发现。用应交清单作依据，能同时核对字幕、封面等没有编号的附件。只读取文本清单，不打开媒体文件，也不验证文件内容。
+
+**Available in the checkout and main CI artifacts.** Both lists have five rows, but only three files match. The entire `ep2` folder is missing. Use a reference list to cover unseen groups and unnumbered attachments. Only the names are checked. The CLI never opens the listed media.
+
+```sh
+moon run cmd/main -- --against examples/expected-delivery.txt examples/received.txt
+```
+
+```json
+{
+  "clean": false,
+  "expected_rows": 5, "actual_rows": 5, "matched": 3,
+  "missing": [{"line": 3, "name": "ep2/clip1.exr"}, {"line": 4, "name": "ep2/clip2.exr"}],
+  "extra_copies": [{"line": 3, "name": "ep1/clip2.exr"}],
+  "unexpected": [{"line": 5, "name": "notes.txt"}],
+  "blank_expected_lines": [], "blank_actual_lines": [],
+  "path_aware": false, "ignore_case": false, "descending": false
+}
+```
+
+- `missing` 指向应交清单。`extra_copies` 是实收清单中超出约定份数的副本。`unexpected` 是从未要求的名称。行号从 1 起，多个实收文件连续编号，省略实收文件时读标准输入。
+- 默认精确匹配且保留空格，按出现顺序逐份配对。`-i` 只忽略 ASCII 大小写，`--path-aware` 视正反斜杠为同一分隔符。补零、重复分隔符和目录层级仍有意义。`-r` 只改变差异显示顺序。
+- 默认成功输出报告时返回 0。加 `--strict` 后，未配对、空行或空清单都会返回 1，仍输出完整 JSON。参数或读入错误返回 2。以短横线开头的应交文件名用 `--against=-list.txt`。不能与 `--audit`、`--expect`、`--basename`、`-c` 或 `-u` 混用。
+
+Pair occurrences in input order. Missing rows refer to the expected file. Surplus copies of requested names and never-requested names refer to the actual lists, numbered continuously from 1. Omit actual files to read stdin. Exact spelling matters, including spaces and padding. Opt into ASCII folding with `-i` or separator equivalence with `--path-aware`. Reverse only changes report order. A generated report exits 0 by default. With `--strict`, any difference, blank row or empty list exits 1. Invalid options or unreadable inputs exit 2 without a partial report.
+
+[独立对照 / Independent checks](https://github.com/taffynb66612-dev/moon_natsort/blob/main/verification/numbered/manifests.py) · 39,504 条公开文件名，模拟整组缺失。Replay the intact catalogs and a copy with a whole directory removed using `python3 -B verification/numbered/manifests.py --target both`.
+
 ### 支持的参数 / CLI Options
 
 | 参数 / Flag | 说明 / Description |
@@ -357,7 +391,8 @@ The rightmost ASCII number in the filename stem is the ID. One final extension m
 | `-u`, `--unique` | 每组保留第一条 / Keep the first equivalent line |
 | `--audit` | 输出缺号、重号、未识别行的 JSON / Audit numbered filenames |
 | `--expect FIRST..LAST` | 审计时为每一组指定含首尾的范围 / Apply an inclusive audit range to each group |
-| `--strict` | 审计结果有问题时返回 1 / Fail on audit findings |
+| `--against FILE` | 按应交清单逐份核对（源码版） / Reconcile with a list (checkout) |
+| `--strict` | 帧序列或清单核对有问题时返回 1 / Exit 1 on audit or manifest findings |
 | `-ri` / `-ir` | 组合短参数 / Combined short flags |
 | `-h`, `--help` | 打印帮助信息并退出 / Show help text and exit |
 | `--` | 停止解析选项，后续均视为文件路径 / Treat all remaining arguments as file paths |
@@ -405,6 +440,7 @@ pub fn Options::new(
 | `sorted_by_key_with_shared_prefix(items : Array[T], key : (T) -> String, opts? : Options) -> Array[T]` | 每项取键一次，复用相同的完整分段 / Reuse common runs when sorting whole keys |
 | `SequenceRange::parse(text : String) -> SequenceRange?` | 解析形如 `1..8` 的闭区间，错误时返回 `None` / Parse inclusive decimal bounds |
 | `inspect_sequences(names : Array[String], expected? : SequenceRange) -> SequenceReport` | 逐组报告缺号、重号、范围外及未识别行 / Audit each group and keep original line numbers |
+| `compare_manifests(expected : Array[String], actual : Array[String], path_aware? : Bool, opts? : Options) -> ManifestReport` | 按清单核对所有副本和原行号（源码版） / Match occurrences and report differences (checkout) |
 | `NaturalKey::new(source : String) -> NaturalKey` | 为整串比较预解析数字和文本段 / Prepare a whole-string key for reuse |
 | `NaturalKey::compare(self, other, opts~) -> Int32` | 与 `compare` 的选项和返回值相同 / Same options and result as `compare` |
 
@@ -455,6 +491,25 @@ test "check a delivery" {
   assert_false(report.clean)
   assert_eq(report.groups[0].missing.map(g => g.first), ["2", "4"])
   assert_eq(report.groups[0].duplicates[0].lines, [2, 3])
+}
+```
+
+### 两份清单的库接口 / Manifest API
+
+仅在包含本次改动的源码中使用，导入别名沿用 `@natsort`。The checkout exposes `ManifestReport` with the JSON fields shown above. Each `ManifestRow` retains its one-based `line` and original `name`. Only the findings need sorting.
+
+```moonbit
+///|
+test "match complete paths, including unnumbered attachments" {
+  let report = @natsort.compare_manifests(
+    ["ep2/clip1.exr", "片头.srt"],
+    ["EP2\\clip1.exr", "片头.srt", "片头.srt"],
+    path_aware=true,
+    opts=@natsort.Options::new(ignore_case=true),
+  )
+  assert_eq(report.matched, 2)
+  assert_eq(report.extra_copies[0].line, 3)
+  assert_false(report.clean)
 }
 ```
 
@@ -616,13 +671,13 @@ python3 verification/release.py --registry
 
 | Target | Library | CLI | Log index | Web adapter | Trial protocol | Total |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Wasm | 194 | 40 | 5 | 5 | 3 | 247 |
-| Native | 194 | 40 | — | — | 3 | 237 |
-| Wasm-GC | 194 | — | — | — | 3 | 197 |
-| JS | 194 | — | — | 5 | 3 | 202 |
+| Wasm | 208 | 46 | 5 | 5 | 3 | 267 |
+| Native | 208 | 46 | — | — | 3 | 257 |
+| Wasm-GC | 208 | — | — | — | 3 | 211 |
+| JS | 208 | — | — | 5 | 3 | 216 |
 
-共 247 个不同测试，四后端合计执行 883 次。排序库支持全部四个后端，主命令行支持 Wasm 和 Native，独立日志索引示例使用 Wasm。
-There are 247 distinct tests and 883 executions. All four targets run the library tests. The sorting CLI runs on Wasm and Native. The separate log index example targets Wasm.
+共 267 个不同测试，四后端合计执行 951 次。排序库支持全部四个后端，主命令行支持 Wasm 和 Native，独立日志索引示例使用 Wasm。
+There are 267 distinct tests and 951 executions. All four targets run the library tests. The sorting CLI runs on Wasm and Native. The separate log index example targets Wasm.
 
 ```sh
 moon test scale_test.mbt --target wasm

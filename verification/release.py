@@ -82,6 +82,8 @@ def verify(base, registry):
         ("sequence", "### 库内核对 / Sequence API"),
     ):
         files[f"{stem}_wbtest.mbt"] = example(readme, heading, "moonbit")
+    if not registry or "### 两份清单的库接口 / Manifest API\n" in readme:
+        files["manifest_wbtest.mbt"] = example(readme, "### 两份清单的库接口 / Manifest API", "moonbit")
     for name, text in files.items():
         (consumer / name).write_text(text, encoding="utf-8")
     moon(consumer, "check", "--target", "all", "--deny-warn")

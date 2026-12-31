@@ -102,6 +102,15 @@ jobs:
         if: runner.os == 'Windows'
         run: python -B verification/numbered/audit.py --target both
 
+      - name: Reconcile whole deliveries and verify report line numbers
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            python -B verification/numbered/manifests.py --target both
+          else
+            python3 -B verification/numbered/manifests.py --target both
+          fi
+
       - name: Check duplicate handling across two files
         shell: bash
         run: |

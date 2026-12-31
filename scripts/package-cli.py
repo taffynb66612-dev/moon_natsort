@@ -43,6 +43,8 @@ def payload(target):
         "MoonBit/NOTICE": (home / "lib/core/NOTICE").read_bytes(),
         "MoonBit/CREDITS.md": (home / "CREDITS.md").read_bytes(),
         "examples/frames.txt": (ROOT / "examples/frames.txt").read_bytes(),
+        "examples/expected-delivery.txt": (ROOT / "examples/expected-delivery.txt").read_bytes(),
+        "examples/received.txt": (ROOT / "examples/received.txt").read_bytes(),
     }
     for src, _, expected in FIXTURES:
         for key in (f"examples/{src}.txt", f"examples/expected/{expected}.txt"):
@@ -89,6 +91,19 @@ def exercise(folder):
     if (group["missing"] != [{"first": "3", "last": "4"}] or
             group["duplicates"] != [{"number": "2", "lines": [3, 4]}]):
         raise ValueError("Unexpected missing interval or duplicate locations")
+
+    against = ["--against", "examples/expected-delivery.txt"]
+    diff = run(*against, "examples/received.txt")
+    if run("--strict", *against, "examples/received.txt", code=1) != diff:
+        raise ValueError("Strict delivery report changed")
+    parsed = json.loads(diff)
+    if (parsed["matched"] != 3 or [r["line"] for r in parsed["missing"]] != [3, 4] or
+            parsed["extra_copies"] != [{"line": 3, "name": "ep1/clip2.exr"}] or
+            parsed["unexpected"] != [{"line": 5, "name": "notes.txt"}]):
+        raise ValueError("Delivery example mismatch")
+    expected = (folder / against[1]).read_bytes()
+    if not json.loads(run("--strict", *against, data=expected))["clean"]:
+        raise ValueError("Identical lists must pass")
 
 
 def package(target):

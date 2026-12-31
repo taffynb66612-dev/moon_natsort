@@ -28,8 +28,29 @@ async fn collect_input_lines(
 }
 
 ///|
+/// A failed read must never appear as a valid empty report.
+async fn report_input(files : Array[String], label : String) -> Array[String] {
+  collect_input_lines(files) catch {
+    err => {
+      @stdio.stderr.text.write_string(
+        "natsort: failed to read \{label}: \{err}\n",
+      )
+      @env.exit(2)
+    }
+  }
+}
+
+///|
+async fn write_report(json : Json, fail_check : Bool) -> Unit {
+  @stdio.stdout.text.write_string(json.stringify() + "\n")
+  if fail_check {
+    @env.exit(1)
+  }
+}
+
+///|
 /// CLI entry point for `moon_natsort`.
-/// Sorting, streaming checks and sequence audits share the line decoder.
+/// Sorting, streaming checks and both reports share the line decoder.
 /// Read standard input (default or `-`) or one or more list files.
 async fn main {
   match parse_env_args(@env.args()) {
@@ -41,19 +62,20 @@ async fn main {
       @env.exit(2)
     }
     Audit(files, expected, strict) => {
-      let lines = collect_input_lines(files) catch {
-        err => {
-          @stdio.stderr.text.write_string(
-            "natsort: failed to read input: \{err}\n",
-          )
-          @env.exit(2)
-        }
-      }
+      let lines = report_input(files, "input")
       let report = @moon_natsort.inspect_sequences(lines, expected?)
-      @stdio.stdout.text.write_string(@json.to_json(report).stringify() + "\n")
-      if strict && !report.clean {
-        @env.exit(1)
-      }
+      write_report(@json.to_json(report), strict && !report.clean)
+    }
+    Against(path, cfg, strict) => {
+      let expected = report_input([path], "expected list")
+      let actual = report_input(cfg.files, "input")
+      let report = @moon_natsort.compare_manifests(
+        expected,
+        actual,
+        path_aware=cfg.mode == PathAware,
+        opts=cfg.opts,
+      )
+      write_report(@json.to_json(report), strict && !report.clean)
     }
     Run(cfg) => {
       let checker = if cfg.check { Some(OrderCheck::new(cfg)) } else { None }

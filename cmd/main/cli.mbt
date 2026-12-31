@@ -24,6 +24,7 @@ enum CliAction {
   ShowHelp
   Run(CliConfig)
   Audit(Array[String], @moon_natsort.SequenceRange?, Bool)
+  Against(String, CliConfig, Bool)
   InvalidArg(String)
 }
 
@@ -34,14 +35,16 @@ fn help_text() -> String {
     "moon_natsort - Natural sort for lines with embedded numbers", "", "Usage:",
     "  natsort [OPTIONS] [FILE...]", "  moon run cmd/main -- [OPTIONS] [FILE...]",
     "", "Reads lines from FILE(s), or from standard input when no FILE is given",
-    "(or when FILE is '-'), and writes them in natural sort order.", "", "Options:",
+    "(or when FILE is '-'). Outputs sorted lines or the requested report.", "", "Options:",
     "  -r, --reverse       Reverse the sort order (descending)", "  -i, --ignore-case   Compare ASCII letters case-insensitively",
     "  -c, --check         Check input only. Report first bad line and exit 1", "  -u, --unique        Keep first equal line. With -c reject equal lines",
     "  --path-aware        Compare each directory and file component", "  --basename          Compare only the final component (stable ties)",
     "  --audit             Report missing and repeated filename numbers as JSON",
-    "  --expect FROM..TO   Inclusive decimal range per group (with --audit)", "  --strict            Exit 1 for audit problems, including empty input",
+    "  --expect FROM..TO   Inclusive decimal range per group (with --audit)", "  --against FILE      Compare actual lines with an expected list as JSON",
+    "                      Supports -i, --path-aware and -r (report order)", "  --strict            Exit 1 for findings or empty audits / deliveries",
     "  -h, --help          Show this help message and exit", "  --                  Treat all following arguments as file paths",
     "", "Examples:", "  moon run cmd/main -- files.txt", "  moon run cmd/main -- --audit --expect 1..8 examples/frames.txt",
+    "  moon run cmd/main -- --against examples/expected-delivery.txt examples/received.txt",
     "  moon run cmd/main -- -r -i a.txt b.txt", "  printf \"file10\\nfile2\\nfile1\\n\" | moon run cmd/main",
   ]
   lines.join("\n")
@@ -57,11 +60,29 @@ fn parse_args(args : Array[String]) -> CliAction {
   let mut audit = false
   let mut strict = false
   let mut expect_next = false
+  let mut against_next = false
+  let mut against : String? = None
   let mut expected : @moon_natsort.SequenceRange? = None
   let mut mode = Plain
   let mut after_double_dash = false
   let files : Array[String] = []
   for arg in args {
+    if against_next || (!after_double_dash && arg.has_prefix("--against=")) {
+      if against is Some(_) {
+        return InvalidArg("only one --against list is allowed")
+      }
+      let path = if against_next { arg } else { arg[10:].to_owned() }
+      if path.is_empty() ||
+        path == "-" ||
+        (against_next && path.has_prefix("-")) {
+        return InvalidArg(
+          "--against requires a file. Use --against=FILE for a leading dash",
+        )
+      }
+      against = Some(path)
+      against_next = false
+      continue
+    }
     if expect_next || (!after_double_dash && arg.has_prefix("--expect=")) {
       if expected is Some(_) {
         return InvalidArg("only one --expect range is allowed")
@@ -103,6 +124,10 @@ fn parse_args(args : Array[String]) -> CliAction {
     }
     if arg == "--strict" {
       strict = true
+      continue
+    }
+    if arg == "--against" {
+      against_next = true
       continue
     }
     if arg == "--expect" {
@@ -148,6 +173,24 @@ fn parse_args(args : Array[String]) -> CliAction {
   if expect_next {
     return InvalidArg("--expect requires an inclusive range such as 1..120")
   }
+  if against_next {
+    return InvalidArg("--against requires a file")
+  }
+  let cfg : CliConfig = {
+    mode,
+    check,
+    unique,
+    opts: @moon_natsort.Options::new(ignore_case~, descending~),
+    files,
+  }
+  if against is Some(path) {
+    if audit || expected is Some(_) || mode == Basename || check || unique {
+      return InvalidArg(
+        "--against cannot be combined with --audit, --expect, --basename, --check or --unique",
+      )
+    }
+    return Against(path, cfg, strict)
+  }
   if audit {
     if check || unique || descending || ignore_case || mode != Plain {
       return InvalidArg(
@@ -156,16 +199,13 @@ fn parse_args(args : Array[String]) -> CliAction {
     }
     return Audit(files, expected, strict)
   }
-  if strict || expected is Some(_) {
-    return InvalidArg("--strict and --expect require --audit")
+  if expected is Some(_) {
+    return InvalidArg("--expect requires --audit")
   }
-  Run({
-    mode,
-    check,
-    unique,
-    opts: @moon_natsort.Options::new(ignore_case~, descending~),
-    files,
-  })
+  if strict {
+    return InvalidArg("--strict requires --audit or --against")
+  }
+  Run(cfg)
 }
 
 ///|

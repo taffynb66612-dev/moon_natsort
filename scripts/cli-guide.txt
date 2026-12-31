@@ -7,11 +7,13 @@ of filenames is read. The program does not open or rename your media.
 Windows x64 · PowerShell
   .\natsort.exe --path-aware examples\assets.txt
   .\natsort.exe --audit --expect 1..8 examples\frames.txt
+  .\natsort.exe --against examples\expected-delivery.txt examples\received.txt
   .\natsort.exe --help
 
 Linux x64 · Bash
   ./natsort --path-aware examples/assets.txt
   ./natsort --audit --expect 1..8 examples/frames.txt
+  ./natsort --against examples/expected-delivery.txt examples/received.txt
   ./natsort --help
 
 第一条命令先输出 ep2/clip2.mp4。试试把 --path-aware 改成 --basename。
@@ -21,6 +23,13 @@ The first result starts with ep2/clip2.mp4. Try --basename to compare
 filenames only. The second example reports missing numbers 3 and 4, plus
 duplicate 2 on lines 3 and 4. Add --strict for exit 1 on these issues.
 For your own list, use one UTF-8 path per line and adjust the range.
+
+第三条命令对照应交与实收清单，找出整组未交的 ep2、重复的副本和意外附件。
+missing 是应交清单的第 3、4 行。extra_copies 和 unexpected 分别指实收清单的
+第 3 行和第 5 行。实际清单可从标准输入读取。--strict 在有差异时返回 1。
+The third command reconciles a delivery. Both lists have five lines, but the
+two ep2 files are missing. The received list has an extra copy on line 3
+and an unrequested file on line 5. Use --strict to fail on differences.
 
 其他示例 / Other inputs
   -iu examples/logs.txt                -> examples/expected/logs.txt

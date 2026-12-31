@@ -1,0 +1,5 @@
+ep1/clip10.exr
+ep1/clip2.exr
+ep1/clip2.exr
+片头.srt
+notes.txt

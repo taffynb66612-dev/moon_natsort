@@ -170,3 +170,19 @@ python3 -B verification/numbered/audit.py --target both
 [The independent check](audit.py) uses Python integers and a regular expression. It compares complete JSON reports and exit codes. Both public lists above are intact in the clean case. A second copy of each list has five filenames deliberately removed (first, three in the middle, last), one copied and one non-numbered entry inserted before shuffling. These defects are simulated. Additional cases include a 1,025-digit endpoint, a Unicode input filename, BOM, CRLF boundaries, multi-file input, unreadable files and invalid options.
 
 [Core implementation](../../sequence.mbt) · [Black-box tests](../../sequence_test.mbt) · [CLI tests](../../cmd/main/audit_wbtest.mbt)
+
+## Delivery manifests
+
+用一份应交清单作为依据，能检查序列模式看不到的整组缺失。示例中的两份清单各有五行。实收的素材少了 `ep2`，却多了一份 `ep1/clip2.exr` 和一个 `notes.txt`。从仓库根目录运行以下两条命令，第一条输出三类差异，第二条把同一份清单与自身核对，严格模式返回 0。
+
+```sh
+moon run cmd/main -- --against examples/expected-delivery.txt examples/received.txt
+moon run cmd/main -- --strict --against examples/expected-delivery.txt examples/expected-delivery.txt
+python3 -B verification/numbered/manifests.py --target both
+```
+
+[The library](../../manifest.mbt) counts expected occurrences under exact spelling or the selected path and ASCII rules. It matches actual rows in order, then consumes remaining deficits from the end of the expected list. The earliest occurrence on each side is always matched first. Only findings are naturally sorted. With expected constant-time hash lookups, matching scales with input size. Ordering `d` findings takes O(d log d) comparisons, with string cost depending on the names. Lists and JSON reports are held in memory. A clean result requires at least one valid pair and no blank or unpaired rows. Reported paths can be sensitive.
+
+[The independent model](manifests.py) uses a queue of original line numbers per name and separately tokenizes UTF-16 text and decimal runs. The test checks every JSON field and exit status on Wasm and Native. It shuffles the two [verified catalogs](catalogs.json) together, then withholds the entire 18,192-row Cosmos directory from a copy, keeping the 21,312 Sintel paths intact. This omission is simulated. The check verifies every missing name and source line. No media or user files are downloaded.
+
+[API tests](../../manifest_test.mbt) · [Flag handling](../../cmd/main/manifest_wbtest.mbt) · [Two-list example](../../examples/expected-delivery.txt)
