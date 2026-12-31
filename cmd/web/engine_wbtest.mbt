@@ -53,3 +53,40 @@ test "browser path and basename sorting preserve the first equal line" {
   assert_eq(sort_lines("f10\nf2", 0, false, false, false, false), "f2\nf10")
   assert_eq(sort_lines("", 0, false, false, true, false), "")
 }
+
+///|
+test "caption example: a replacement and an extra copy survive a 10k-row round trip" {
+  let rows = document_lines(caption_example())
+  assert_eq(rows.length(), 10_000)
+  let original = sort_lines(rows.join("\n"), 0, false, false, false, false)
+  let names = document_lines(original)
+  assert_eq(names[0], "shot0.ar.srt")
+  assert_eq(names[59], "shot2.zh.srt")
+  assert_eq(names[200], "shot10.ar.srt")
+  assert_eq(names[9999], "shot499.zh.srt")
+  // Replace a single language track with another spelling of an existing
+  // one. Sorting and folding must keep the spelling of the first occurrence.
+  let first = rows.search("shot2.zh.srt").unwrap()
+  let other = rows.search("shot10.ar.srt").unwrap()
+  rows[first] = "shot10.AR.srt"
+  let clean = sort_lines(rows.join("\n"), 1, true, false, true, false)
+  let actual = document_lines(clean)
+  assert_eq(actual.length(), 9999)
+  assert_eq(
+    actual[199],
+    if first < other {
+      "shot10.AR.srt"
+    } else {
+      "shot10.ar.srt"
+    },
+  )
+  let report = @moon_natsort.compare_manifests(
+    names,
+    actual,
+    opts=@moon_natsort.Options::new(ignore_case=true),
+  )
+  assert_eq(report.matched, 9999)
+  assert_eq(report.missing.length(), 1)
+  assert_eq(report.missing[0].line, 60)
+  assert_eq(report.missing[0].name, "shot2.zh.srt")
+}

@@ -160,4 +160,20 @@ checkBatch(ordered.slice().reverse())
 ordered[518] = ordered[517].toUpperCase().replace('/', '\\')
 checkBatch(ordered)
 checkBatch(ordered.slice().reverse())
+// The first variable number can precede unbounded, unrelated tails.
+// Cover buckets of different widths and path ties independently of the
+// MoonBit partition, also at one row below/above its minimum size.
+for (const n of [1023, 1024, 1025, 2047]) {
+  const tails = ['', '/a1', '\\A1', '/a01', '.EXR', '.exr', '.json', '🐇', '翻译', '#', '///2']
+  const files = Array.from({ length: n }, (_, i) => {
+    const value = n === 2047 ? i * 400003 : random(31)
+    const id = String(value).padStart(n === 1024 ? 6 : 1 + random(7), '0')
+    return '素材/f2027/d' + id + pick(tails)
+  })
+  files[1] = '素材/f2027/d000099/a' + '9'.repeat(4096)
+  files[n - 3] = '素材/f2027/d000099/a1' + '0'.repeat(4096)
+  checkBatch(files)
+  files[n - 2] = n % 2 ? '素材/f2027/d1234567890.jpg' : '素材/F2027/d2.exr'
+  checkBatch(files)
+}
 console.log('BigInt order model matched', { seed, pairs, lists, rows })

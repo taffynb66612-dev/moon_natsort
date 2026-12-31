@@ -25,15 +25,13 @@ fn main {
   if args.search("--dump") is Some(pos) {
     guard! pos + 1 < args.length()
     let label = args[pos + 1]
-    guard! label == "cosmos" || label == "sintel"
-    let (input, _) = @trials.corpus(
-      if label == "cosmos" {
-        18192
-      } else {
-        21312
-      },
-      label,
-    )
+    let n = match label {
+      "cosmos" => 18192
+      "sintel" => 21312
+      "captions" => 10_000
+      _ => abort("unknown dataset")
+    }
+    let (input, _) = @trials.corpus(n, label)
     println(input.join("\n"))
     return
   }

@@ -4,6 +4,8 @@ package "taffynb66612-dev/moon_natsort/cmd/web"
 // Values
 pub fn audit_lines(String, String) -> String
 
+pub fn caption_example() -> String
+
 pub fn compare_lines(String, String, Int32, Bool, Bool, Bool) -> Int32
 
 pub fn compare_manifests(String, String, Bool, Bool, Bool) -> String

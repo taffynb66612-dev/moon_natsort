@@ -41,6 +41,7 @@ h1 i { color: var(--orange); font-style: normal; margin-left: .055em }
 .art { width: min(37%,410px); height: auto; margin-right: 2%; user-select: none }
 .examples, #samples { display: flex; gap: 9px; align-items: center }
 .examples { padding-block: 10px 19px; font-size: 14px }
+#samples { flex-wrap: wrap }
 .examples b { color: var(--muted); font-size: 13px; font-weight: 550; margin-right: 7px; white-space: nowrap }
 #samples button, #direction { padding: 8px 14px; font-size: 14px; line-height: 1.3; background: #fff; border: 1px solid #dcded4; font-weight: 530; border-radius: 100px; white-space: nowrap }
 #samples svg, #reset svg { width: 16px; height: 16px }
@@ -149,7 +150,6 @@ footer a:hover { text-decoration: underline; text-underline-offset: 3px }
   .options { gap: 20px }
   .hero p { max-width: 410px }
   .examples { flex-wrap: wrap }
-  #samples { flex-wrap: wrap }
   .examples, .extra { gap: 10px }
   html[lang=en] .hero p { max-width: 385px }
 }

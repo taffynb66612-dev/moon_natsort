@@ -1,5 +1,7 @@
 # 单一编号变化的清单 / Numbered batches
 
+**[按编号分组 / Partition by a shared number](PARTITION.md)** · 复查五种格式的慢例。Includes 20 subtitle languages, deep paths and fallback controls.
+
 **[混合编号格式 / Mixed layouts](LAYOUTS.md)** · 源码与已发布 0.4.0 的对照。Includes overlapping runs, ordered inputs and a late rejection.
 
 **[直接对比安装的 0.3.0 和 0.4.0 / Compare the two published versions](RELEASES.md)**
