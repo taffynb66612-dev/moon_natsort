@@ -121,4 +121,43 @@ for (const variant of ['file', 'folder', 'fixed', 'over']) {
   input[44] = '.DS_Store'
   checkBatch(input)
 }
+// Two to four number layouts exercise the stable merge, including ties
+// across runs, interleaved suffixes and a late over-budget fifth shape.
+for (const count of [2, 3, 4, 5]) {
+  for (const grouped of [false, true]) {
+    const shapes = ['cam', 'CAM', 'Cam', 'cAm', 'cam_extra']
+    const input = Array.from({ length: 633 }, (_, i) => {
+      const k = i === 631 ? count - 1 : random(Math.min(4, count))
+      const dir = String(random(3)).padStart(1 + random(2), '0')
+      const frame = String(random(17)).padStart(1 + random(3), '0')
+      const prefix = grouped ? shapes[k] + dir + (k % 2 ? '/' : '\\') : '素材' + dir + '/'
+      const suffix = grouped ? 'exr' : ['exr', 'json', 'tif', 'wav', 'xml'][k]
+      return prefix + 'f' + frame + '.' + suffix
+    })
+    checkBatch(input)
+  }
+}
+// A varying final suffix can be ranked only within one path component.
+// Include both case-folded ties and paths whose zero tie wins earlier.
+for (const suffixes of [
+  ['', '.xml', '.XML', '.exr'], ['a', 'b', 'Z', '.exr'],
+  ['/parts', '\\raw', '/RAW'], ['🐇', '.tif', '.声', '字幕'],
+]) {
+  for (const width of [1, 2, 6]) {
+    const input = Array.from({ length: 529 }, () =>
+      Array.from({ length: width }, (_, j) =>
+        (j % 2 ? '/f' : '_f') + String(random(3)).padStart(1 + random(3), '0')
+      ).join('') + pick(suffixes))
+    checkBatch(input)
+  }
+}
+// Already ordered and strictly reversed paths use an early exit. One
+// equal pair with a different spelling forbids a whole-list reversal.
+const ordered = Array.from({ length: 519 }, (_, i) =>
+  'raw/' + Math.floor(i / 2) + (i % 2 ? '.json' : '.exr'))
+checkBatch(ordered)
+checkBatch(ordered.slice().reverse())
+ordered[518] = ordered[517].toUpperCase().replace('/', '\\')
+checkBatch(ordered)
+checkBatch(ordered.slice().reverse())
 console.log('BigInt order model matched', { seed, pairs, lists, rows })

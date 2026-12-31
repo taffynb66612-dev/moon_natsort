@@ -132,7 +132,16 @@ fn column_order(
   descending : Bool,
   paths : Bool,
 ) -> FixedArray[Int32]? {
-  let columns : Array[NumberColumn] = Array::makei(parts.length() - 1, _ => {
+  let columns = make_columns(n, parts.length() - 1)
+  for i in 0..<n {
+    guard read_fields(parts, name_at(i), columns, i) else { return None }
+  }
+  Some(order_columns(n, parts, columns, descending, paths))
+}
+
+///|
+fn make_columns(n : Int32, count : Int32) -> Array[NumberColumn] {
+  Array::makei(count, _ => {
     values: FixedArray::make(n, 0),
     widths: FixedArray::make(n, 0),
     low: 999999999,
@@ -140,9 +149,19 @@ fn column_order(
     padded: false,
     same_width: true,
   })
-  for i in 0..<n {
-    guard read_fields(parts, name_at(i), columns, i) else { return None }
-  }
+}
+
+///|
+/// Suffix ranks, when present, are the last text run of the last
+/// component. They break value ties before any deferred zero padding.
+fn order_columns(
+  n : Int32,
+  parts : Array[StringView],
+  columns : Array[NumberColumn],
+  descending : Bool,
+  paths : Bool,
+  suffixes? : (FixedArray[Int32], Int32),
+) -> FixedArray[Int32] {
   let positions = Positions::new(n, descending)
   let mut end = columns.length()
   while end > 0 {
@@ -156,11 +175,14 @@ fn column_order(
         positions.by_value(col.widths, 1, 9)
       }
     }
+    if end == columns.length() && suffixes is Some((values, high)) {
+      positions.by_value(values, 0, high)
+    }
     for j = end - 1; j >= start; j = j - 1 {
       let col = columns[j]
       positions.by_value(col.values, col.low, col.high)
     }
     end = start
   }
-  Some(positions.order)
+  positions.order
 }

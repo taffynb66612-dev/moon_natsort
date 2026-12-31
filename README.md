@@ -468,6 +468,10 @@ The four string and path sort functions can use stable counting or radix sort wh
 
 For at least 512 rows, up to 64 exceptions and at most 1/64 of the list can be handled separately. The full comparator and original indices determine where these rows belong. See [匹配条件与慢例 / Eligibility and fallback costs](https://github.com/taffynb66612-dev/moon_natsort/blob/main/verification/numbered/EXCEPTIONS.md).
 
+**源码版 / Unreleased** · 以上方法不适用时，至少 512 行的清单还可按 2–4 种格式分组，例如 `clip2.exr`、`clip2.json`、`clip10.exr`。每组匹配 1–6 个 1–9 位的数字段。已排好的编号清单可直接复制。仅扩展名不同时可把后缀作为一列排序。归并时按完整规则比较，平局按输入行号。少量例外仍可插回，无法验证时保留通用比较。
+
+The checkout can rank suffixes as a column, or sort two to four validated layouts separately and merge by the original comparator and input position. Each layout has 1–6 numeric fields of at most nine digits. [实测与反例 / Installed 0.4.0 vs checkout](https://github.com/taffynb66612-dev/moon_natsort/blob/main/verification/numbered/LAYOUTS.md).
+
 [多字段实测与 Linux 文件名验证 / Multi-field timings and Linux filename replay](https://github.com/taffynb66612-dev/moon_natsort/blob/main/verification/numbered/FIELDS.md) · `python3 -B verification/numbered/kernel.py`
 
 ```moonbit
@@ -598,9 +602,9 @@ Visit [127.0.0.1:8080](http://127.0.0.1:8080/). The Pages workflow builds and te
 
 ## 复现与性能 / Verification and performance
 
-Mooncakes 0.4.0 包含核心库、CLI 源码、216 个不同测试和文本样例。仓库另有日志索引、网页接口及基准验证模块的 13 个测试。下表是整仓统计。
+Mooncakes 0.4.0 包含核心库、CLI 源码、216 个不同测试和文本样例。下表统计当前源码，包含尚未发布的改动和仅在仓库运行的测试。
 
-Mooncakes 0.4.0 includes library and CLI sources, 216 distinct tests and text fixtures. The repository adds 13 tests for the log index, browser adapter and benchmark protocol. The table covers the whole checkout.
+Mooncakes 0.4.0 includes library and CLI sources, 216 distinct tests and text fixtures. The table covers the current checkout, including unreleased changes and repository-only tests.
 
 在源码仓库运行以下命令，可用独立项目分别验证打包产物或从 Mooncakes 安装的版本。
 From a checkout, run either [consumer check](https://github.com/taffynb66612-dev/moon_natsort/blob/main/verification/release.py) to test the archive or install this version from Mooncakes.
@@ -612,13 +616,13 @@ python3 verification/release.py --registry
 
 | Target | Library | CLI | Log index | Web adapter | Trial protocol | Total |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Wasm | 176 | 40 | 5 | 5 | 3 | 229 |
-| Native | 176 | 40 | — | — | 3 | 219 |
-| Wasm-GC | 176 | — | — | — | 3 | 179 |
-| JS | 176 | — | — | 5 | 3 | 184 |
+| Wasm | 194 | 40 | 5 | 5 | 3 | 247 |
+| Native | 194 | 40 | — | — | 3 | 237 |
+| Wasm-GC | 194 | — | — | — | 3 | 197 |
+| JS | 194 | — | — | 5 | 3 | 202 |
 
-共 229 个不同测试，四后端合计执行 811 次。排序库支持全部四个后端，主命令行支持 Wasm 和 Native，独立日志索引示例使用 Wasm。
-There are 229 distinct tests and 811 executions. All four targets run the library tests. The sorting CLI runs on Wasm and Native. The separate log index example targets Wasm.
+共 247 个不同测试，四后端合计执行 883 次。排序库支持全部四个后端，主命令行支持 Wasm 和 Native，独立日志索引示例使用 Wasm。
+There are 247 distinct tests and 883 executions. All four targets run the library tests. The sorting CLI runs on Wasm and Native. The separate log index example targets Wasm.
 
 ```sh
 moon test scale_test.mbt --target wasm

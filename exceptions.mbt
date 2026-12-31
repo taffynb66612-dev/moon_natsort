@@ -41,57 +41,71 @@ fn common_layout(items : Array[String]) -> Array[StringView]? {
 }
 
 ///|
+/// Equal names from separate runs must still follow input order. Apply
+/// descending to the name only, never to this final row-number comparison.
+fn row_order(
+  items : Array[String],
+  paths : Bool,
+  opts : Options,
+  left : Int32,
+  right : Int32,
+) -> Int32 {
+  let by_name = if paths {
+    compare_path(items[left], items[right], opts~)
+  } else {
+    compare(items[left], items[right], opts~)
+  }
+  if by_name == 0 {
+    left.compare(right)
+  } else {
+    by_name
+  }
+}
+
+///|
 /// Merge in O(n + k log n) index operations, using the full comparator
 /// only at binary search pivots. A case variant or alternate separator may
 /// be equal to a regular row. Resolve such ties by original index, even
 /// when descending. Never reverse a group or infer order from spelling.
 fn insert_exceptions(
   items : Array[String],
-  regular : Array[Int32],
-  order : FixedArray[Int32],
+  regular_at : (Int32) -> Int32,
   exceptions : Array[Int32],
   paths : Bool,
   opts : Options,
 ) -> Array[String] {
-  let rank = (left, right) => {
-    let a = items[left]
-    let b = items[right]
-    let by_name = if paths {
-      compare_path(a, b, opts~)
-    } else {
-      compare(a, b, opts~)
-    }
-    if by_name == 0 {
-      left.compare(right)
-    } else {
-      by_name
-    }
-  }
+  let rank = (left, right) => row_order(items, paths, opts, left, right)
   exceptions.sort_by(rank)
+  let count = items.length() - exceptions.length()
   let output = Array(capacity=items.length())
   let mut next = 0
   for index in exceptions {
     let mut low = next
-    let mut high = order.length()
+    let mut high = count
     while low < high {
       let mid = low + (high - low) / 2
-      if rank(regular[order[mid]], index) < 0 {
+      if rank(regular_at(mid), index) < 0 {
         low = mid + 1
       } else {
         high = mid
       }
     }
     while next < low {
-      output.push(items[regular[order[next]]])
+      output.push(items[regular_at(next)])
       next += 1
     }
     output.push(items[index])
   }
-  while next < order.length() {
-    output.push(items[regular[order[next]]])
+  while next < count {
+    output.push(items[regular_at(next)])
     next += 1
   }
   output
+}
+
+///|
+fn exception_limit(n : Int32) -> Int32 {
+  (n / 64).min(64)
 }
 
 ///|
@@ -105,7 +119,7 @@ fn exception_copy(
 ) -> Array[String]? {
   let n = items.length()
   guard n >= 512 && common_layout(items) is Some(parts) else { return None }
-  let budget = (n / 64).min(64)
+  let budget = exception_limit(n)
   let regular = []
   let exceptions = []
   for i in 0..<n {
@@ -127,7 +141,9 @@ fn exception_copy(
     is Some(order) else {
     return None
   }
-  Some(insert_exceptions(items, regular, order, exceptions, paths, opts))
+  Some(
+    insert_exceptions(items, i => regular[order[i]], exceptions, paths, opts),
+  )
 }
 
 ///|
@@ -136,8 +152,11 @@ fn adaptive_copy(
   paths : Bool,
   opts : Options,
 ) -> Array[String]? {
-  match batch_copy(items, opts.descending, paths) {
-    Some(ordered) => Some(ordered)
-    None => exception_copy(items, paths, opts)
+  if batch_copy(items, opts.descending, paths) is Some(result) {
+    return Some(result)
   }
+  if exception_copy(items, paths, opts) is Some(result) {
+    return Some(result)
+  }
+  series_copy(items, paths, opts)
 }

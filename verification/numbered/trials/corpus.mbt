@@ -41,6 +41,33 @@ pub fn corpus(n : Int32, label : String) -> (Array[String], Array[String]) {
         let suffix = if i % 250 == 0 { "png" } else { "exr" }
         "stage\{i/100}/img\{i%100}.\{suffix}"
       }
+      "pairs" | "pairs-ordered" => {
+        let ext = if i % 2 == 0 { "exr" } else { "json" }
+        "clip\{i/2}.\{ext}"
+      }
+      "diverse" => {
+        let ext = match i % 5 {
+          0 => "exr"
+          1 => "json"
+          2 => "png"
+          3 => "txt"
+          _ => "xml"
+        }
+        "clip\{i/5}.\{ext}"
+      }
+      "quartet" | "fifth" => {
+        let ext = match i % 4 {
+          0 => "exr"
+          1 => "json"
+          2 => "png"
+          _ => "txt"
+        }
+        if label == "fifth" && i == n - 1 {
+          "z0"
+        } else {
+          "clip\{i/4}.\{ext}"
+        }
+      }
       "irregular" => if i < n / 2 { "a\{i}/frame1" } else { "d\{i}/raw" }
       "exception" =>
         if i == n - 1 {
@@ -68,6 +95,9 @@ pub fn corpus(n : Int32, label : String) -> (Array[String], Array[String]) {
   if label == "late" || label == "exception" {
     let last = input.search("z-end").unwrap()
     input.swap(last, n - 2)
+  }
+  if label == "fifth" {
+    input.swap(input.search("z0").unwrap(), n - 2)
   }
   (input, expected)
 }

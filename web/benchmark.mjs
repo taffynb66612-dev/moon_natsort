@@ -45,7 +45,8 @@ const labels = {
   intact: ['按编号原序输入，观察已排好时的开销。', 'Use the original numeric order to measure an already sorted list.'],
   mixedWhy: ['先比较目录编号，再比较文件编号。规则一致时，自适应方法可以直接排数值列。', 'Compare the directory number, then the file number. A regular layout allows direct sorting by numeric columns.'],
   exceptionWhy: ['规整的行先排序，少数例外通过完整比较和二分定位插回，原始行号负责平局。', 'Regular rows are sorted first. Full comparisons locate the exceptions by binary search. Original positions break ties.'],
-  fallback: ['整批无法按相同编号规则排序时，自适应方法回到逐项比较。缓存键或共享前缀可能更快。', 'When one layout cannot describe the list, adaptive sorting falls back to comparisons. Cached keys or shared prefixes may win.'],
+  historicMix: ['这次历史测量中，混排触发了逐项比较。点「在本机运行」可测试现在的分组归并算法。', 'This recorded run fell back to full comparisons. Run locally to try the current grouped merge.'],
+  currentMix: ['这份清单有两种编号格式。分别排序后按原规则合并，同序行保留输入顺序。', 'These two layouts are sorted separately, then merged using the original comparison and input positions.'],
   framesWhy: ['这些路径只有一个帧号变化。共同文字越长，反复比较时需要扫描的内容越多。', 'Only the frame number varies. Long common text makes repeated comparisons particularly costly.'],
   hint: ['点击「在本机运行」测量当前浏览器。', 'Select Run locally to time this browser.'],
   live: ['本机 · JS', 'This device · JS'], recorded: ['历史', 'History'],
@@ -204,7 +205,7 @@ function refresh() {
   $('source').value = measuring ? 'local' : source
   text('sourceLabel', local || measuring ? 'JS · ' + engine.slice(0, 8) : '2026-12-31 · ' + sample.commit)
   text('kind', measuring ? t('running') : local ? t('measured') + ' · JS' : t('historic') + ' · ' + backends[source])
-  text('context', t(catalog ? 'framesWhy' : id === 'mixed' || id === 'exception' ? id + 'Why' : 'fallback'))
+  text('context', t(catalog ? 'framesWhy' : id === 'mixed' || id === 'exception' ? id + 'Why' : local || measuring ? 'currentMix' : 'historicMix'))
   const cli = sample.samples.cli?.map(median)
   $('cli').hidden = !cli
   if (cli) text('cli', choose('历史 Native 完整命令行，含启动和读写', 'Recorded Native CLI with startup and I/O') +
