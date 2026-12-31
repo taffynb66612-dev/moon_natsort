@@ -11,6 +11,7 @@ const labels = {
   title: ['帧序列检查', 'Frame sequence check'],
   subtitle: ['找出漏掉的编号和重复帧，点击行号回到原始清单。', 'Spot missing and repeated frames. Jump to the original line.'],
   bench: ['性能对照', 'Benchmark'], licenses: ['开源许可与声明', 'Licenses and notices'],
+  delivery: ['担心整组缺交？对照两份清单 →', 'Missing a whole group? Compare two lists →'],
   sort: ['自然排序', 'Sort lab'], offline: ['下载离线版', 'Save offline'],
   offlineNow: ['离线版', 'Offline'], samples: ['试试样例', 'Examples'],
   small: ['镜头 02', 'Shot 02'], simulate: ['模拟缺帧和重号', 'Simulate defects'],
@@ -86,6 +87,7 @@ function translate() {
   $('offline').hidden = offline
   $('local').hidden = !offline
   $('benchLink').href = (offline ? 'https://taffynb66612-dev.github.io/moon_natsort/' : './') + 'benchmark.html' + (lang ? '?lang=en' : '')
+  $('deliveryLink').href = (offline ? 'https://taffynb66612-dev.github.io/moon_natsort/' : './') + 'delivery.html' + (lang ? '?lang=en' : '')
   $('sortLink').href = (offline ? 'https://taffynb66612-dev.github.io/moon_natsort/' : './') + (lang ? '?lang=en' : '')
   if (!hasDirectories) {
     $('pick').dataset.tip = 'filesInfo'

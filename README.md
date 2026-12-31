@@ -8,11 +8,12 @@
 | --- | --- |
 | [自然排序](https://taffynb66612-dev.github.io/moon_natsort/) · [Sort lab](https://taffynb66612-dev.github.io/moon_natsort/?lang=en) | 从「路径分段」切换到「仅文件名」，看 `clip2` 的位置变化。Try the [media paths](https://taffynb66612-dev.github.io/moon_natsort/?lang=en&sample=assets) in both modes. |
 | [帧序列检查](https://taffynb66612-dev.github.io/moon_natsort/sequence.html) · [Frame check](https://taffynb66612-dev.github.io/moon_natsort/sequence.html?lang=en) | 缺少 3–4 帧，点「第 4 行」定位重号。Follow the duplicate back to **Line 4**. |
+| [交付清单核对](https://taffynb66612-dev.github.io/moon_natsort/delivery.html) · [Delivery check](https://taffynb66612-dev.github.io/moon_natsort/delivery.html?lang=en) | 两边各 5 行，为什么会少一整集？点「缺交」查看原行。Find the missing episode, then try [39,504 paths](https://taffynb66612-dev.github.io/moon_natsort/delivery.html?lang=en&sample=catalogs). |
 | [性能对照](https://taffynb66612-dev.github.io/moon_natsort/benchmark.html) · [Benchmark](https://taffynb66612-dev.github.io/moon_natsort/benchmark.html?lang=en) | 点击「在本机运行」，再试试「混合命名」。Run locally, then try [mixed names](https://taffynb66612-dev.github.io/moon_natsort/benchmark.html?lang=en&sample=irregular). |
 
-三个页面都在本机运行，清单不上传。排序页可粘贴或拖入 UTF-8 文本，最多 10,000 行、1 MiB。序列检查页支持 50,000 行、6 MiB，选择文件夹只读文件名。报告含路径，分享前请检查。检查页和性能页可点「下载离线版」，双击 HTML 打开。
+四个页面都在本机运行，清单不上传。排序页可粘贴或拖入 UTF-8 文本，最多 10,000 行、1 MiB。帧序列检查与交付核对每份清单支持 50,000 行、6 MiB，选择文件夹只读文件名。报告含路径，分享前请检查。两个检查页和性能页可点「下载离线版」，双击 HTML 打开。
 
-Processing stays in your browser. The sort lab accepts UTF-8 text up to 10,000 lines and 1 MiB. The checker accepts 50,000 lines and 6 MiB, reading names only when you select a folder. Review paths before sharing a report. **Save offline** makes a standalone HTML copy of the checker or benchmark.
+Processing stays in your browser. The sort lab accepts UTF-8 text up to 10,000 lines and 1 MiB. Both checkers accept 50,000 lines and 6 MiB per list, reading names only when you select a folder. Review paths before sharing a report. **Save offline** makes a standalone HTML copy of either checker or the benchmark.
 
 也可以打开 [Sintel 的 21,312 条记录](https://taffynb66612-dev.github.io/moon_natsort/sequence.html?sample=sintel)，模拟缺帧和重号，然后关闭开关恢复原清单。[Cosmos sample](https://taffynb66612-dev.github.io/moon_natsort/sequence.html?sample=cosmos&lang=en) · The public filenames are intact. The switch introduces simulated defects only in the demo copy. [输入来源与复核 / Data sources](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/numbered).
 
@@ -351,6 +352,12 @@ The rightmost ASCII number in the filename stem is the ID. One final extension m
 
 **源码版及 main 的 CLI 构建提供此功能。Mooncakes 0.4.0 不含此命令。**
 
+[打开交付核对](https://taffynb66612-dev.github.io/moon_natsort/delivery.html) · [跨平台路径](https://taffynb66612-dev.github.io/moon_natsort/delivery.html?sample=paths) · [模拟漏交 18,192 个文件](https://taffynb66612-dev.github.io/moon_natsort/delivery.html?sample=catalogs)
+
+在浏览器中选「公开目录」，点击「查看补齐后的结果」就能从 18,192 条模拟缺交切换到全部匹配。下载两份清单和 JSON 后，可用页面给出的命令在本地复核。
+
+[Try the public catalogs](https://taffynb66612-dev.github.io/moon_natsort/delivery.html?lang=en&sample=catalogs). Use **Show complete delivery** to restore the 18,192 intentionally omitted paths. Save both lists and the JSON report, then compare with the generated CLI command.
+
 两份清单各有 5 行，真的交齐了吗？实际清单里整个 `ep2` 都没了，单看已有帧号无法发现。用应交清单作依据，能同时核对字幕、封面等没有编号的附件。只读取文本清单，不打开媒体文件，也不验证文件内容。
 
 **Available in the checkout and main CI artifacts.** Both lists have five rows, but only three files match. The entire `ep2` folder is missing. Use a reference list to cover unseen groups and unnumbered attachments. Only the names are checked. The CLI never opens the listed media.
@@ -671,13 +678,13 @@ python3 verification/release.py --registry
 
 | Target | Library | CLI | Log index | Web adapter | Trial protocol | Total |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Wasm | 208 | 46 | 5 | 5 | 3 | 267 |
+| Wasm | 208 | 46 | 5 | 8 | 3 | 270 |
 | Native | 208 | 46 | — | — | 3 | 257 |
 | Wasm-GC | 208 | — | — | — | 3 | 211 |
-| JS | 208 | — | — | 5 | 3 | 216 |
+| JS | 208 | — | — | 8 | 3 | 219 |
 
-共 267 个不同测试，四后端合计执行 951 次。排序库支持全部四个后端，主命令行支持 Wasm 和 Native，独立日志索引示例使用 Wasm。
-There are 267 distinct tests and 951 executions. All four targets run the library tests. The sorting CLI runs on Wasm and Native. The separate log index example targets Wasm.
+共 270 个不同测试，四后端合计执行 957 次。排序库支持全部四个后端，主命令行支持 Wasm 和 Native，独立日志索引示例使用 Wasm。
+There are 270 distinct tests and 957 executions. All four targets run the library tests. The sorting CLI runs on Wasm and Native. The separate log index example targets Wasm.
 
 ```sh
 moon test scale_test.mbt --target wasm
@@ -719,11 +726,12 @@ From the root with MoonBit and Node.js 22+, build and test the actual Pages outp
 node scripts/build-web.mjs
 node scripts/test-web-engine.mjs _build/site/engine.mjs
 node scripts/test-sequence.mjs
+node scripts/test-delivery.mjs
 node scripts/test-order-model.mjs
 node scripts/test-benchmark.mjs
 ```
 
-离线文件 / Standalone pages · `_build/site/sequence.html` · `_build/site/benchmark.html`
+离线文件 / Standalone pages · `_build/site/sequence.html` · `_build/site/delivery.html` · `_build/site/benchmark.html`
 
 ### 排序键性能对照 / Key benchmarks
 

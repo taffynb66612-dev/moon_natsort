@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline' data: blob:; worker-src blob:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+  <meta name="theme-color" content="#f8f8f3">
+  <meta name="description" content="对照两份文件清单，定位漏交、重复与多余的文件。Compare two file lists locally and keep every line number.">
+  <title>交付清单核对 · moon_natsort</title>
+  <link rel="icon" href="{{logo}}">
+  <style>{{styles}}</style>
+</head>
+<body>
+  <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <symbol id="load" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6"/></symbol>
+      <symbol id="save" viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M4 14v6h16v-6"/></symbol>
+      <symbol id="folder" viewBox="0 0 24 24"><path d="M3 19V5h7l3 3h8v11ZM3 11h18"/></symbol>
+      <symbol id="paste" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V4H4v12h1"/></symbol>
+      <symbol id="sort" viewBox="0 0 24 24"><path d="M4 6h10M4 12h7M4 18h4M18 4v16m-4-4 4 4 4-4"/></symbol>
+      <symbol id="frames" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 3v18M16 3v18M3 9h5m8 0h5M3 15h5m8 0h5"/></symbol>
+      <symbol id="shield" viewBox="0 0 24 24"><path d="M12 3 4 6v5c0 5 4 8 8 10 4-2 8-5 8-10V6Z"/><path d="m9 12 2 2 4-5"/></symbol>
+      <symbol id="flip" viewBox="0 0 24 24"><path d="M3 8h17l-4-4M21 16H4l4 4"/></symbol>
+      <symbol id="erase" viewBox="0 0 24 24"><path d="M4 6h16m-14 0 1 15h10l1-15M10 3h4m-4 7v7m4-7v7"/></symbol>
+      <symbol id="tick" viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></symbol>
+    </defs>
+  </svg>
+  <header><nav class="wrap">
+    <a class="brand" href="https://github.com/taffynb66612-dev/moon_natsort" target="_blank" rel="noopener noreferrer"><img src="{{logo}}" width="35" height="35" alt="">moon_natsort<span>main</span></a>
+    <a id="sortLink" href="./" data-tip="sort"><svg><use href="#sort"/></svg><span data-t="sort">自然排序</span></a>
+    <a id="auditLink" href="./sequence.html" data-tip="audit"><svg><use href="#frames"/></svg><span data-t="audit">帧序列检查</span></a>
+    <a id="offline" href="./delivery.html" download="moon_natsort-delivery.html" data-tip="download"><svg><use href="#save"/></svg><span data-t="download">下载离线版</span></a>
+    <span id="local" data-t="offline" hidden>离线版</span>
+    <button id="language" type="button">EN</button>
+  </nav></header>
+  <main class="wrap">
+    <section class="intro">
+      <div>
+        <h1><span data-t="title">交付清单核对</span><i>.</i></h1>
+        <p data-t="lead">两份清单行数一样，也可能漏掉整组素材。逐份配对，找回缺失的文件。</p>
+      </div>
+      <svg class="art" viewBox="0 0 330 134" fill="none" aria-hidden="true">
+        <ellipse cx="167" cy="70" rx="122" ry="56" fill="#ffe1c3" transform="rotate(-6 167 70)"/>
+        <g stroke="#252722" stroke-linecap="round" stroke-linejoin="round" stroke-width="3">
+          <g transform="rotate(-10 99 67)">
+            <rect x="56" y="22" width="90" height="99" rx="8" fill="#262821"/>
+            <rect x="50" y="17" width="90" height="99" rx="7" fill="#fffef9"/>
+            <rect x="75" y="10" width="39" height="15" rx="5" fill="#ff9956"/>
+            <path d="M83 45h40M83 67h35M83 90h25"/>
+            <path d="m61 43 5 5 9-10m-14 28 5 5 9-10" stroke="#247355" stroke-width="4"/>
+            <rect x="62" y="84" width="11" height="11" rx="2" fill="#ffb271"/>
+          </g>
+          <path d="m121 72 61-20 67 19-65 24Z" fill="#ffd191"/>
+          <path d="m122 72 62 21v35l-62-22Z" fill="#ff863e"/>
+          <path d="m184 93 65-22v35l-65 22Z" fill="#ffb76b"/>
+          <path d="m144 64 64 21v18l17-6V79l-63-21Z" fill="#fff2d3"/>
+          <path d="m134 88 19 7m-19 1 10 4"/>
+          <circle cx="246" cy="47" r="32" fill="#252722"/>
+          <circle cx="244" cy="43" r="32" fill="#d7f1de"/>
+          <path d="m229 43 10 10 19-21" stroke="#206047" stroke-width="6"/>
+          <path d="m153 14 9 14m17-5 5-15m90 83 14 6m-7-23 19-2"/>
+        </g>
+        <path d="M24 35q1 15 15 16-14 1-15 16-1-15-15-16 14-1 15-16m271-20q1 16 16 17-15 1-16 17-1-16-16-17 15-1 16-17" fill="#fa6229"/>
+        <path d="M35 90q1 11 11 12-10 1-11 12-1-11-11-12 10-1 11-12m233 10q1 12 12 13-11 1-12 13-1-12-12-13 11-1 12-13" fill="#252722"/>
+      </svg>
+    </section>
+    <noscript>请启用 JavaScript。Please enable JavaScript.</noscript>
+    <div class="samples">
+      <b data-t="try">试试样例</b>
+      <button data-sample="delivery" data-t="sample">素材交付</button>
+      <button data-sample="paths" data-t="pathsSample">跨平台路径</button>
+      <button data-sample="catalogs" data-t="catalogs">公开目录 · 39,504</button>
+      <span class="privacy"><svg><use href="#shield"/></svg><span data-t="privacy">本地核对，清单不上传</span></span>
+    </div>
+    <section class="box" aria-label="Manifests" data-tip="lists">
+      <div class="editors">
+        <div class="panel" id="expectedPanel">
+          <div class="head">
+            <label for="expected" data-t="expected">应交清单</label>
+            <span id="expectedCount" class="count">0</span>
+            <div class="controls">
+              <button id="expectedEdit" hidden></button>
+              <button data-file="expected" data-tip="import0"><svg><use href="#load"/></svg><span data-t="open">导入</span></button>
+              <button data-dir="expected" data-tip="folder0"><svg><use href="#folder"/></svg><span data-t="folder">文件夹</span></button>
+              <button data-clear="expected" data-tip="clear0"><svg><use href="#erase"/></svg></button>
+            </div>
+            <input type="file" hidden id="expectedFile">
+            <input type="file" hidden id="expectedDir" webkitdirectory multiple>
+          </div>
+          <div class="editor">
+            <div class="ruler" id="expectedRuler" aria-hidden="true"></div>
+            <textarea id="expected" rows="6" wrap="off" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="limit"></textarea>
+            <div class="preview" id="expectedPreview" tabindex="0" role="list" hidden><div></div></div>
+          </div>
+        </div>
+        <div class="bridge">
+          <button id="swap" data-tip="swap"><svg><use href="#flip"/></svg></button>
+          <div id="map" aria-hidden="true"><svg id="links"></svg><span id="bulk" hidden></span></div>
+        </div>
+        <div class="panel" id="actualPanel">
+          <div class="head">
+            <label for="actual" data-t="actual">实收清单</label>
+            <span id="actualCount" class="count">0</span>
+            <div class="controls">
+              <button id="actualEdit" hidden></button>
+              <button data-file="actual" data-tip="import1"><svg><use href="#load"/></svg><span data-t="open">导入</span></button>
+              <button data-dir="actual" data-tip="folder1"><svg><use href="#folder"/></svg><span data-t="folder">文件夹</span></button>
+              <button data-clear="actual" data-tip="clear1"><svg><use href="#erase"/></svg></button>
+            </div>
+            <input type="file" hidden id="actualFile">
+            <input type="file" hidden id="actualDir" webkitdirectory multiple>
+          </div>
+          <div class="editor">
+            <div class="ruler" id="actualRuler" aria-hidden="true"></div>
+            <textarea id="actual" rows="6" wrap="off" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="limit"></textarea>
+            <div class="preview" id="actualPreview" tabindex="0" role="list" hidden><div></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="settings">
+        <label><input id="paths" type="checkbox"><span data-t="paths">统一路径分隔符</span></label>
+        <label><input id="fold" type="checkbox"><span data-t="fold">忽略 ASCII 大小写</span></label>
+        <label><input id="reverse" type="checkbox"><span data-t="reverse">差异逆序</span></label>
+        <button id="undo" data-t="undo" hidden>撤销替换</button>
+        <span id="state" role="status" aria-live="polite"></span>
+        <button id="retry" data-t="retry" hidden>重试</button>
+      </div>
+    </section>
+    <div id="notice" role="alert" hidden></div>
+    <p class="hint" id="hint"></p>
+    <section id="results" class="box report" hidden>
+      <div class="summary">
+        <div>
+          <h2 id="verdict"></h2>
+          <p id="description"></p>
+        </div>
+        <div class="actions">
+          <button id="copy" data-tip="copy"><svg><use href="#paste"/></svg><span data-t="copy">复制缺交清单</span></button>
+          <button id="json"><svg><use href="#save"/></svg><span data-t="json">导出 JSON</span></button>
+        </div>
+      </div>
+      <div id="details">
+        <div id="filters" data-tip="filter" role="group"></div>
+        <ol id="findings"></ol>
+        <div id="pages" hidden>
+          <button id="prev" data-t="prev">上一页</button><span id="page"></span>
+          <button id="next" data-t="next">下一页</button>
+        </div>
+      </div>
+    </section>
+    <section class="below">
+      <div>
+        <h2 data-t="usage">如何核对</h2>
+        <p id="limit" data-t="limit"></p>
+        <p data-t="explain"></p>
+      </div>
+      <div>
+        <h2 data-t="terminal">在终端复现</h2>
+        <div class="command"><code id="command"></code><button id="copyCommand" data-tip="copyCommand"><svg><use href="#paste"/></svg></button></div>
+        <p id="how"></p>
+        <div id="exports">
+          <button data-export="expected" data-t="saveExpected"></button>
+          <button data-export="actual" data-t="saveActual"></button>
+        </div>
+      </div>
+    </section>
+    <details><summary data-t="rules"></summary><p data-t="ruleText"></p><p data-t="reportInfo"></p></details>
+    <details><summary data-t="license"></summary><pre>{{licenses}}</pre></details>
+  </main>
+  <footer class="wrap">
+    <a target="_blank" rel="noopener noreferrer" href="https://github.com/taffynb66612-dev/moon_natsort">moon_natsort · MIT ↗</a>
+    <a target="_blank" rel="noopener noreferrer" href="https://github.com/taffynb66612-dev/moon_natsort/issues" data-t="issues"></a>
+    <a target="_blank" rel="noopener noreferrer" href="https://github.com/taffynb66612-dev/moon_natsort/blob/main/verification/numbered/README.md#delivery-manifests" data-t="evidence"></a>
+  </footer>
+  <script type="application/json" id="fixtures">{{fixtures}}</script>
+  <script type="text/plain" id="worker">{{worker}}</script>
+  <script type="module">{{application}}</script>
+</body>
+</html>

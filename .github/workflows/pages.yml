@@ -42,6 +42,13 @@ jobs:
           node --check web/sequence-worker.mjs
           node --check web/sequence-examples.mjs
           node scripts/test-sequence.mjs
+          test -s _build/site/delivery.html
+          node --check web/delivery.mjs
+          node --check web/delivery-worker.mjs
+          node --check web/delivery-data.mjs
+          node --check web/delivery-messages.mjs
+          node --check web/delivery-panes.mjs
+          node scripts/test-delivery.mjs
           node scripts/test-order-model.mjs
           node --check web/benchmark.mjs
           node --check web/benchmark-worker.mjs
