@@ -50,8 +50,9 @@ jobs:
         shell: bash
         run: |
           moon version --all
+          runner=python3
           if [[ "$RUNNER_OS" == Windows ]]; then
-            python -B verification/release.py --registry --verify-tree
-          else
-            python3 -B verification/release.py --registry --verify-tree
+            runner=python
           fi
+          "$runner" -B verification/test_release.py
+          "$runner" -B verification/release.py --registry --verify-tree
