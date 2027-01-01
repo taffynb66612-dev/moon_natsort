@@ -7,8 +7,10 @@ licenses.txt
 mark.svg
 moon_natsort-offline.zip
 moon_natsort-offline.zip.sha256
+moon_natsort-trial.zip
 rabbit.svg
 samples.mjs
 sequence.html
 site.css
 sort-worker.mjs
+trial.html

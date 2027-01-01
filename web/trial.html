@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline' data: blob:; worker-src blob:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#f7f7f1">
+  <meta name="description" content="用自己的文件名试排，跟踪选中项、超长编号和分页。Trace any row before and after a MoonBit natural sort. Runs offline.">
+  <title>排序接入试验 · moon_natsort</title>
+  <link rel="icon" href="{{logo}}">
+  <style>{{styles}}</style>
+</head>
+<body>
+  <svg style="display:none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+    <symbol id="back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
+    <symbol id="edit" viewBox="0 0 24 24"><path d="M14 5H5v14h14v-9M10 14l1-4 8-8 3 3-8 8-4 1Z"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="both" viewBox="0 0 24 24"><path d="M7 20V4l-4 4m4-4 4 4m6-4v16l-4-4m4 4 4-4"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  </svg>
+  <header><nav class="wrap">
+    <a class="brand" id="home" href="./"><img src="{{logo}}" width="33" height="33" alt="">moon_natsort</a>
+    <a id="lab" href="./" data-t="lab"></a>
+    <a id="delivery" href="./delivery.html?sample=rust" data-t="delivery"></a>
+    <a id="bench" href="./benchmark.html" data-t="bench"></a>
+    <button id="lang" type="button">EN</button>
+  </nav></header>
+  <main class="wrap">
+    <section class="intro">
+      <div>
+        <span class="eyebrow" data-t="kicker"></span>
+        <h1 data-t="title"></h1>
+        <p data-t="intro"></p>
+      </div>
+      <button id="custom" type="button"><svg><use href="#edit"/></svg><span data-t="custom"></span></button>
+    </section>
+    <section class="board" aria-labelledby="question">
+      <div class="steps" role="group" id="steps">
+        <button type="button" data-case="images"><b>01</b><span data-t="images"></span></button>
+        <button type="button" data-case="pages"><b>02</b><span data-t="pages"></span></button>
+        <button type="button" data-case="media"><b>03</b><span data-t="media"></span></button>
+      </div>
+      <div class="stage">
+        <div class="summary">
+          <div>
+            <h2 id="question"></h2>
+            <p id="why"></p>
+          </div>
+          <button type="button" id="reverse" aria-pressed="false"><svg><use href="#both"/></svg><span id="dir"></span></button>
+        </div>
+        <div class="heads">
+          <h3 id="leftTitle"></h3>
+          <h3 id="rightTitle"></h3>
+        </div>
+        <div id="chart" class="chart" aria-busy="true">
+          <div id="left"></div>
+          <svg id="links" viewBox="0 0 180 288" preserveAspectRatio="none" aria-hidden="true"></svg>
+          <div id="right"></div>
+        </div>
+        <div class="trace" role="status" aria-live="polite" aria-atomic="true">
+          <div class="positions"><strong id="from"></strong><svg><use href="#arrow"/></svg><strong id="to"></strong></div>
+          <div class="selected"><bdi id="name"></bdi><p id="note"></p></div>
+          <div class="move">
+            <button id="prev" type="button"><svg><use href="#back"/></svg></button>
+            <button id="next" type="button"><svg><use href="#arrow"/></svg></button>
+          </div>
+        </div>
+        <div class="caption">
+          <span id="count"></span>
+          <div id="jump" hidden>
+            <label for="rowNum" data-t="jump"></label>
+            <input id="rowNum" type="number" min="1" step="1" required>
+            <button type="button" id="jumpTo" data-t="go"></button>
+          </div>
+          <a id="source" target="_blank" rel="noreferrer noopener"></a>
+        </div>
+        <p id="error" hidden role="alert"></p>
+      </div>
+    </section>
+    <noscript>请启用 JavaScript 运行本地演示。Enable JavaScript to sort locally.</noscript>
+    <section class="details">
+      <div>
+        <h2 data-t="tryCode"></h2>
+        <p data-t="install"></p>
+        <pre><code>moon update
+moon test --target wasm
+moon run . --target wasm</code></pre>
+        <a id="kit" class="button" download="moon_natsort-trial.zip"><svg><use href="#down"/></svg><span data-t="zip"></span></a>
+      </div>
+      <div>
+        <h2 data-t="detail"></h2>
+        <p id="method"></p>
+        <p class="muted" data-t="limit"></p>
+        <a id="guide" href="https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/trial" target="_blank" rel="noopener noreferrer" data-t="guide"></a>
+      </div>
+    </section>
+    <section class="feedback">
+      <div><b data-t="ask"></b><p data-t="feedbackHint"></p></div>
+      <a href="https://github.com/taffynb66612-dev/moon_natsort/issues/new?template=trial-feedback.md" data-t="feedback" target="_blank" rel="noopener noreferrer"></a>
+    </section>
+    <details><summary data-t="notices"></summary><pre>{{licenses}}</pre></details>
+  </main>
+  <footer class="wrap">
+    <span>moon_natsort · MIT</span>
+    <a href="https://mooncakes.io/docs/taffynb66612-dev/moon_natsort@0.7.0" target="_blank" rel="noopener noreferrer">Mooncakes 0.7.0 ↗</a>
+    <a href="https://github.com/taffynb66612-dev/moon_natsort" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+  </footer>
+  <dialog id="input" aria-labelledby="inputTitle">
+    <div class="dialogHead"><h2 id="inputTitle" data-t="custom"></h2><button type="button" id="close"><svg><use href="#cross"/></svg></button></div>
+    <label for="text" data-t="instructions"></label>
+    <textarea id="text" rows="9" spellcheck="false" autocomplete="off" autocapitalize="off" dir="auto"></textarea>
+    <p class="warning" role="alert" id="warning"></p>
+    <div class="dialogActions">
+      <button type="button" id="clear" data-t="clear"></button>
+      <button type="button" id="apply" data-t="apply"></button>
+    </div>
+  </dialog>
+  <script type="application/json" id="fixtures">{{fixtures}}</script>
+  <script type="text/plain" id="worker">{{worker}}</script>
+  <script type="module">{{application}}</script>
+</body>
+</html>

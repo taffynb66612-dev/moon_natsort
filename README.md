@@ -8,10 +8,15 @@
 
 **[Try the equal-size delivery challenge](https://taffynb66612-dev.github.io/moon_natsort/delivery.html?lang=en&sample=rust).** Trace 777 missing paths and 777 surplus copies to the original lines. Repair only the extra copies and verify the result. Public Rust filenames, simulated differences. No upstream adoption implied.
 
-**[下载四合一离线包 / Download all four tools](https://taffynb66612-dev.github.io/moon_natsort/moon_natsort-offline.zip)** · [SHA-256](https://taffynb66612-dev.github.io/moon_natsort/moon_natsort-offline.zip.sha256) · 完整解压后双击 `index.html`。无需安装工具链或启动服务器。Unzip the folder and open `index.html` in a modern browser. The four tools work together offline.
+**[排序后，选中的还是它吗？](https://taffynb66612-dev.github.io/moon_natsort/trial.html?case=images)** 点图片名追踪原行号，试试超过 32 位的页码，再看一张图如何从第 3 页移到第 1 页。[试用项目 ZIP](https://taffynb66612-dev.github.io/moon_natsort/moon_natsort-trial.zip) · [复现与边界](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/trial)
+
+**[Trace a row through a sort](https://taffynb66612-dev.github.io/moon_natsort/trial.html?case=images&lang=en)** with a photo list, long page IDs or a paginated gallery. These are isolated experiments. Try your own list locally, or [run the seven starter tests](https://github.com/taffynb66612-dev/moon_natsort/tree/main/examples/order_trial).
+
+**[下载五合一离线包 / Download all five tools](https://taffynb66612-dev.github.io/moon_natsort/moon_natsort-offline.zip)** · [SHA-256](https://taffynb66612-dev.github.io/moon_natsort/moon_natsort-offline.zip.sha256) · 完整解压后双击 `index.html`。无需安装工具链或启动服务器。Unzip the folder and open `index.html` in a modern browser. All five browser tools work offline.
 
 | 在线演示 / Live tools | 试试看 / Try this |
 | --- | --- |
+| [排序接入试验](https://taffynb66612-dev.github.io/moon_natsort/trial.html) · [Integration lab](https://taffynb66612-dev.github.io/moon_natsort/trial.html?lang=en) | 追踪同名记录，切换升降序。Follow original IDs across reordering and page boundaries. |
 | [自然排序](https://taffynb66612-dev.github.io/moon_natsort/) · [Sort lab](https://taffynb66612-dev.github.io/moon_natsort/?lang=en) | 从「路径分段」切换到「仅文件名」，看 `clip2` 的位置变化。Try the [media paths](https://taffynb66612-dev.github.io/moon_natsort/?lang=en&sample=assets) in both modes. |
 | [帧序列检查](https://taffynb66612-dev.github.io/moon_natsort/sequence.html) · [Frame check](https://taffynb66612-dev.github.io/moon_natsort/sequence.html?lang=en) | 缺少 3–4 帧，点「第 4 行」定位重号。Follow the duplicate back to **Line 4**. |
 | [交付清单核对](https://taffynb66612-dev.github.io/moon_natsort/delivery.html) · [Delivery check](https://taffynb66612-dev.github.io/moon_natsort/delivery.html?lang=en) | 两边各 5 行，为什么会少一整集？点「缺交」查看原行。Find the missing episode, then try [39,504 paths](https://taffynb66612-dev.github.io/moon_natsort/delivery.html?lang=en&sample=catalogs). |
@@ -27,9 +32,9 @@
 moon run verification/numbered -- --dump captions | moon run cmd/main -- -
 ```
 
-四个页面都在本机运行，清单不上传。排序页可粘贴或拖入 UTF-8 文本，最多 10,000 行、1 MiB。帧序列检查与交付核对每份清单支持 50,000 行、6 MiB，选择文件夹只读文件名。报告含路径，分享前请检查。两个检查页和性能页可点「下载离线版」，双击 HTML 打开。
+五个页面都在本机运行，清单不上传。接入试验最多 5,000 行、512 KiB。排序页可粘贴或拖入 UTF-8 文本，最多 10,000 行、1 MiB。帧序列检查与交付核对每份清单支持 50,000 行、6 MiB，选择文件夹只读文件名。报告含路径，分享前请检查。两个检查页和性能页可点「下载离线版」，双击 HTML 打开。
 
-Processing stays in your browser. The sort lab accepts UTF-8 text up to 10,000 lines and 1 MiB. Both checkers accept 50,000 lines and 6 MiB per list, reading names only when you select a folder. Review paths before sharing a report. **Save offline** makes a standalone HTML copy of either checker or the benchmark.
+Processing stays in your browser. The integration lab accepts 5,000 lines and 512 KiB. The sort lab accepts UTF-8 text up to 10,000 lines and 1 MiB. Both checkers accept 50,000 lines and 6 MiB per list, reading names only when you select a folder. Review paths before sharing a report. **Save offline** makes a standalone HTML copy of either checker or the benchmark.
 
 也可以打开 [Sintel 的 21,312 条记录](https://taffynb66612-dev.github.io/moon_natsort/sequence.html?sample=sintel)，模拟缺帧和重号，然后关闭开关恢复原清单。[Cosmos sample](https://taffynb66612-dev.github.io/moon_natsort/sequence.html?sample=cosmos&lang=en) · The public filenames are intact. The switch introduces simulated defects only in the demo copy. [输入来源与复核 / Data sources](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/numbered).
 
@@ -817,15 +822,15 @@ python3 verification/release.py --registry
 
 On the matching release commit, add `--verify-tree` to `--registry` to compare the ZIP, installed files and checkout. The manual [Mooncakes install workflow](https://github.com/taffynb66612-dev/moon_natsort/actions/workflows/mooncakes_install.yml) tests clean projects on Linux and Windows without publishing credentials.
 
-| Target | Library | CLI | Log index | Web adapter | Trial protocol | File browser | Total |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Wasm | 282 | 49 | 5 | 10 | 3 | 11 | 360 |
-| Native | 282 | 49 | — | — | 3 | 11 | 345 |
-| Wasm-GC | 282 | — | — | — | 3 | 11 | 296 |
-| JS | 282 | — | — | 10 | 3 | 11 | 306 |
+| Target | Library | CLI | Log index | Web adapter | Trial protocol | File browser | Row IDs | Total |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Wasm | 282 | 49 | 5 | 11 | 3 | 11 | 7 | 368 |
+| Native | 282 | 49 | — | — | 3 | 11 | 7 | 352 |
+| Wasm-GC | 282 | — | — | — | 3 | 11 | 7 | 303 |
+| JS | 282 | — | — | 11 | 3 | 11 | 7 | 314 |
 
-共 360 个不同测试，四后端合计执行 1,307 次。排序库支持全部四个后端，主命令行支持 Wasm 和 Native，独立日志索引示例使用 Wasm。
-There are 360 distinct tests and 1,307 executions. All four targets run the library tests. The sorting CLI runs on Wasm and Native. The separate log index example targets Wasm.
+仓库共 368 个不同测试，四后端合计执行 1,337 次。排序库支持全部四个后端，主命令行支持 Wasm 和 Native，独立日志索引示例使用 Wasm。
+The repository has 368 distinct tests and 1,337 executions. All four targets run the library tests. The sorting CLI runs on Wasm and Native. The separate log index example targets Wasm.
 
 ```sh
 moon test scale_test.mbt --target wasm

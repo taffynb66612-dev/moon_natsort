@@ -1,4 +1,9 @@
 examples/*.sh text eol=lf
+
+# The trial ZIP includes these two files verbatim alongside the MoonBit sources.
+/examples/order_trial/README.md text eol=lf
+/examples/order_trial/main.mbt.in text eol=lf
+
 examples/**/*.txt text eol=lf
 examples/*.txt text eol=lf
 

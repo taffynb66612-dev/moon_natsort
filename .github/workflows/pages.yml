@@ -65,6 +65,10 @@ jobs:
           node --check web/native-view.mjs
           node scripts/test-native-trials.mjs
           node --check web/tool-links.mjs
+          node --check web/trial.mjs
+          node --check web/trial-worker.mjs
+          node scripts/test-trial.mjs
+          python3 -B scripts/package-trial.py --verify
           node scripts/test-offline.mjs
           python3 -B scripts/verify-delivery.py verification/delivery/offline.txt _build/site/moon_natsort-offline.zip
       - name: Compare the site with the committed file inventory

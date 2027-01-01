@@ -1,4 +1,4 @@
-"""Package the four HTML tools deterministically from an already built site."""
+"""Package the five HTML tools deterministically from an already built site."""
 from hashlib import sha256
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
@@ -24,7 +24,7 @@ def package():
         "START.txt": Path(__file__).with_name("offline-guide.txt").read_bytes(),
         "licenses.txt": (SITE / "licenses.txt").read_bytes(),
     }
-    for name in ("benchmark.html", "delivery.html", "sequence.html"):
+    for name in ("benchmark.html", "delivery.html", "sequence.html", "trial.html"):
         files[name] = bundled(name)
     files["SHA256SUMS"] = "".join(
         f"{sha256(files[name]).hexdigest()}  {name}\n" for name in sorted(files)
