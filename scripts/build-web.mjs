@@ -99,7 +99,10 @@ standalone('delivery', {
 
 execFileSync('moon', ['build', 'cmd/speed', '--target', 'js', '--release', '--deny-warn'], { stdio: 'inherit' })
 const speed = readFileSync('_build/js/release/build/cmd/speed/speed.js')
-standalone('benchmark', records(speed), speed, './speed.mjs', ['benchmark-logic.mjs', 'benchmark.mjs'])
+const archives = JSON.parse(execFileSync(process.platform === 'win32' ? 'python' : 'python3',
+  ['-B', 'verification/scale/recorded.py', '--web'], { encoding: 'utf8' }))
+standalone('benchmark', { ...records(speed), archives }, speed, './speed.mjs',
+  ['benchmark-logic.mjs', 'native-trials.mjs', 'native-view.mjs', 'benchmark.mjs'])
 
 // Freeze the same lab into one file. Leave the site entry point and its
 // separately cacheable modules intact. Keep markup substitutions checked.

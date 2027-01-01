@@ -17,6 +17,10 @@
 | [交付清单核对](https://taffynb66612-dev.github.io/moon_natsort/delivery.html) · [Delivery check](https://taffynb66612-dev.github.io/moon_natsort/delivery.html?lang=en) | 两边各 5 行，为什么会少一整集？点「缺交」查看原行。Find the missing episode, then try [39,504 paths](https://taffynb66612-dev.github.io/moon_natsort/delivery.html?lang=en&sample=catalogs). |
 | [性能对照](https://taffynb66612-dev.github.io/moon_natsort/benchmark.html) · [Benchmark](https://taffynb66612-dev.github.io/moon_natsort/benchmark.html?lang=en) | 点击「在本机运行」，再试试「混合命名」。Run locally, then try [mixed names](https://taffynb66612-dev.github.io/moon_natsort/benchmark.html?lang=en&sample=irregular). |
 
+**[百万行配对实测](https://taffynb66612-dev.github.io/moon_natsort/benchmark.html?native=late-tail)** · 只换最后一行的文件后缀，试着在第二轮和第三轮间切换，再看 [2% 新后缀](https://taffynb66612-dev.github.io/moon_natsort/benchmark.html?native=mixed-tails)触发回退的代价。三套环境共保留 2,088 次进程测量。每台机器比较同轮的 0.5.0 和所选提交，用时比低于 1× 表示新实现更慢。
+
+**[Native trials](https://taffynb66612-dev.github.io/moon_natsort/benchmark.html?lang=en&native=late-tail)** · Switch between studies 2 and 3 for one changed extension. Inspect the [slower cases](https://taffynb66612-dev.github.io/moon_natsort/benchmark.html?lang=en&native=mixed-tails), peak memory and all six pairs per environment, or download the 36 underlying records. Synthetic file lists. [Methods and all inputs](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/scale).
+
 [试排 10,000 行字幕文件名](https://taffynb66612-dev.github.io/moon_natsort/?sample=captions) · 500 个镜头，每个镜头 20 种语言。切换「字典序」和「自然排序」，比较 `shot2.zh.srt` 和 `shot10.en.srt`。 [Try 10K caption names](https://taffynb66612-dev.github.io/moon_natsort/?sample=captions&lang=en) or reproduce the same input in the checkout.
 
 ```sh

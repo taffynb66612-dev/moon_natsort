@@ -1,0 +1,59 @@
+// The runner alternates the first process in each pair. Serialize the
+// original values in that order, even when the candidate ran first.
+function nativeTrials(archive, scenario, size) {
+  if (!archive.cases.includes(scenario)) return []
+  return archive.machines.map(machine => {
+    const samples = machine.data[scenario]?.[size]
+    if (samples?.length !== 12) throw new Error('Expected six pairs for ' + machine.id)
+    const pairs = []
+    for (let i = 0; i < samples.length; i += 2) {
+      const first = samples[i], second = samples[i + 1], swapped = i % 4 === 2
+      for (const row of [first, second]) {
+        const [ms, start, peak] = row.map(Number)
+        if (row.length !== 3 || !Number.isFinite(ms) || ms <= 0 ||
+          !Number.isSafeInteger(start) || !Number.isSafeInteger(peak) || start <= 0 || start > peak) {
+          throw new Error('Invalid Native trial for ' + machine.id)
+        }
+      }
+      const [base, candidate] = swapped ? [second, first] : [first, second]
+      pairs.push({ base, candidate, swapped, ratio: base[0] / candidate[0] })
+    }
+    const stats = key => ({
+      ms: median(pairs.map(p => Number(p[key][0]))),
+      mib: median(pairs.map(p => Number(p[key][2]))) / 2 ** 20,
+    })
+    const base = stats('base'), candidate = stats('candidate')
+    const wins = pairs.filter(p => p.ratio > 1).length
+    return { machine, pairs, base, candidate, wins, ratio: base.ms / candidate.ms }
+  })
+}
+
+function nativeCsv(archive, scenario, size) {
+  const groups = nativeTrials(archive, scenario, size)
+  if (!groups.length) throw new Error('No data for this revision')
+  const lines = ['series,commit,hosted_run,environment,case,rows,pair,position,version,sort_ms,prepared_bytes,peak_bytes']
+  for (const { machine, pairs } of groups) {
+    const hosted = machine.id.startsWith('github-') ? archive.run : ''
+    pairs.forEach(({ base, candidate, swapped }, i) => {
+      const steps = [['0.5.0', ...base], ['checkout', ...candidate]]
+      if (swapped) steps.reverse()
+      steps.forEach((trial, j) => {
+        lines.push([archive.id, archive.head, hosted, machine.id,
+          scenario, size, i + 1, j + 1, ...trial].join(','))
+      })
+    })
+  }
+  return lines.join('\n') + '\n'
+}
+
+function nativeSelection(archives, params) {
+  const requested = params.get('native')
+  const latest = archives.at(-1)
+  const valid = latest.cases.includes(requested)
+  return {
+    open: valid,
+    scenario: valid ? requested : 'late-tail',
+    archive: archives.find(x => x.id === params.get('revision')) ?? latest,
+    size: params.get('rows') === '100000' ? 100000 : 1000000,
+  }
+}

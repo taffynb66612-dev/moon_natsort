@@ -21,6 +21,9 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - name: Match historical Native trials with their exact Git sources
+        run: python3 -B verification/scale/recorded.py --sources
       - uses: actions/setup-node@v6
         with:
           node-version: 22
@@ -58,6 +61,9 @@ jobs:
           node --check web/benchmark-worker.mjs
           node --check web/benchmark-logic.mjs
           node scripts/test-benchmark.mjs
+          node --check web/native-trials.mjs
+          node --check web/native-view.mjs
+          node scripts/test-native-trials.mjs
           node --check web/tool-links.mjs
           node scripts/test-offline.mjs
           python3 -B scripts/verify-delivery.py verification/delivery/offline.txt _build/site/moon_natsort-offline.zip

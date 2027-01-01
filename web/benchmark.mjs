@@ -1,4 +1,37 @@
 const labels = {
+  views: ['切换实验', 'Experiment'], strategies: ['四种策略 · 本机运行', 'Run four strategies'],
+  processes: ['Native · 三轮实测', 'Native · Three studies'],
+  nativeLead: ['三套环境，各跑六对。试试同一份清单的最后一行换个后缀，会发生什么。', 'Three machines. Six pairs on each. What if just the last filename gets a new extension?'],
+  nativeTitle: ['Native 实测', 'Native trials'],
+  scenario: ['清单', 'Dataset'], size: ['清单行数', 'List size'], revision: ['选择历史实现', 'Recorded revision'],
+  samples: ['① 直接定位', '① Direct'], spill: ['② 副本链', '② Linked'], recovery: ['③ 合并与计数', '③ Merge & count'],
+  notRecorded: ['这一轮没有测量这份清单。其他轮次的数字不会填入这里。', 'This dataset was not recorded in the selected study.'],
+  latest: ['查看第三轮', 'Show study 3'], bars: ['用时中位数 · 每组独立刻度 · 越短越快', 'Median time · separate scales · shorter is faster'],
+  exportTrials: ['下载 36 条记录', 'Download 36 trials'],
+  howToRead: ['用时比怎么看？', 'What does the ratio mean?'],
+  reading: [
+    '同一环境中，用 0.5.0 的耗时中位数除以所选实现的耗时中位数。2× 表示用时减半，0.8× 表示多用 25%。每对中，+ 表示所选实现更快，− 表示更慢。各轮分别重测基线，细微差异可能来自计时波动。',
+    'Time ratio = median for 0.5.0 divided by the selected median on the same machine. At 2× it takes half the time. At 0.8× it takes 25% longer. Each pair shows a win (+) or loss (−) for the selected build. Baselines are measured afresh. Small differences may be noise.',
+  ],
+  scope: ['计入了哪些开销？', 'What is measured?'],
+  measure: [
+    '合成文件名，在独立进程内只计库排序与结果分配。峰值为六个进程截至排序结束时的内存高水位中位数，含输入和运行时。无法由此推算完整命令行或你设备上的耗时。',
+    'Synthetic names. Time covers only library sorting and result allocation in a fresh process. Median peak memory includes input and runtime up to the end of sorting. CLI and local browser costs differ.',
+  ],
+  explore: ['点击行名查看详细记录。低于 1× 的格子表示这次实现耗时更长。', 'Choose a row to inspect it. Values below 1× mean the selected revision took longer.'],
+  raw: ['查看 18 对进程的顺序、耗时与峰值', 'Inspect all 18 pairs, run order, times and peaks'],
+  provenance: ['查看环境、源码和复现方法', 'Machines, source and reproduction'],
+  process: [
+    '每对依次启动两个新进程，轮换先手。停表后按整数名次逐行核对输出和原输入。Ubuntu、Windows Server 来自 GitHub Actions，Windows 11 由作者在本机采集。六对只描述这批实验的波动。',
+    'Each pair uses two fresh processes, alternating which starts first. Integer ranks check every output and input row after timing. GitHub Actions hosted Ubuntu and Windows Server. Windows 11 ran locally. Six pairs describe only these experiments.',
+  ],
+  csvLink: ['三套环境的原始记录 ↗', 'Original records for all machines ↗'],
+  ciLink: ['两套托管环境的运行记录 ↗', 'Hosted run for two machines ↗'],
+  testCode: ['查看当时的采集程序 ↗', 'View the exact runner ↗'],
+  terminalReplay: ['在最新仓库根目录离线复算全部三轮。', 'Recompute all three studies offline from the latest checkout.'],
+  measuredBy: ['环境', 'Machine'], prior: ['先运行', 'First'], selected: ['所选实现', 'Selected'], timeRatio: ['用时比', 'Ratio'],
+  peak: ['峰值', 'Peak'], allLists: ['全部已测清单', 'All sampled datasets'],
+  faster: ['用时更短', 'Faster'], slower: ['用时更长', 'Slower'], equal: ['用时相等', 'Tied'],
   title: ['排序性能对照', 'Sort benchmark'],
   lead: ['同一份清单，四种排序方法。在你的设备上计时，逐行核对结果。', 'Four strategies, one list. Time each sort and verify every row on your device.'],
   sort: ['自然排序', 'Sort lab'], audit: ['帧序列检查', 'Frame check'], offline: ['下载离线版', 'Save offline'],
@@ -68,7 +101,7 @@ const labels = {
 }
 
 const $ = id => document.getElementById(id)
-const { data, methods, engine } = JSON.parse($('fixtures').textContent)
+const { data, methods, engine, archives } = JSON.parse($('fixtures').textContent)
 const params = new URLSearchParams(location.search)
 const offline = location.protocol === 'file:'
 const backends = { native: 'Native', js: 'JS', wasm: 'Wasm', 'wasm-gc': 'Wasm-GC' }
@@ -95,6 +128,7 @@ function toast(id) {
   toastId = setTimeout(() => text('toast', ''), 2700)
 }
 
+const showNative = setupNative(archives, params)
 const chips = Object.keys(data).filter(id => !id.endsWith('-ordered')).map(id => {
   const el = node('button')
   el.dataset.sample = id
@@ -222,9 +256,11 @@ function refresh() {
   text('status', t(busy ? 'checking' : status || (local ? 'verified' : 'past')))
   if (measuring) updateRun()
   else draw(current(), false)
+  const query = showNative(busy) || { sample: label }
   if (!offline) {
     const url = new URL(location.href)
-    url.search = new URLSearchParams(lang ? { sample: label, lang: 'en' } : { sample: label })
+    if (lang) query.lang = 'en'
+    url.search = new URLSearchParams(query)
     history.replaceState(null, '', url)
   }
 }
