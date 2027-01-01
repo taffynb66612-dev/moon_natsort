@@ -115,11 +115,42 @@ With full Git history, run `python3 -B verification/scale/recorded.py --sources`
 
 A capture starts 312 fresh processes on each machine. Historical schedules of 168 and 216 processes require matching source and probe fingerprints. Rank 1034 occurs first, `n/2 + 37` immediately before the midpoint and 37 last. Each replacement preserves the independently known rank. Version 0.6.0 restarts at 2% while the checkout can repair just the affected IDs. The public APIs, driver and expected ranks stay identical.
 
+### 在同一台机器上直接比较三版 / Direct three-way comparison
+
+[完整表格](three-way/results.md) · [252 次独立进程测量](three-way/trials.csv) · [环境与源码指纹](three-way/environment.json) · [复算与重新采集](three_way.py)
+
+上一次托管测量中，百万行、75% 重复的清单在 Windows Server 和 Windows 11 上慢于 0.6.0。再换一批[托管机器](https://github.com/taffynb66612-dev/moon_natsort/actions/runs/53139720094)后，Ubuntu 和 Windows Server 上的中位数比为 0.98× 和 1.03×。本机 Windows 11 另做 18 对独立复测，第四轮在 18 对里都更慢。为避免把主机差异混进版本比较，这里只在同一台机器、同一组输入上轮流运行三份程序。
+
+- A 为公开的 0.6.0，B 为第四轮 [584030b](https://github.com/taffynb66612-dev/moon_natsort/tree/584030b3af8df9c938e9c2e865fe7662541d5412)，C 为引入值类型和后缀索引的源码。三个程序都调用 `sorted` 或 `sorted_paths`。名次由整数独立给出，计时结束后逐行核对输入和结果。
+- 每种输入 100 万行，一轮三个独立进程。轮换 ABC、BCA、CAB、CBA、BAC、ACB，整组做两遍。每个版本在每个位置都出现四次。CSV 沿用原表头，`pair` 在这里是三份程序共享的轮次编号，`position` 为执行顺序。
+- 用 `python3 -B verification/scale/three_way.py` 离线复算并核对摘要。完整克隆可重新计时，默认下载并检查 0.6.0 原包。已有原包时在第一条命令末尾追加 `--archive PATH`。输出目录须尚不存在。
+
+```sh
+python3 -B verification/scale/three_way.py --capture _build/three-way
+python3 -B verification/scale/three_way.py --check _build/three-way
+```
+
+This separate experiment uses seven synthetic million-row inputs on one Windows 11 machine. Each of the six orders of the three builds runs twice. Compare times within the same run only. A fresh capture builds the pinned release, the fourth study from Git objects, and your working copy in isolated directories. The stored table refers to the exact source fingerprints in its environment file. These measurements are separate from the two-build archives and do not enter the online chart.
+
+### 重复次数不均匀时 / Uneven copies
+
+```sh
+python3 -B verification/scale/uneven.py --target both --rows 1000000
+```
+
+把每 16 个名次分成四组，分别放入 1、2、5、8 个副本。每组的编号和后缀由整数直接确定。用 `(65537 × i + 3103) mod n` 打乱，后四分之三的输入中偶尔把 `/json` 这类后缀改写为 `\JSON`。每组只需一个字节记录原始拼写顺序。验证程序逐行比对 100 万行输出，检查第 3 行的首个重复项，再核对降序去重后的 25 万项。
+
+The expected order is independent of the sorter. Under `--path-aware -i` the case and separator variants must stay in arrival order. With `-riu` the first spelling in each group wins even when groups are reversed. The checker covers a UTF-8 BOM, CRLF, an unterminated last line, Unicode paths, exact bytes, error text and exit status. CI uses 10,000 rows. Run the million-row command above or supply `--cli PATH` or `--wasm PATH` for a built program. The large run uses temporary files.
+
 ## 定位规则为何等价 / Correctness argument
 
 **1. 采样只提候选。** 至少 4,096 行。先取连续 32 行，再按 ⌊n/32⌋ 的步长补 31 个不同位置，提出至多 32 个后缀，每个不超过 96 个 UTF-16 单元。要求列数 `5 ≤ k ≤ 32` 且 `k` 整除行数 `n`，样本编号跨度小于 `n / k`。若候选形状不成立，按样本频次从低到高整组剔除后缀，找到第一个符合条件的列数或放弃。出现次数一样的后缀一起处理。5,000 行清单里每 10 个镜头换一次附件，起点不同会使样本里命中 0 到 3 次。白盒测试逐一核对了全部 10 个起点。保留的两个原始后缀若排序平局，就放弃直接定位。每一行仍须单独核对前缀、1–9 位完整数字段、跨度、宽度和后缀长度。
 
 **2. 先按编号，再按后缀。** 前缀逐单元相同，数字段起点之前没有被截断的数字。跨编号的比较由该完整数字段决定。同编号要求所有宽度固定或都无多余前导零，因此原始数字串相同。此时从后缀起比较，保留了所有可能影响结果的补零、目录和空段。仅文件名模式从不走这条路径。
+
+编号和结束位置作为一个私有值返回。九位上限只决定能否使用快速路径，超长数字仍走原来的自然比较。若某个位置的 UTF-16 单元低 7 位能把所有候选后缀分开，就用一张 128 格的表选出候选列，再逐单元核对完整后缀。例如 `.png` 和 `.Űng` 的第二个单元映到同一格，必须核对整串才能排除误认。构表时若同一格被占用，撤回该位置的试填，继续找下一个位置。找不到就沿用原来的映射表。
+
+For a usable offset, projecting the sampled keys is injective. Every exact key therefore reaches its own column. A shorter input or a mismatch at the only possible column rules out an exact hit. The usual alias and replacement handling still runs on a miss. With `k ≤ 32` and at most 96 units per key, construction takes `O(k × width)` plus 128 initial slots, independent of the number of filenames. Comparing the complete spelling remains essential even with a collision-free sample.
 
 **3. 先放入按余数编号的行，再把起点转到最前面。** 令 `h = n / k`。逐行验证 `high − low < h`，所以两个编号的差若为 `h` 的倍数只能是 0。升序用 `id mod h`，降序用 `h − 1 − (id mod h)`。列号按当前方向的后缀比较器决定。位置 `row × k + column` 始终在 `[0, n)` 内，不需要按最大编号分配数组。升序从最小编号的首列切开，降序从最大编号的首列切开。三次翻转交换两个连续块，各块内部顺序不变。切开后，同一编号的行号恰为 `id − low` 或 `high − id`。例如高度 4、编号 7、8、9、10，升序行号先为 3、0、1、2，切开后回到 0、1、2、3。
 

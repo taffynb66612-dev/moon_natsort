@@ -1,0 +1,26 @@
+///|
+/// The prefix has already matched. The slice from start to the end of
+/// this model array is exactly one ASCII digit run. The library stops at
+/// the first non-digit. Only the accumulation and length guard are here.
+pub fn read_digits(name : FixedArray[Int32], start : Int32) -> Int32 where {
+  proof_require: 0 <= start && start < name.length() && name.length() <= 2147483647,
+  proof_require: ∀ i : Int32, start <= i && i < name.length() → 48 <= name[i] && name[i] <= 57,
+  proof_ensure: result => (name.length() - start > 9 && result == -1) ||
+    (name.length() - start <= 9 && 0 <= result && result <= 999999999),
+} {
+{{digit_loop}} where {
+    proof_invariant: start <= pos && pos <= name.length() && pos - start <= 9,
+    proof_invariant: 0 <= value && value <= 999999999,
+    proof_invariant: pos - start == 0 → value <= 0,
+    proof_invariant: pos - start == 1 → value <= 9,
+    proof_invariant: pos - start == 2 → value <= 99,
+    proof_invariant: pos - start == 3 → value <= 999,
+    proof_invariant: pos - start == 4 → value <= 9999,
+    proof_invariant: pos - start == 5 → value <= 99999,
+    proof_invariant: pos - start == 6 → value <= 999999,
+    proof_invariant: pos - start == 7 → value <= 9999999,
+    proof_invariant: pos - start == 8 → value <= 99999999,
+    proof_yield: res => (name.length() - start > 9 && res == -1) ||
+      (name.length() - start <= 9 && 0 <= res && res <= 999999999),
+  }
+}

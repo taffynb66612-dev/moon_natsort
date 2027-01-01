@@ -100,3 +100,17 @@ test "taking a later vacancy would reverse the arrival order of ties" {
   assert_eq(cells,before)
   assert_eq(first_vacancy(cells,5,5),5)
 }
+
+///|
+fn too_wide(name : FixedArray[Int32], start : Int32) -> Int32 {
+{{too_wide}}
+}
+
+///|
+test "accepting a tenth digit violates the nine-digit bound" {
+  let text : FixedArray[Int32] = [65,49,48,48,48,48,48,48,48,48,48]
+  assert_eq(read_digits(text,1),-1)
+  assert_eq(too_wide(text,1),1000000000)
+  assert_eq(read_digits([57,57,57,57,57,57,57,57,57],0),999999999)
+  assert_eq(read_digits([65,48,48,49],1),1)
+}

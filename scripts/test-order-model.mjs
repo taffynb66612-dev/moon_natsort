@@ -289,6 +289,36 @@ for (const width of [5, 12, 32]) {
   uneven[other] = files[first]
   checkBatch(uneven)
 }
+// A table hit is only a candidate. Include names that differ after the
+// selected unit and names whose code units coincide modulo 128. Keep
+// duplicate-heavy, mixed-width and non-projectable inputs in the oracle.
+const projectionSeed = 0x5eed091
+state = projectionSeed
+for (const labels of [
+  ['.exr', '.json', '.png', '.txt', '.xml'],
+  ['/🐇', '/🐈', '/🐉', '/🐊', '/🐋'],
+  ['.aa', '.ab', '.ba', '.bb', '.cc'],
+  ['.png', '.Űng', '.txt', '.exr', '.xml'],
+  ['.p', '.z', '', '.raw', '.xx'],
+  ['a', 'b', 'c', 'd', 'e'].map(x => '.'.repeat(95) + x),
+]) {
+  const n = 5120
+  const prefix = '素材🎞️/shot'
+  const tricky = ['.PNG', '.p', '.pNg', '.Űng', '.png2', '.xml2', '\\🐈', '/🐈', '']
+  const input = Array.from({ length: n }, (_, i) => {
+    const raw = (197 * i + 311) % n
+    // One, two, five and eight copies per four distinct inputs.
+    const lane = raw % 16
+    const slot = 16 * Math.floor(raw / 16) + (lane < 1 ? 3 : lane < 3 ? 7 : lane < 8 ? 11 : 15)
+    const id = 97 + Math.floor(slot / 5)
+    const replace = i > n / 4 && i % (n / 32) !== 0 && random(100) === 1
+    return prefix + id + (replace ? pick(tricky) : labels[slot % 5])
+  })
+  checkBatch(input)
+  input[n - 1] = prefix + '1000000000.p'
+  checkBatch(input)
+}
+
 console.log('BigInt order model matched', {
-  seed, attachmentSeed, spillSeed, recoverySeed, replacementSeed, pairs, lists, rows,
+  seed, attachmentSeed, spillSeed, recoverySeed, replacementSeed, projectionSeed, pairs, lists, rows,
 })

@@ -19,23 +19,33 @@ fn primary_prefix(items : Array[String]) -> StringView? {
 }
 
 ///|
+/// Keep both fields in a value. Validating a row and revisiting a counted
+/// prefix should not create a separate heap tuple for every parsed name.
+#valtype
+priv struct PrimaryNumber {
+  value : Int32
+  end : Int32
+}
+
+///|
 /// Return the primary value and end offset. Everything after it is unrestricted.
 /// Reject a tenth digit before multiplying. A negative value means no match.
-fn primary_number(prefix : StringView, name : String) -> (Int32, Int32) {
+fn primary_number(prefix : StringView, name : String) -> PrimaryNumber {
   let start = prefix.length()
   guard start < name.length() &&
     is_ascii_digit_unit(name[start]) &&
     name.has_prefix(prefix) else {
-    return (-1, 0)
+    return { value: -1, end: 0, }
   }
-  let mut value = 0
-  let mut end = start
-  while end < name.length() && is_ascii_digit_unit(name[end]) {
-    guard end - start < 9 else { return (-1, 0) }
-    value = value * 10 + (name[end].to_int() - 48)
-    end += 1
+  for pos = start, value = 0; pos < name.length() &&
+     is_ascii_digit_unit(name[pos]); {
+    if pos - start >= 9 {
+      break { value: -1, end: 0, }
+    }
+    continue pos + 1, value * 10 + (name[pos].to_int() - 48)
+  } nobreak {
+    { value, end: pos, }
   }
-  (value, end)
 }
 
 ///|
@@ -85,7 +95,7 @@ fn partition_copy(
   let mut high = 0
   let ends = FixedArray::make(n, 0)
   for i, name in items {
-    let (value, end) = primary_number(prefix, name)
+    let { value, end, } = primary_number(prefix, name)
     guard value >= 0 else { return None }
     ends[i] = end
     values[i] = value

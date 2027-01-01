@@ -1,0 +1,31 @@
+{
+  "platform": "Windows-11-10.0.26300-SP0",
+  "machine": "AMD64",
+  "probe": "a9200183eae0b7d849c22bed48e23a3415ef7018d3e5bcd5ce78cd51c2c383d5",
+  "versions": [
+    "0.6.0",
+    "584030b",
+    "checkout"
+  ],
+  "repeat": 4,
+  "rows": 1000000,
+  "cases": [
+    "many-copies",
+    "mixed-tails",
+    "diverse",
+    "captions",
+    "nested",
+    "rare-tails",
+    "sparse"
+  ],
+  "toolchain": [
+    "moon 0.1.20261218 (6ec65ea 2026-12-18)",
+    "moonc v1.0.0-rc3+59b6157b9 (2026-12-22)",
+    "moonrun 0.1.20261218 (6ec65ea 2026-12-18)"
+  ],
+  "builds": {
+    "0.6.0": "2dd7216a87803a7715bc77a9d556709731353a332c376edde8352a23960a88e9",
+    "584030b": "12930813b8c22febda75f57a43b9ba93e288743e16385b0ce03aa0dfa914fdfa",
+    "checkout": "baf42c7ebf72fbdb3b1de75c3389422fc95b7614b432b95c95829c71cd8314e2"
+  }
+}

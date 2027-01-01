@@ -12,6 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Run the Wasm and Native CLI against integer-ranked paths at ten offsets. Check stable ties, unique representatives, reverse order, mixed separators, BOM and cross-file diagnostics in CI.
 
 ### Changed
+- Return a parsed primary number and its offset as a value. For sampled tails, try a single distinguishing UTF-16 position and verify every candidate in full. Keep exact map lookup when the projection collides at every position. [#91](https://github.com/taffynb66612-dev/moon_natsort/issues/91)
+- Add a direct Native replay with all six execution orders of the release, study 4 and the checkout. Retain the full 252 measurements and per-process memory peaks separately from the paired studies.
+- Check the digit loop with mathematical and machine integers. Add collision cases and a CLI replay with uneven duplicates, aliases and independent expected ranks.
 - Filter incompatible sampled widths by frequency. Cache repeated non-alias attachment spellings and sort only affected ID groups when each replacement fits. A failed placement rolls back before the small global merge or the general fallback. API and ordering rules are unchanged. [#87](https://github.com/taffynb66612-dev/moon_natsort/issues/87)
 - Replay the same thirteen Native workloads against either pinned Mooncakes release (0.5.0 or 0.6.0). Check the first vacant slot and rollback loops with both integer models, including a counterexample for skipping the first vacancy.
 
