@@ -27,6 +27,9 @@ examples/received.txt
 examples/versions.txt
 exceptions.mbt
 exceptions_wbtest.mbt
+folders.mbt
+folders_test.mbt
+folders_wbtest.mbt
 grid.mbt
 grid_wbtest.mbt
 keyed_bench_test.mbt

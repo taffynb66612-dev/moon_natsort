@@ -25,6 +25,7 @@ enum CliAction {
   Run(CliConfig)
   Audit(Array[String], @moon_natsort.SequenceRange?, Bool)
   Against(String, CliConfig, Bool)
+  AgainstFolders(String, CliConfig, Bool)
   InvalidArg(String)
 }
 
@@ -41,9 +42,10 @@ fn help_text() -> String {
     "  --path-aware        Compare each directory and file component", "  --basename          Compare only the final component (stable ties)",
     "  --audit             Report missing and repeated filename numbers as JSON",
     "  --expect FROM..TO   Inclusive decimal range per group (with --audit)", "  --against FILE      Compare actual lines with an expected list as JSON",
-    "                      Supports -i, --path-aware and -r (report order)", "  --strict            Exit 1 for findings or empty audits / deliveries",
-    "  -h, --help          Show this help message and exit", "  --                  Treat all following arguments as file paths",
-    "", "Examples:", "  moon run cmd/main -- files.txt", "  moon run cmd/main -- --audit --expect 1..8 examples/frames.txt",
+    "                      Supports -i, --path-aware and -r (report order)", "  --folders           Add missing directory groups to --against (JSON wrapper)",
+    "  --strict            Exit 1 for findings or empty audits / deliveries", "  -h, --help          Show this help message and exit",
+    "  --                  Treat all following arguments as file paths", "", "Examples:",
+    "  moon run cmd/main -- files.txt", "  moon run cmd/main -- --audit --expect 1..8 examples/frames.txt",
     "  moon run cmd/main -- --against examples/expected-delivery.txt examples/received.txt",
     "  moon run cmd/main -- -r -i a.txt b.txt", "  printf \"file10\\nfile2\\nfile1\\n\" | moon run cmd/main",
   ]
@@ -61,6 +63,7 @@ fn parse_args(args : Array[String]) -> CliAction {
   let mut strict = false
   let mut expect_next = false
   let mut against_next = false
+  let mut folders = false
   let mut against : String? = None
   let mut expected : @moon_natsort.SequenceRange? = None
   let mut mode = Plain
@@ -126,6 +129,10 @@ fn parse_args(args : Array[String]) -> CliAction {
       strict = true
       continue
     }
+    if arg == "--folders" {
+      folders = true
+      continue
+    }
     if arg == "--against" {
       against_next = true
       continue
@@ -189,7 +196,13 @@ fn parse_args(args : Array[String]) -> CliAction {
         "--against cannot be combined with --audit, --expect, --basename, --check or --unique",
       )
     }
+    if folders {
+      return AgainstFolders(path, cfg, strict)
+    }
     return Against(path, cfg, strict)
+  }
+  if folders {
+    return InvalidArg("--folders requires --against")
   }
   if audit {
     if check || unique || descending || ignore_case || mode != Plain {

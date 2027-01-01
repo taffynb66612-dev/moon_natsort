@@ -418,6 +418,18 @@ Pair occurrences in input order. Missing rows refer to the expected file. Surplu
 
 [独立对照 / Independent checks](https://github.com/taffynb66612-dev/moon_natsort/blob/main/verification/numbered/manifests.py) · 39,504 条公开文件名，模拟整组缺失。Replay the intact catalogs and a copy with a whole directory removed using `python3 -B verification/numbered/manifests.py --target both`.
 
+### 定位整组缺交 / Missing folders
+
+**主分支源码可用，Mooncakes 0.5.0 尚未提供。** 在仓库根目录运行以下命令。`report` 保留原来的逐行结果，`missing_folders` 新增一组 `ep2/`，最早出现在应交清单第 3 行，缺 2 行、2 个不同文件名。去掉 `--folders` 即恢复原有 JSON 结构。`--strict` 的退出码只取决于逐行结果。
+
+```sh
+moon run cmd/main --target wasm -- --against examples/expected-delivery.txt --folders examples/received.txt
+```
+
+只对相对文件路径给出提示。以 `/` 分段，使用 `--path-aware` 时也识别 `\`。在实交清单里完全没出现、且应交至少两个不同文件名的目录中，只报告最短的那一层。同名副本保留行数，忽略大小写与补零规则和逐行核对一致。实交多出一个 `ep2/notes.txt` 就足以排除 `ep2/` 整组缺交，但两条漏交记录仍保留。程序不检查硬盘，无法据此判断文件是否被删除。
+
+**Source checkout only, after 0.5.0.** Use `--folders` with `--against` to wrap the original `report` alongside `missing_folders`. The sample returns `ep2/` with two missing names starting on expected line 3. Each group is the shortest absent relative directory with at least two distinct missing names. Even an unlisted entry below it rules out that group. Slash always separates levels, backslash only in path mode. Absolute or drive-prefixed names, empty components, `.` and `..` stay in the row report only. Strict exit codes are unchanged. Use `report.clean` for the verdict even if the group list is empty.
+
 ### 支持的参数 / CLI Options
 
 | 参数 / Flag | 说明 / Description |
@@ -431,6 +443,7 @@ Pair occurrences in input order. Missing rows refer to the expected file. Surplu
 | `--audit` | 输出缺号、重号、未识别行的 JSON / Audit numbered filenames |
 | `--expect FIRST..LAST` | 审计时为每一组指定含首尾的范围 / Apply an inclusive audit range to each group |
 | `--against FILE` | 按应交清单逐份核对 / Reconcile deliveries against a reference list |
+| `--folders` | 清单核对时附加目录提示，仅源码版 / Group absent folders with `--against` (source only) |
 | `--strict` | 帧序列或清单核对有问题时返回 1 / Exit 1 on audit or manifest findings |
 | `-ri` / `-ir` | 组合短参数 / Combined short flags |
 | `-h`, `--help` | 打印帮助信息并退出 / Show help text and exit |
@@ -479,6 +492,7 @@ pub fn Options::new(
 | `sorted_by_key_with_shared_prefix(items : Array[T], key : (T) -> String, opts? : Options) -> Array[T]` | 每项取键一次，复用相同的完整分段 / Reuse common runs when sorting whole keys |
 | `SequenceRange::parse(text : String) -> SequenceRange?` | 解析形如 `1..8` 的闭区间，错误时返回 `None` / Parse inclusive decimal bounds |
 | `inspect_sequences(names : Array[String], expected? : SequenceRange) -> SequenceReport` | 逐组报告缺号、重号、范围外及未识别行 / Audit each group and keep original line numbers |
+| `inspect_delivery(expected : Array[String], actual : Array[String], path_aware? : Bool, opts? : Options) -> DeliveryReview` | 同时保留逐行证据和目录摘要，仅源码版 / Original report plus an array of `MissingFolder` (source only) |
 | `compare_manifests(expected : Array[String], actual : Array[String], path_aware? : Bool, opts? : Options) -> ManifestReport` | 按清单核对所有副本和原行号 / Match occurrences and report differences with source lines |
 | `NaturalKey::new(source : String) -> NaturalKey` | 为整串比较预解析数字和文本段 / Prepare a whole-string key for reuse |
 | `NaturalKey::compare(self, other, opts~) -> Int32` | 与 `compare` 的选项和返回值相同 / Same options and result as `compare` |
@@ -560,6 +574,28 @@ test "match complete paths, including unnumbered attachments" {
   assert_eq(check.unexpected[0].line, 3)
   actual[2] = "ep2/clip1.exr"
   assert_true(@natsort.compare_manifests(expected, actual).clean)
+}
+```
+
+### 目录摘要接口 / Folder API
+
+源码版的 `inspect_delivery` 按字典序排好缺交行，每份实交文件只需找到它在这份索引中的相邻项。向两侧各扫描一次，就能算出每行在实收清单里出现过的最长前缀。前缀以外的第一个目录分隔符标出缺失范围。即使目录嵌套一万层，索引条目仍按缺交行计数。[原理和验证](https://github.com/taffynb66612-dev/moon_natsort/blob/main/verification/numbered/FOLDERS.md)包含 65,536 种短清单组合，下例在[独立调用方](https://github.com/taffynb66612-dev/moon_natsort/blob/main/verification/release.py)中运行。
+
+The source-only API records the longest covered prefix for each eligible missing name. Two sweeps over adjacent prefixes share evidence across each interval. Index size depends on the number of missing rows, independently of path depth. Each hint preserves the first expected spelling and line number. The `compare_manifests` API is unchanged.
+
+```moonbit
+///|
+test "show one missing folder and keep the row evidence" {
+  let expected = ["ep1/a", "ep2/b", "ep2/a", "ep2/a"]
+  let actual = ["ep1/a"]
+  let review = @natsort.inspect_delivery(expected, actual)
+  assert_eq(review.report, @natsort.compare_manifests(expected, actual))
+  assert_eq(review.missing_folders.length(), 1)
+  let first = review.missing_folders[0]
+  assert_eq(first.path, "ep2/")
+  assert_eq(first.missing_rows, 3)
+  assert_eq(first.distinct_names, 2)
+  assert_eq(first.first_line, 2)
 }
 ```
 
@@ -732,13 +768,13 @@ python3 verification/release.py --registry
 
 | Target | Library | CLI | Log index | Web adapter | Trial protocol | File browser | Total |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Wasm | 232 | 46 | 5 | 9 | 3 | 6 | 301 |
-| Native | 232 | 46 | — | — | 3 | 6 | 287 |
-| Wasm-GC | 232 | — | — | — | 3 | 6 | 241 |
-| JS | 232 | — | — | 9 | 3 | 6 | 250 |
+| Wasm | 246 | 49 | 5 | 10 | 3 | 6 | 319 |
+| Native | 246 | 49 | — | — | 3 | 6 | 304 |
+| Wasm-GC | 246 | — | — | — | 3 | 6 | 255 |
+| JS | 246 | — | — | 10 | 3 | 6 | 265 |
 
-共 301 个不同测试，四后端合计执行 1079 次。排序库支持全部四个后端，主命令行支持 Wasm 和 Native，独立日志索引示例使用 Wasm。
-There are 301 distinct tests and 1079 executions. All four targets run the library tests. The sorting CLI runs on Wasm and Native. The separate log index example targets Wasm.
+共 319 个不同测试，四后端合计执行 1143 次。排序库支持全部四个后端，主命令行支持 Wasm 和 Native，独立日志索引示例使用 Wasm。
+There are 319 distinct tests and 1143 executions. All four targets run the library tests. The sorting CLI runs on Wasm and Native. The separate log index example targets Wasm.
 
 ```sh
 moon test scale_test.mbt --target wasm

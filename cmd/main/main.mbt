@@ -53,7 +53,8 @@ async fn write_report(json : Json, fail_check : Bool) -> Unit {
 /// Sorting, streaming checks and both reports share the line decoder.
 /// Read standard input (default or `-`) or one or more list files.
 async fn main {
-  match parse_env_args(@env.args()) {
+  let action = parse_env_args(@env.args())
+  match action {
     ShowHelp => @stdio.stdout.text.write_string("\{help_text()}\n")
     InvalidArg(msg) => {
       @stdio.stderr.text.write_string(
@@ -66,16 +67,27 @@ async fn main {
       let report = @moon_natsort.inspect_sequences(lines, expected?)
       write_report(@json.to_json(report), strict && !report.clean)
     }
-    Against(path, cfg, strict) => {
+    Against(path, cfg, strict) | AgainstFolders(path, cfg, strict) => {
       let expected = report_input([path], "expected list")
       let actual = report_input(cfg.files, "input")
-      let report = @moon_natsort.compare_manifests(
-        expected,
-        actual,
-        path_aware=cfg.mode == PathAware,
-        opts=cfg.opts,
-      )
-      write_report(@json.to_json(report), strict && !report.clean)
+      let path_aware = cfg.mode == PathAware
+      if action is AgainstFolders(_, _, _) {
+        let review = @moon_natsort.inspect_delivery(
+          expected,
+          actual,
+          path_aware~,
+          opts=cfg.opts,
+        )
+        write_report(@json.to_json(review), strict && !review.report.clean)
+      } else {
+        let report = @moon_natsort.compare_manifests(
+          expected,
+          actual,
+          path_aware~,
+          opts=cfg.opts,
+        )
+        write_report(@json.to_json(report), strict && !report.clean)
+      }
     }
     Run(cfg) => {
       let checker = if cfg.check { Some(OrderCheck::new(cfg)) } else { None }

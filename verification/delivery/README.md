@@ -13,14 +13,14 @@ An archive can have the right number of files and still lack its license. These 
 
 ## 接入自己的 CI / GitHub Actions
 
-在已有的构建任务里添加一个步骤。适用于 GitHub 托管的 Ubuntu 和 Windows，在前面准备好 MoonBit（含 `moonrun`）、Python 3.10+ 和 Bash。任务只需读取仓库的权限。使用 `actions/checkout` 时可设 `persist-credentials: false`。将示例中的 `<commit>` 换成审阅过的完整提交号。输入相对于调用方的工作目录。
+在已有的构建任务里添加一个步骤。适用于 GitHub 托管的 Ubuntu 和 Windows，在前面准备好 MoonBit（含 `moonrun`）、Python 3.10+ 和 Bash。任务只需读取仓库的权限。使用 `actions/checkout` 时可设 `persist-credentials: false`。示例已固定到本仓库 CI 使用的完整提交号，可直接复制。输入相对于调用方的工作目录。
 
-Add this step after your build, with MoonBit, Python 3.10+ and Bash available. Use `permissions: contents: read` for a read-only checkout. Replace `<commit>` with a [reviewed full commit SHA](https://docs.github.com/en/actions/reference/security/secure-use). This [composite action](../../action.yml) runs its own CLI from the action checkout. Both input paths belong to the caller.
+Add this step after your build, with MoonBit, Python 3.10+ and Bash available. Use `permissions: contents: read` for a read-only checkout. The example [pins a full commit SHA](https://docs.github.com/en/actions/reference/security/secure-use), also used by this repository to check the packaged sources. This [composite action](../../action.yml) runs its own CLI from the action checkout. Both input paths belong to the caller.
 
 ```yaml
 - name: Verify names before upload
   id: inventory
-  uses: taffynb66612-dev/moon_natsort@<commit>
+  uses: taffynb66612-dev/moon_natsort@a380702c997e9355f8a859385910ad49da32ee4a
   with:
     expected: ci/files.txt
     source: dist/release.zip

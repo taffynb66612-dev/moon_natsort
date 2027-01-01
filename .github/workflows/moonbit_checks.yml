@@ -142,8 +142,10 @@ jobs:
         run: |
           if [[ "$RUNNER_OS" == Windows ]]; then
             python -B verification/numbered/manifests.py --target both
+            python -B verification/numbered/folders.py --target both
           else
             python3 -B verification/numbered/manifests.py --target both
+            python3 -B verification/numbered/folders.py --target both
           fi
 
       - name: Check duplicate handling across two files
@@ -230,8 +232,16 @@ jobs:
         run: python3 case-studies/actions-logs/verify.py
 
       - name: Test the packaged module from an isolated consumer
+        id: payload
         if: runner.os == 'Linux'
         run: python3 verification/release.py
+
+      - name: Verify the packaged source using the pinned inventory action
+        if: runner.os == 'Linux'
+        uses: taffynb66612-dev/moon_natsort@a380702c997e9355f8a859385910ad49da32ee4a
+        with:
+          expected: verification/delivery/mooncakes.txt
+          source: ${{ steps.payload.outputs.archive }}
 
       - name: Build and exercise the extracted Native CLI
         if: runner.os == 'Linux' || runner.os == 'Windows'
