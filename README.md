@@ -583,6 +583,8 @@ For 1,024 or more rows, an identical prefix followed by a varying 1–9 digit fi
 
 The checkout can place regular attachment sets directly in their output slots, including a bounded number of duplicate copies. The [paired native replay](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/scale) checks both speedups and fallback costs against the published 0.5.0 archive. No public API changes.
 
+[定位验证 / Placement proof](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/placement) · MoonBit 与 Z3 检查升降序位置和下标安全，附越界反例。 [三套环境实测 / All 504 runs](https://github.com/taffynb66612-dev/moon_natsort/blob/main/verification/scale/samples/comparison.md) · The million-caption case ran 6.94–8.26× faster. A late fallback cost 24–31% more time on the million-row control.
+
 [多字段实测与 Linux 文件名验证 / Multi-field timings and Linux filename replay](https://github.com/taffynb66612-dev/moon_natsort/blob/main/verification/numbered/FIELDS.md) · `python3 -B verification/numbered/kernel.py`
 
 ```moonbit

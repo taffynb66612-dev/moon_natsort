@@ -1,0 +1,25 @@
+///|
+{{mutant}}
+
+///|
+test "one missing subtraction crosses the end of a real 4096-slot grid" {
+  assert_eq(grid_row(0, 128, true) * 32, 4064)
+  assert_eq(off_by_one(0, 128, true) * 32, 4096)
+}
+
+///|
+test "run the position theorem on both sides of a wrap" {
+  for h in 1..=20 {
+    for k in [5, 32] {
+      for low in [0, 13, 999999980] {
+        for d in 0..<h {
+          for col in 0..<k {
+            let id = low + d
+            assert_eq(position(low, id, h, k, col, false), d * k + col)
+            assert_eq(position(low + h - 1, id, h, k, col, true), (h - 1 - d) * k + col)
+          }
+        }
+      }
+    }
+  }
+}

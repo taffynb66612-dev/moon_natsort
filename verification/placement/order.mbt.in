@@ -1,0 +1,226 @@
+///|
+/// Between two IDs less than h apart the quotient changes at most once.
+pub fn one_turn(
+  d : Int32,
+  h : Int32,
+  a : Int32,
+  b : Int32,
+  delta : Int32,
+) -> Unit where {
+  proof_require: 0 < h && h <= 429496729,
+  proof_require: 0 <= a && a < h && 0 <= b && b < h,
+  proof_require: 0 <= delta && delta < h,
+  proof_require: d * h == delta + a - b,
+  proof_ensure: d == 0 || d == 1,
+} {
+  proof_assert -h < delta + a - b && delta + a - b < h + h
+  proof_assert -h < d * h && d * h < h + h
+  proof_assert d >= 0 && d < 2
+  ()
+}
+
+///|
+/// Relate the difference of two remainders to the actual ID distance.
+pub fn span(
+  low : Int32,
+  high : Int32,
+  h : Int32,
+) -> Unit where {
+  proof_require: h > 0 && h <= 429496729,
+  proof_require: 0 <= low && low <= high && high <= 999999999,
+  proof_require: high - low < h,
+  proof_ensure: high % h - low % h == high - low ||
+  high % h - low % h == high - low - h,
+} {
+  let q0 = low / h
+  let q1 = high / h
+  let r0 = low % h
+  let r1 = high % h
+  proof_assert 0 <= r0 && r0 < h && 0 <= r1 && r1 < h
+  proof_assert low == q0 * h + r0 && high == q1 * h + r1
+  let d = q1 - q0
+  proof_assert d * h == high - low + r0 - r1
+  one_turn(d, h, r0, r1, high - low)
+  ()
+}
+
+///|
+/// Bounds for the row-major layout under mathematical integers.
+pub fn index_of(
+  h : Int32,
+  k : Int32,
+  row : Int32,
+  column : Int32,
+) -> Int32 where {
+  proof_require: 0 < h && 5 <= k && k <= 32,
+  proof_require: 0 < h * k && h * k <= 2147483647,
+  proof_require: 0 <= row && row < h && 0 <= column && column < k,
+  proof_ensure: result => 0 <= result && result < h * k,
+  proof_ensure: result => result == row * k + column,
+} {
+  proof_assert 0 <= row * k && row * k <= h * k - k
+  row * k + column
+}
+
+///|
+/// No valid column can place a cell in its neighbor's row.
+pub fn block(
+  h : Int32,
+  k : Int32,
+  first : Int32,
+  row : Int32,
+  column : Int32,
+) -> Unit where {
+  proof_require: 0 < h && 5 <= k && k <= 32,
+  proof_require: 0 < h * k && h * k <= 2147483647,
+  proof_require: 0 <= first &&
+  first < h &&
+  0 <= row &&
+  row < h &&
+  0 <= column &&
+  column < k,
+  proof_ensure: (row >= first && row * k + column >= first * k) ||
+  (row < first && row * k + column < first * k),
+} {
+  if row < first {
+    proof_assert row * k <= first * k - k
+  } else {
+    proof_assert row * k >= first * k
+  }
+}
+
+///|
+/// Rotating whole rows preserves the within-row column rank.
+pub fn cells(
+  h : Int32,
+  k : Int32,
+  first : Int32,
+  row : Int32,
+  column : Int32,
+) -> Int32 where {
+  proof_require: 0 < h && 5 <= k && k <= 32,
+  proof_require: 0 < h * k && h * k <= 2147483647,
+  proof_require: 0 <= first &&
+  first < h &&
+  0 <= row &&
+  row < h &&
+  0 <= column &&
+  column < k,
+  proof_ensure: result => 0 <= result && result < h * k,
+  proof_ensure: result => {
+    (row >= first && result == (row - first) * k + column) ||
+    (row < first && result == (h - first + row) * k + column)
+  },
+} {
+  let cut = index_of(h, k, first, 0)
+  let pos = index_of(h, k, row, column)
+  block(h, k, first, row, column)
+  let result = rotated_slot(h * k, cut, pos)
+  let group = rotated_slot(h, first, row)
+  proof_assert result == group * k + column
+  result
+}
+
+///|
+/// Compose the real row function with the rotation. The final index is
+/// exactly the requested rank for either direction, including wraparound.
+pub fn position(
+  first : Int32,
+  id : Int32,
+  h : Int32,
+  k : Int32,
+  column : Int32,
+  descending : Bool,
+) -> Int32 where {
+  proof_require: h > 0 && h <= 429496729 && 5 <= k && k <= 32,
+  proof_require: 0 < h * k && h * k <= 2147483647 && 0 <= column && column < k,
+  proof_require: first >= 0 && first <= 999999999 && id >= 0 && id <= 999999999,
+  proof_require: (descending && id <= first && first - id < h) ||
+  (!descending && id >= first && id - first < h),
+  proof_ensure: result => 0 <= result && result < h * k,
+  proof_ensure: result => {
+    (descending && result == (first - id) * k + column) ||
+    (!descending && result == (id - first) * k + column)
+  },
+} {
+  let a = grid_row(first, h, descending)
+  let b = grid_row(id, h, descending)
+  let delta = if descending {
+    span(id, first, h)
+    first - id
+  } else {
+    span(first, id, h)
+    id - first
+  }
+  proof_assert (b >= a && delta == b - a) || (b < a && delta == h - a + b)
+  let result = cells(h, k, a, b, column)
+  proof_assert result == delta * k + column
+  result
+}
+
+///|
+/// One element's destination under a reversal of [start, stop).
+pub fn mirror(
+  start : Int32,
+  stop : Int32,
+  pos : Int32,
+  total : Int32,
+) -> Int32 where {
+  proof_require: 0 < total && total <= 2147483647,
+  proof_require: 0 <= start && start <= stop && stop <= total,
+  proof_require: 0 <= pos && pos < total,
+  proof_ensure: result => 0 <= result && result < total,
+  proof_ensure: result => {
+    ((pos < start || pos >= stop) && result == pos) ||
+    (start <= pos && pos < stop && result == start + (stop - 1 - pos))
+  },
+} {
+  if pos < start || pos >= stop {
+    pos
+  } else {
+    proof_assert 0 <= stop - 1 - pos && stop - 1 - pos < stop - start
+    start + (stop - 1 - pos)
+  }
+}
+
+///|
+/// Three reversals move every occupied slot (and every hole) to the
+/// destination used when updating the indices of extra copies.
+pub fn reverse_blocks(
+  total : Int32,
+  cut : Int32,
+  pos : Int32,
+) -> Unit where {
+  proof_require: 0 < total && total <= 2147483647,
+  proof_require: 0 <= cut && cut < total && 0 <= pos && pos < total,
+} {
+  let p = mirror(0, cut, pos, total)
+  let q = mirror(cut, total, p, total)
+  let dest = mirror(0, total, q, total)
+  let actual = rotated_slot(total, cut, pos)
+  proof_assert dest == actual
+  ()
+}
+
+///|
+/// Lexicographic order on (distance, column) is strict on distinct cells.
+/// Composed with position, this rules out aliasing of different keys.
+pub fn rank_order(
+  left : Int32,
+  a : Int32,
+  right : Int32,
+  b : Int32,
+  h : Int32,
+  k : Int32,
+) -> Unit where {
+  proof_require: 0 < h && 5 <= k && k <= 32,
+  proof_require: 0 < h * k && h * k <= 2147483647,
+  proof_require: 0 <= left && left < h && 0 <= right && right < h,
+  proof_require: 0 <= a && a < k && 0 <= b && b < k,
+  proof_require: left < right || (left == right && a < b),
+  proof_ensure: left * k + a < right * k + b,
+} {
+  if left < right {
+    proof_assert left * k + k <= right * k
+  }
+}

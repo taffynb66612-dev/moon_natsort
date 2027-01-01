@@ -4,13 +4,21 @@
 
 A numbered shot may have the same 20 language tracks as every other shot. The checkout ranks the distinct tails once and writes each name to a slot. Both builds use the public sorted-copy API. Library consumers need no additional tools or dependencies.
 
-[实现 / Implementation](../../grid.mbt) · [边界和穷举测试 / Tests](../../grid_wbtest.mbt) · [独立 BigInt 校验 / Differential model](../../scripts/test-order-model.mjs) · [本机实测 / Recorded trials](samples/windows-zig/results.md)
+[实现 / Implementation](../../grid.mbt) · [边界和穷举测试 / Tests](../../grid_wbtest.mbt) · [独立 BigInt 校验 / Differential model](../../scripts/test-order-model.mjs) · [三套环境 / Recorded trials](samples/comparison.md)
 
-## 一台机器上的结果 / Local comparison
+## 三套环境的结果 / Paired native results
 
-2027-01-01，Windows 11 x64，moonc 1.0.0-rc3，Native release，Zig cc。在百万行字幕上，排序中位耗时从 1,578.80 ms 降到 191.21 ms，进程峰值从 92.03 MiB 降到 80.42 MiB。末行才遇到第 65 条额外副本时，耗时从 642.78 ms 增至 819.92 ms。预算内可在原输出中修复，超出预算需要重排。稀疏编号和双字段对照没有一致收益。
+2027-01-01，`moonc 1.0.0-rc3`，Native release。下表是同一组 100 万行合成字幕名，在每套环境各跑六对所得的中位数。用同一个环境中的 0.5.0 与新实现比较。峰值含输入和运行时。
 
-On this Windows machine the million-caption case sped up by 8.26×. In the deliberately late fallback, the checkout took 28% longer. See the [full results](samples/windows-zig/results.md), [raw CSV](samples/windows-zig/trials.csv) and [build fingerprints](samples/windows-zig/environment.json). These are local measurements on synthetic filenames.
+| 环境 / Runner | 耗时 / ms | 加速 / Speedup | 峰值 / MiB | 逐次记录 / Trials |
+| --- | ---: | ---: | ---: | --- |
+| [Ubuntu x64](samples/github-linux/results.md) | 256.94 → 35.30 | 7.28× | 79.39 → 64.25 | [CSV](samples/github-linux/trials.csv) · [环境](samples/github-linux/environment.json) |
+| [Windows Server x64](samples/github-windows/results.md) | 639.96 → 92.24 | 6.94× | 92.49 → 80.93 | [CSV](samples/github-windows/trials.csv) · [环境](samples/github-windows/environment.json) |
+| [Windows 11 x64 · Zig cc](samples/windows-zig/results.md) | 1,578.80 → 191.21 | 8.26× | 92.03 → 80.42 | [CSV](samples/windows-zig/trials.csv) · [环境](samples/windows-zig/environment.json) |
+
+**何时更慢** · 末行才遇到第 65 条额外副本时，必须回到通用分组，百万行耗时分别增加约 24%、31%、28%。稀疏编号和双字段对照也没有一致收益。[全部工作量和每对的波动范围](samples/comparison.md) 包含所有 504 次进程测量。
+
+The hosted records come from [run 53084016708](https://github.com/taffynb66612-dev/moon_natsort/actions/runs/53084016708) at [89eea87](https://github.com/taffynb66612-dev/moon_natsort/tree/89eea875c00f93427d308033dfe593cc62f4425d). All three replays used the same production source and probe fingerprints. The million-caption case won all six pairs in each environment. With an extra copy exceeding the budget on the final row the new path lost every pair. These measurements concern synthetic workloads only. See the [placement proof and its limits](../placement/README.md).
 
 ## 三步复现 / Reproduce
 
@@ -19,12 +27,13 @@ On this Windows machine the million-caption case sped up by 8.26×. In the delib
 Run in a checkout on Linux or Windows with MoonBit, a native compiler and Python 3. On Windows use `python` in place of `python3`. Use a fresh output directory for each run. Only a full comparison without `--archive` fetches the reference package.
 
 ```sh
+python3 -B verification/scale/recorded.py
 python3 -B verification/scale/run.py --smoke
 python3 -B verification/scale/run.py --capture _build/my-run
 python3 -B verification/scale/run.py --check _build/my-run
 ```
 
-- `--smoke` 用 7 组 1 万行样本检查当前源码。`--check verification/scale/samples/windows-zig` 可离线复算仓库中的 168 条实测记录。
+- `--smoke` 用 7 组 1 万行样本检查当前源码。`recorded.py` 离线复算三套环境，检查测量顺序、生产源码指纹、所有中位数和配对比值范围。
 - `--capture` 对每种工作量分别跑 10 万和 100 万行，各六对。双方各用三个先手和三个后手。两版分别构建，相同的 [MoonBit 驱动](probe/main.mbt) 每次在新进程运行。输入按 `(997 × i + 1034) mod n` 置换，997 与三种规模都互质。排序后按整数名次逐条检查结果和原输入，无需再调用待测比较器。
 - `--smoke` runs seven 10k cases against the checkout. A capture runs six alternating pairs per size and case in fresh processes. An independent integer rank generates every expected output and the original permutation. A wrong result, changed input, missing record or invalid measurement fails the run. Timing is never a pass criterion.
 

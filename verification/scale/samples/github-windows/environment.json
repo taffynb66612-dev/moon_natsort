@@ -1,0 +1,14 @@
+{
+  "platform": "Windows",
+  "os_version": "2025Server",
+  "machine": "AMD64",
+  "toolchain": [
+    "moon 0.1.20261218 (6ec65ea 2026-12-18)",
+    "moonc v1.0.0-rc3+59b6157b9 (2026-12-22)",
+    "moonrun 0.1.20261218 (6ec65ea 2026-12-18)"
+  ],
+  "release_zip": "40f4c9494c13a2e340719bed531288a70ba11fbe42a456d815da972990b3ae95",
+  "release_sources": "ab3d234894573866bba65ff70dbda9afd84f7db05e2041bb28cd1a61ba8ed8ac",
+  "checkout_sources": "fa59d484711ff9febf81feb7d38fe61b99d9522a7f68a876331cc2c1f368ac9d",
+  "probe": "58ed1f0cbc120bc6934cbb13b4505a75ff911b3d6e5890f95ae8d6bbaf088e92"
+}

@@ -89,7 +89,21 @@ jobs:
             python3 -B verification/scale/test_run.py
             python3 -B verification/scale/run.py --smoke
             python3 -B verification/scale/run.py --check verification/scale/samples/windows-zig
+            python3 -B verification/scale/recorded.py
           fi
+
+      - name: Verify placement contracts and execute the off-by-one counterexample
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive=z3-4.15.3-x64-glibc-2.39
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/z3.zip" \
+            "https://github.com/Z3Prover/z3/releases/download/z3-4.15.3/$archive.zip"
+          echo "94549c5e31a75b9c543fe6eea8f32927054765c2e92e696d2d6dde0eedf348a1  $RUNNER_TEMP/z3.zip" | sha256sum --check -
+          unzip -q "$RUNNER_TEMP/z3.zip" -d "$RUNNER_TEMP"
+          export PATH="$RUNNER_TEMP/$archive/bin:$PATH"
+          python3 -B verification/placement/verify.py
 
       - name: Recompute all recorded medians without timing thresholds
         if: runner.os == 'Linux'

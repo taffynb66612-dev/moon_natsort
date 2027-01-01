@@ -1,0 +1,21 @@
+///|
+{{grid_row}} where {
+  proof_require: id >= 0 && id <= 999999999,
+  proof_require: height > 0 && height <= 429496729,
+  proof_ensure: result => 0 <= result && result < height,
+  proof_ensure: result => {
+    (descending && result == height - 1 - id % height) ||
+    (!descending && result == id % height)
+  },
+} {{grid_row_body}}
+
+///|
+{{rotated_slot}} where {
+  proof_require: total > 0 && total <= 2147483647,
+  proof_require: 0 <= cut && cut < total && 0 <= pos && pos < total,
+  proof_ensure: result => 0 <= result && result < total,
+  proof_ensure: result => {
+    (pos >= cut && result == pos - cut) ||
+    (pos < cut && result == total - cut + pos)
+  },
+} {{rotated_slot_body}}
