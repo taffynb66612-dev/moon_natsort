@@ -7,7 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2027-01-01
+
+### Compatibility
+- Keep the 0.6.0 public interface, natural comparison rules, stable ties and CLI exit codes. No new runtime dependency or migration is required.
+- Install with `moon add taffynb66612-dev/moon_natsort@0.7.0`. Existing consumers can use `moon add --upgrade taffynb66612-dev/moon_natsort@0.7.0`. The package contains 282 library tests and 49 CLI tests. The complete repository has 360 distinct tests.
+
 ### Added
+- Exercise a shuffled 5,000-path attachment example from the README using the public API in both directions. The release check runs the example in a separate consumer on all four targets. [#95](https://github.com/taffynb66612-dev/moon_natsort/issues/95)
 - Include the fifth study on three machines. Keep all 5,832 individual timings and make the independent 252-process Windows 11 comparison available on the seven matching million-row datasets. Download the two CSVs separately. [#93](https://github.com/taffynb66612-dev/moon_natsort/issues/93)
 - Compare the same checkout directly with Mooncakes 0.5.0 or 0.6.0 in the online and offline Native viewer. The first four studies retain 3,960 process measurements. Filter slower medians before rounding and export either comparison with its source revision. [#89](https://github.com/taffynb66612-dev/moon_natsort/issues/89)
 - Run the Wasm and Native CLI against integer-ranked paths at ten offsets. Check stable ties, unique representatives, reverse order, mixed separators, BOM and cross-file diagnostics in CI.
