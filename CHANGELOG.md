@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Trace missing folders and the first affected lines in the bilingual [delivery tool](https://taffynb66612-dev.github.io/moon_natsort/delivery.html?sample=rust). Replay 37,572 public Rust filenames with 777 simulated substitutions, repair just those slots, undo, and export rows or a folder review offline. Cross-check the real CLI against the embedded worker and independent line ranges.
 - Find absent directory groups with `inspect_delivery`, `--against FILE --folders` and the `inspectDelivery` web export. Preserve the original row-level verdict, names, copy counts and strict exit status. Test eight option combinations against an independent prefix scan and run the new example from an isolated source package.
 - Support name-only Unix symlink entries in ZIPs with explicit opt-in. Keep strict defaults and [replay three public source archives](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/delivery).
 - Check ZIP or directory inventories in other repositories with the [delivery action](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/delivery). Report only aggregate counts and fail on mismatches.

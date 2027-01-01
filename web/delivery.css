@@ -220,3 +220,53 @@ footer a:first-child { margin-right: auto }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important }
 }
+
+.hint a { color: var(--green); margin-left: 10px }
+.hint #repair { display: inline-flex; margin-inline: 6px 0; padding: 3px 10px; color: #9d3004; background: #ffebdc; text-decoration: none }
+.hint #repair:enabled:hover { background: #ffddc4 }
+#description { display: flex; flex-wrap: wrap; gap: 2px 0 }
+#description span { white-space: nowrap }
+#description span + span::before { content: '·'; padding-inline: 8px }
+.overview {
+  display: flex; align-items: center; gap: 13px; padding: 4px 15px 6px;
+  font-size: 13px; line-height: 1.6; color: var(--green); border-top: 1px solid #f1f1ec;
+}
+.overview .track { flex: 1; position: relative; height: 8px; background: #ddebe3; border-radius: 2px; overflow: hidden }
+.track i { position: absolute; height: 100%; min-width: 3px; background: #e14d17 }
+#actualOverview i { background: #b17711 }
+.overview button { color: var(--rust); padding: 3px 0; min-height: 30px; white-space: nowrap; font-weight: 550 }
+#actualOverview button { color: #865506 }
+.overview > span:last-child { padding-block: 5px }
+#groups { padding: 13px 22px; background: #fff6ee; border-top: 1px solid #f5dbcb }
+.groupHead, #groupList li, .groupNav { display: flex; align-items: center; gap: 9px }
+.groupHead svg { width: 19px; height: 19px; fill: none; stroke: var(--rust); stroke-width: 1.9; stroke-linejoin: round }
+.groupHead h3 { margin: 0; font-size: 15px; font-weight: 690 }
+#groupList { list-style: none; padding: 0; margin-top: 3px }
+#groupList li { flex-wrap: wrap; gap: 4px 16px; padding: 4px 0 }
+#groupList li + li { border-color: #f5dbcb }
+#groupList code { font: 650 16px/1.5 var(--mono); overflow-wrap: anywhere; white-space: pre-wrap; color: #903207 }
+#groupList span { font-size: 14px; color: #5d5147 }
+#groups button { color: var(--rust); padding: 4px 2px; font-size: 13px; font-weight: 590 }
+#groupList button, #reviewJSON { margin-left: auto }
+#reviewJSON { text-decoration: underline; text-underline-offset: 3px }
+.groupNav { justify-content: center; gap: 14px; font-size: 14px; margin-top: 7px }
+@media (max-width: 720px) {
+  .overview { gap: 9px; padding: 4px 12px 8px; font-size: 12px }
+  #groups { padding: 12px 15px }
+  #groupList li { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 4px }
+  #groupList code { grid-column: 1/-1; font-size: 15px }
+  #groupList span { font-size: 13px }
+  .groupHead { flex-wrap: wrap; gap: 5px }
+  .groupHead h3 { font-size: 14px }
+  #groups button { font-size: 12px }
+}
+
+@media (max-width: 580px) {
+  .intro p { text-wrap: balance }
+  .samples { display: grid; grid-template-columns: 1fr 1fr; gap: 7px }
+  .samples button { min-height: 36px }
+  .privacy { grid-column: 1/-1 }
+  #description span:first-child { flex-basis: 100% }
+  #description span:nth-child(2)::before { display: none }
+  .hint #repair { margin-block: 4px }
+}

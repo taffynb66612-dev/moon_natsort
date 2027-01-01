@@ -10,3 +10,8 @@ moon.pkg text eol=lf
 /README.md text eol=lf
 /CHANGELOG.md text eol=lf
 /LICENSE text eol=lf
+
+# Preserve the compressed public filename list and upstream notices.
+/verification/rust_ui/paths.txt.gz binary
+/verification/rust_ui/LICENSE-MIT text eol=lf
+/verification/rust_ui/COPYRIGHT text eol=lf

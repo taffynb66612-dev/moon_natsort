@@ -33,9 +33,9 @@ function links(compare, input, result) {
 self.onmessage = async ({ data }) => {
   const { revision, expected, actual, paths, fold, reverse } = data
   try {
-    const { compareManifests, compareLines } = await engine
-    const report = JSON.parse(compareManifests(expected, actual, paths, fold, reverse))
-    self.postMessage({ revision, report, pairs: links(compareLines, data, report) })
+    const { inspectDelivery, compareLines } = await engine
+    const { report, missing_folders } = JSON.parse(inspectDelivery(expected, actual, paths, fold, reverse))
+    self.postMessage({ revision, report, missing_folders, pairs: links(compareLines, data, report) })
   } catch {
     self.postMessage({ revision, failed: true })
   }

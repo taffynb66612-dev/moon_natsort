@@ -45,3 +45,23 @@ python3 -B verification/numbered/folders.py --target both
 ```
 
 [白盒穷举](../../folders_wbtest.mbt)在八个短字符串的所有 256 × 256 组子集间，逐项比较覆盖长度与直接枚举的结果。[黑盒测试](../../folders_test.mbt)覆盖一万层目录和原始行号。[独立 Python 对照](folders.py)逐条扫描实交前缀，核对 Wasm 与 Native 的八种选项组合、完整 JSON 和退出码。穷举只覆盖有限输入，不能替代上述推理。
+
+## 测试能识别什么错误 / Fault injection
+
+```sh
+python3 -B verification/numbered/folder_mutations.py
+```
+
+[复核程序](folder_mutations.py)先在临时副本中运行目录测试，再每次只改动一条算法规则。下表记录原始 14 项 Wasm 测试的结果。源码恢复后 14 项全部重新通过。每次在独立的原始内容上做替换，程序不会写入工作树。
+
+| 故意引入的错误 / Injected fault | 触发失败的测试 / Tests that failed |
+| --- | ---: |
+| 漏掉从右向左的扫描 / Omit the reverse sweep | 7 |
+| 漏掉从左向右的扫描 / Omit the forward sweep | 3 |
+| 不用相邻公共前缀约束传播长度 / Ignore the edge cap | 2 |
+| 把分隔符前的同名片段算进目录 / Include the boundary | 1 |
+| 使用默认长度优先顺序 / Use shortlex order | 3 |
+| 把同名副本算成不同名称 / Count copies as distinct | 1 |
+| 把原始首行写成末行 / Take the latest line | 9 |
+
+CI checks the clean code, all seven single changes and the restored code. Each variant must compile, run the full selection and trigger an assertion. A build failure or timeout fails this check. The table reports the original results, not fixed failure-count thresholds. These are targeted regression checks, not a guarantee against every possible defect.

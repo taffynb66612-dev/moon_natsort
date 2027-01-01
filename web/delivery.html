@@ -70,6 +70,7 @@
       <button data-sample="delivery" data-t="sample">素材交付</button>
       <button data-sample="paths" data-t="pathsSample">跨平台路径</button>
       <button data-sample="catalogs" data-t="catalogs">公开目录 · 39,504</button>
+      <button data-sample="rust" data-t="rust">Rust · 37,572</button>
       <span class="privacy"><svg><use href="#shield"/></svg><span data-t="privacy">本地核对，清单不上传</span></span>
     </div>
     <section class="box" aria-label="Manifests" data-tip="lists">
@@ -92,6 +93,7 @@
             <textarea id="expected" rows="6" wrap="off" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="limit"></textarea>
             <div class="preview" id="expectedPreview" tabindex="0" role="list" hidden><div></div></div>
           </div>
+          <div id="expectedOverview" class="overview" hidden></div>
         </div>
         <div class="bridge">
           <button id="swap" data-tip="swap"><svg><use href="#flip"/></svg></button>
@@ -115,6 +117,7 @@
             <textarea id="actual" rows="6" wrap="off" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="limit"></textarea>
             <div class="preview" id="actualPreview" tabindex="0" role="list" hidden><div></div></div>
           </div>
+          <div id="actualOverview" class="overview" hidden></div>
         </div>
       </div>
       <div class="settings">
@@ -131,7 +134,7 @@
     <section id="results" class="box report" hidden>
       <div class="summary">
         <div>
-          <h2 id="verdict"></h2>
+          <h2 id="verdict" aria-live="polite"></h2>
           <p id="description"></p>
         </div>
         <div class="actions">
@@ -139,6 +142,18 @@
           <button id="json"><svg><use href="#save"/></svg><span data-t="json">导出 JSON</span></button>
         </div>
       </div>
+      <section id="groups" hidden aria-labelledby="groupTitle">
+        <div class="groupHead">
+          <svg aria-hidden="true"><use href="#folder"/></svg>
+          <h3 id="groupTitle"></h3>
+          <button id="reviewJSON" data-t="reviewJSON"></button>
+        </div>
+        <ol id="groupList"></ol>
+        <div class="groupNav" id="groupNav">
+          <button id="groupPrev" data-t="prev"></button><span id="groupPage"></span>
+          <button id="groupNext" data-t="next"></button>
+        </div>
+      </section>
       <div id="details">
         <div id="filters" data-tip="filter" role="group"></div>
         <ol id="findings"></ol>
@@ -164,11 +179,12 @@
         </div>
       </div>
     </section>
-    <details><summary data-t="rules"></summary><p data-t="ruleText"></p><p data-t="reportInfo"></p></details>
+    <details><summary data-t="rules"></summary><p data-t="ruleText"></p><p data-t="reportInfo"></p><p data-t="groupHelp"></p></details>
     <details><summary data-t="license"></summary><pre>{{licenses}}</pre></details>
   </main>
   <footer class="wrap">
     <a target="_blank" rel="noopener noreferrer" href="https://github.com/taffynb66612-dev/moon_natsort">moon_natsort · MIT ↗</a>
+    <a target="_blank" rel="noopener noreferrer" href="https://github.com/taffynb66612-dev/moon_natsort/issues/new?template=delivery-feedback.md" data-t="feedback"></a>
     <a target="_blank" rel="noopener noreferrer" href="https://github.com/taffynb66612-dev/moon_natsort/issues" data-t="issues"></a>
     <a target="_blank" rel="noopener noreferrer" href="https://github.com/taffynb66612-dev/moon_natsort/blob/main/verification/numbered/README.md#delivery-manifests" data-t="evidence"></a>
   </footer>
