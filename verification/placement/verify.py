@@ -12,9 +12,9 @@ HERE = Path(__file__).resolve().parent
 GRID = HERE.parents[1] / 'grid.mbt'
 TARGETS = {
     'order': ('grid_row rotated_slot one_turn span index_of block cells position mirror reverse_blocks rank_order link_copies '
-              'insertion_end shift_suffix tail_destination cell_starts next_position first_vacancy rollback_tails'),
+              'insertion_end shift_suffix tail_destination cell_starts next_position first_vacancy rollback_tails read_digits'),
     'machine': ('grid_row rotated_slot raw_index machine_cell backfill off_by_one '
-                'spill_index source_row spill_write link_copies insertion_end shift_suffix tail_destination cell_starts next_position first_vacancy rollback_tails'),
+                'spill_index source_row spill_write link_copies insertion_end shift_suffix tail_destination cell_starts next_position first_vacancy rollback_tails read_digits'),
 }
 PROVER = '4.15.3'
 
@@ -179,6 +179,40 @@ def insert_vacancy_loops(source):
     return source
 
 
+def digit_loop():
+    """Keep the production bound, updates and evaluation order on a digit slice."""
+    text = GRID.with_name('partition.mbt').read_text('utf-8')
+    function, = re.findall(r'^fn primary_number\([^{}]*?\) -> PrimaryNumber \{(.*?)^\}', text, re.M | re.S)
+    predicate = GRID.with_name('natsort.mbt').read_text('utf-8')
+    if "fnis_ascii_digit_unit(u:UInt16)->Bool{u>='0'&&u<='9'}" not in re.sub(r'\s+', '', predicate):
+        raise ValueError('Review the ASCII digit domain')
+    _, marker, loop = function.partition('  for pos = ')
+    if not marker:
+        raise ValueError('Missing primary digit loop')
+    loop = marker + loop.rstrip()
+    # The model starts at the first digit and ends immediately after
+    # the run. Every element of the slice is a widened UInt16 in 48..57.
+    # Project the result onto the value field. Tests check offsets.
+    changes = [
+        (r'\s*&&\s*is_ascii_digit_unit\(name\[pos\]\)', ''),
+        (r'name\[pos\]\.to_int\(\)', 'name[pos]'),
+        (r'break \{ value: -1, end: 0, \}', 'break -1'),
+        (r'\{ value, end: pos, \}', 'value'),
+    ]
+    for pattern, replacement in changes:
+        loop, count = re.subn(pattern, replacement, loop)
+        if count != 1:
+            raise ValueError(f'Review the primary digit projection: {pattern}')
+    return loop
+
+
+def digit_source():
+    template = (HERE / 'digits.mbt.in').read_text('utf-8')
+    if template.count('{{digit_loop}}') != 1:
+        raise ValueError('Expected one primary number loop')
+    return template.replace('{{digit_loop}}', digit_loop())
+
+
 def config(home, solver, negative):
     # The same Why3 driver as the CLI. Use a relative executable name on
     # Windows so the solver subprocess can also work under a Unicode home.
@@ -293,6 +327,7 @@ def main():
             source += '\n' + insert_count_loops(counts)
             vacancies = (HERE / 'vacancies.mbt.in').read_text('utf-8')
             source += '\n' + insert_vacancy_loops(vacancies)
+            source += '\n' + digit_source()
             source = source.replace('{{mutant_header}}', 'pub ' + header)
             source = source.replace('{{mutant_body}}', '{' + body)
             if 'proof_axiomatized' in source:
@@ -326,9 +361,16 @@ def main():
         skip = search.replace('slot = start;', 'slot = start + 1;')
         signature = 'fn skip_first(out : FixedArray[Int32], start : Int32, stop : Int32) -> Int32 '
         test = test.replace('{{skip_first}}', signature + skip)
+        # Accepting ten digits can produce identifiers outside the grid
+        # contract before a multiplication even overflows the machine.
+        loop = digit_loop()
+        if loop.count('pos - start >= 9') != 1:
+            raise ValueError('Review the digit-limit witness')
+        wrong = loop.replace('pos - start >= 9', 'pos - start >= 10')
+        test = test.replace('{{too_wide}}', wrong)
         (root / 'order/witness_wbtest.mbt').write_text(test, encoding='utf-8')
         subprocess.run(['moon', 'test', '--target', 'wasm'], cwd=root / 'order', check=True)
-        print('Executable counterexamples: cell 4096 instead of 4064, a dropped predecessor, an overwritten tag, a stalled cursor and a skipped vacancy.')
+        print('Executable counterexamples: cell 4096 instead of 4064, a dropped predecessor, an overwritten tag, a stalled cursor, a skipped vacancy and a ten-digit ID.')
 
 
 if __name__ == '__main__':

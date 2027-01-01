@@ -1,4 +1,62 @@
 ///|
+const MaxAttachmentUnits : Int32 = 96
+
+///|
+/// A single UTF-16 unit often distinguishes all file types after a
+/// shared dot. This projection only selects a candidate. Always verify
+/// the whole spelling, including the length, before accepting the rank.
+priv struct TailIndex {
+  offset : Int32
+  slots : FixedArray[Int32]
+  keys : FixedArray[StringView]
+}
+
+///|
+fn tail_index(ranks : Map[StringView, Int32]) -> TailIndex? {
+  let keys : FixedArray[StringView] = FixedArray::make(ranks.length(), "")
+  let mut width = MaxAttachmentUnits
+  for tail, column in ranks {
+    keys[column] = tail
+    width = width.min(tail.length())
+  }
+  guard width > 0 else { return None }
+  // A collision in the low seven bits disqualifies this offset. A
+  // dictionary with no usable position keeps the ordinary map lookup.
+  let slots = FixedArray::make(128, -1)
+  for offset in 0..<width {
+    let mut collision = false
+    for column, tail in keys {
+      let bucket = tail[offset].to_int() & 127
+      if slots[bucket] != -1 {
+        collision = true
+        break
+      }
+      slots[bucket] = column
+    }
+    if !collision {
+      return Some({ offset, slots, keys, })
+    }
+    for tail in keys {
+      slots[tail[offset].to_int() & 127] = -1
+    }
+  }
+  None
+}
+
+///|
+fn tail_rank(
+  ranks : Map[StringView, Int32],
+  shortcut : TailIndex?,
+  tail : StringView,
+) -> Int32? {
+  guard shortcut is Some(index) else { return ranks.get(tail) }
+  guard tail.length() > index.offset else { return None }
+  let column = index.slots[tail[index.offset].to_int() & 127]
+  guard column >= 0 && index.keys[column] == tail else { return None }
+  Some(column)
+}
+
+///|
 /// In a complete delivery each numbered shot has exactly one file per
 /// attachment. Sample only to propose the vocabulary. The scatter checks
 /// every key and bounds the ID span before returning any result.
@@ -18,8 +76,10 @@ fn attachment_ranks(
     // Start the spaced probes at one stride so row zero counts once.
     let row = if i < 32 { i } else { (i - 31) * (items.length() / 32) }
     let name = items[row]
-    let (id, end) = primary_number(prefix, name)
-    guard id >= 0 && name.length() - end <= 96 else { return None }
+    let { value: id, end, } = primary_number(prefix, name)
+    guard id >= 0 && name.length() - end <= MaxAttachmentUnits else {
+      return None
+    }
     low = low.min(id)
     high = high.max(id)
     let tail = name[end:]
@@ -330,7 +390,7 @@ fn seed_cells(
   let columns = ranks.length()
   let rows = items.length() / columns
   for i in 0..<stop {
-    let (id, end) = primary_number(prefix, items[i])
+    let { value: id, end, } = primary_number(prefix, items[i])
     let column = ranks[items[i][end:]]
     let cell = grid_row(id, rows, descending) * columns + column
     cells[i] = cell
@@ -423,7 +483,7 @@ fn fill_attachment_rows(
   let placed = FixedArray::make(rare.length(), 0)
   let ready = []
   for i, name in rare {
-    let (id, end) = primary_number(prefix, name)
+    let { value: id, end, } = primary_number(prefix, name)
     let base = grid_row(id, rows, opts.descending) * columns
     let stop = base + columns
     let slot = first_vacancy(out, base, stop)
@@ -463,6 +523,7 @@ fn grid_copy(
   // Every accepted name contains an ASCII digit. The empty sentinel
   // cannot be a legitimate file, so no occupancy bitmap is needed.
   let out = Array::make(n, "")
+  let shortcut = tail_index(ranks)
   let copies = []
   let rare = []
   let extras : Map[StringView, Bool] = Map([])
@@ -477,10 +538,12 @@ fn grid_copy(
   let mut fixed = true
   let mut padded = false
   let start = prefix.length()
-  let (_, initial_end) = primary_number(prefix, items[0])
+  let initial_end = primary_number(prefix, items[0]).end
   for row, name in items {
-    let (id, end) = primary_number(prefix, name)
-    guard id >= 0 && name.length() - end <= 96 else { return None }
+    let { value: id, end, } = primary_number(prefix, name)
+    guard id >= 0 && name.length() - end <= MaxAttachmentUnits else {
+      return None
+    }
     low = low.min(id)
     high = high.max(id)
     guard high - low < rows else { return None }
@@ -489,7 +552,7 @@ fn grid_copy(
     fixed = fixed && end == initial_end
     padded = padded || (end - start > 1 && name[start] == '0')
     guard fixed || !padded else { return None }
-    let column = match ranks.get(name[end:]) {
+    let column = match tail_rank(ranks, shortcut, name[end:]) {
       Some(column) => column
       None => {
         // Cache only proven non-aliases, up to the sampled width. Alias

@@ -94,10 +94,12 @@ jobs:
             python -B verification/scale/test_run.py
             python -B verification/scale/run.py --smoke
             python -B verification/scale/replay_cli.py --target both
+            python -B verification/scale/uneven.py --target both
           else
             python3 -B verification/scale/test_run.py
             python3 -B verification/scale/run.py --smoke
             python3 -B verification/scale/replay_cli.py --target both
+            python3 -B verification/scale/uneven.py --target both
             python3 -B verification/scale/run.py --check verification/scale/samples/windows-zig
             python3 -B verification/scale/recorded.py
           fi

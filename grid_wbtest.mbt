@@ -163,7 +163,7 @@ test "grid: a valid suffix first seen after sampling must not get a guessed rank
     attachment_ranks(rows, "clip", true, Options::default()) is Some(_),
   )
   let sampled = attachment_ranks(rows, "clip", true, Options::default()).unwrap()
-  let (_, end) = primary_number("clip", rows[last])
+  let end = primary_number("clip", rows[last]).end
   assert_false(sampled.contains(rows[last][end:]))
   check_grid(rows, "clip", true, paths=true)
   assert_eq(sorted_paths(rows).filter(name => name == rows[last]).length(), 1)
@@ -899,4 +899,190 @@ test "grid: equally sampled outliers cannot be split to invent a width" {
   }
   assert_true(attachment_ranks(rows, "clip", false, Options::default()) is None)
   check_grid(rows, "clip", false)
+}
+
+///|
+test "primary number: UTF-16 boundaries, padding, and exactly nine digits" {
+  let prefix = "项目🎬/片段"
+  for
+    (digits, expected) in [
+      ("0", 0),
+      ("000000000", 0),
+      ("000000017", 17),
+      ("12345678", 12345678),
+      ("999999999", 999999999),
+    ] {
+    for suffix in ["", "１２3", "💡.exr", "/shot9"] {
+      let text = prefix + digits + suffix
+      let parsed = primary_number(prefix[:], text)
+      assert_eq(parsed.value, expected)
+      assert_eq(parsed.end, prefix.length() + digits.length())
+      assert_eq(text[parsed.end:].to_owned(), suffix)
+    }
+  }
+}
+
+///|
+test "primary number: fail before an invalid digit offset or overflow" {
+  let prefix = "目录/镜头"
+  for
+    name in [
+      "",
+      prefix,
+      prefix + "１2",
+      prefix + "🎬7",
+      "目录/镜子123",
+      prefix + "0000000000",
+      prefix + "9999999990.mov",
+      prefix + "8".repeat(5000),
+    ] {
+    let parsed = primary_number(prefix[:], name)
+    assert_eq(parsed.value, -1)
+    assert_eq(parsed.end, 0)
+  }
+}
+
+///|
+test "grid: uneven duplicate counts keep the first spelling across normalized paths" {
+  let n = 10000
+  let kinds = ["exr", "json", "png", "txt", "xml"]
+  let aliases = ["EXR", "JSON", "PNG", "TXT", "XML"]
+  let rows = Array::makei(n, i => {
+    let j = (65537 * i + 3103) % n
+    let lane = match j % 16 {
+      0 => 0
+      1 | 2 => 1
+      3 | 4 | 5 | 6 | 7 => 2
+      _ => 3
+    }
+    let slot = (4 * (j / 16) + lane) * 4 + 3
+    let id = 999998000 + slot / 5
+    let k = slot % 5
+    let tail = if i > n / 4 && i % 79 == 4 {
+      "\\" + aliases[k]
+    } else {
+      "/" + kinds[k]
+    }
+    "交付🎬/片段\{id}\{tail}"
+  })
+  for descending in [false, true] {
+    check_grid(
+      rows,
+      "交付🎬/片段",
+      true,
+      paths=true,
+      opts=Options::new(ignore_case=true, descending~),
+    )
+  }
+}
+
+///|
+fn tail_dictionary(keys : Array[String]) -> Map[StringView, Int32] {
+  let ranks : Map[StringView, Int32] = Map([])
+  for column, key in keys {
+    ranks[key[:]] = column
+  }
+  ranks
+}
+
+///|
+test "tail index: exact matches only, even when a bucket and length collide" {
+  let ranks = tail_dictionary(five_files())
+  let shortcut = tail_index(ranks)
+  assert_eq(shortcut.unwrap().offset, 1)
+  for i, text in five_files() {
+    assert_eq(tail_rank(ranks, shortcut, text[:]), Some(i))
+  }
+  // U+0170 and 'p' have the same low seven bits. A hit on the
+  // discriminating unit alone would silently treat all of these as PNG.
+  for
+    other in [
+      "", ".", ".p", ".png1", "xpNg", "xpng", ".pngx", ".Űng", ".p🐇", ".PNG",
+    ] {
+    assert_eq(tail_rank(ranks, shortcut, other[:]), None)
+  }
+}
+
+///|
+test "tail index: recover from every earlier collision and use the last allowed unit" {
+  let prefix = "x".repeat(95)
+  let labels = ["a", "b", "c", "d", "e"]
+  let names = labels.map(x => prefix + x)
+  let ranks = tail_dictionary(names)
+  let shortcut = tail_index(ranks)
+  assert_eq(shortcut.unwrap().offset, 95)
+  for i, name in names {
+    assert_eq(tail_rank(ranks, shortcut, name[:]), Some(i))
+  }
+  assert_eq(tail_rank(ranks, shortcut, prefix[:]), None)
+  assert_eq(tail_rank(ranks, shortcut, (prefix + "z")[:]), None)
+}
+
+///|
+test "tail index: non-projectable dictionaries keep exact map lookup" {
+  for
+    names in [
+      ["", ".x", ".z", ".c", ".d"],
+      [".aa", ".ab", ".ba", ".bb", ".cc"],
+      [".png", ".Űng", ".txt", ".exr", ".xml"],
+    ] {
+    let ranks = tail_dictionary(names)
+    let shortcut = tail_index(ranks)
+    assert_true(shortcut is None)
+    for i, name in names {
+      assert_eq(tail_rank(ranks, shortcut, name[:]), Some(i))
+    }
+    assert_eq(tail_rank(ranks, shortcut, ".other"), None)
+    check_grid(attachment_list(names), "clip", true)
+  }
+}
+
+///|
+test "tail index: supplementary characters, path ties, and alias fallback" {
+  let names = ["/🐇", "/🐈", "/🐉", "/🐊", "/🐋"]
+  let ranks = tail_dictionary(names)
+  let shortcut = tail_index(ranks)
+  assert_eq(shortcut.unwrap().offset, 2)
+  for column, name in names {
+    assert_eq(tail_rank(ranks, shortcut, name[:]), Some(column))
+  }
+  assert_eq(tail_rank(ranks, shortcut, "\\🐉"), None)
+  let rows = attachment_list(names)
+  for i in 180..<241 {
+    rows[i] = if i % 2 == 0 { "clip100007\\🐉" } else { "clip100007/🐉" }
+  }
+  for descending in [true, false] {
+    check_grid(rows, "clip", true, paths=true, opts=Options::new(descending~))
+  }
+}
+
+///|
+/// Cover every projected slot with a full 32-column dictionary. The
+/// other two Unicode ranges share the same low bits but no spelling.
+test "tail index: all 128 buckets agree with the map under displaced UTF-16 units" {
+  let mut checked = 0
+  for batch in 0..<4 {
+    let names = Array::makei(32, i => {
+      let unit = (0x4E00 + batch * 32 + i).to_char().unwrap()
+      "字幕.\{unit}.srt"
+    })
+    let ranks = tail_dictionary(names)
+    let shortcut = tail_index(ranks)
+    assert_eq(shortcut.unwrap().offset, 3)
+    for base in [0x4E00, 0x4E80, 0x4F00] {
+      for slot in 0..<128 {
+        let unit = (base + slot).to_char().unwrap()
+        let tail = "字幕.\{unit}.srt"
+        let expected = if base == 0x4E00 && slot / 32 == batch {
+          Some(slot % 32)
+        } else {
+          None
+        }
+        assert_eq(ranks.get(tail[:]), expected)
+        assert_eq(tail_rank(ranks, shortcut, tail[:]), expected)
+        checked += 1
+      }
+    }
+  }
+  assert_eq(checked, 1536)
 }

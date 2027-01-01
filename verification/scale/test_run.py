@@ -15,6 +15,51 @@ def message(path, package='probe', target='native'):
 
 
 class Measurements(unittest.TestCase):
+    def test_three_way_positions_and_source_identities(self):
+        from collections import Counter
+        from itertools import permutations
+        from three_way import CASES, VERSIONS, recorded, schedule
+        orders = {}
+        for case, n, group, position, version in schedule():
+            self.assertEqual(n, 1_000_000)
+            current = orders.setdefault((case, group), [])
+            self.assertEqual(position, len(current) + 1)
+            current.append(version)
+        self.assertEqual(len(orders), 12 * len(CASES))
+        for case in CASES:
+            observed = Counter(tuple(orders[case, k]) for k in range(1, 13))
+            self.assertEqual(observed, {p: 2 for p in permutations(VERSIONS)})
+        self.assertIn('12 trials per build', recorded())
+
+    def test_three_way_rejects_invalid_timings_and_a_missing_build(self):
+        from three_way import SAVED, SAVED_BUILD, digest, summary
+        lines = (SAVED / 'trials.csv').read_text('utf-8').splitlines()
+        original = (SAVED / 'environment.json').read_bytes()
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            meta, raw = folder / 'environment.json', folder / 'trials.csv'
+            meta.write_bytes(original)
+            for field, value in [(4, 'checkout'), (5, 'inf'), (6, '0'), (7, '1')]:
+                broken = lines[1].split(',')
+                broken[field] = value
+                raw.write_text('\n'.join([lines[0], ','.join(broken), *lines[2:]]), encoding='utf-8')
+                with self.assertRaises(ValueError):
+                    summary(folder, SAVED_BUILD)
+            for bad in (lines[:-1], lines + lines[-1:], [lines[0], lines[2], lines[1], *lines[3:]]):
+                raw.write_text('\n'.join(bad), encoding='utf-8')
+                with self.assertRaises(ValueError):
+                    summary(folder, SAVED_BUILD)
+            raw.write_bytes((SAVED / 'trials.csv').read_bytes())
+            self.assertEqual(digest(folder), digest(SAVED))
+            with self.assertRaises(ValueError):
+                summary(folder, '0' * 64)
+            env = json.loads(original)
+            env['versions'].reverse()
+            meta.write_text(json.dumps(env), encoding='utf-8')
+            self.assertNotEqual(digest(folder), digest(SAVED))
+            with self.assertRaises(ValueError):
+                summary(folder, SAVED_BUILD)
+
     def test_compiler_path_over_stale_sibling(self):
         with TemporaryDirectory(prefix='片库 ') as root:
             folder = Path(root) / '_build/native/release/build/probe'
