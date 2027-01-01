@@ -4,7 +4,51 @@ from tempfile import TemporaryDirectory
 import unittest
 from zipfile import ZipFile
 
-from release import registry_name, verify_install
+from release import MODULE, project_install, registry_name, verify_install
+
+
+class ProjectPath(unittest.TestCase):
+    def setUp(self):
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.base = Path(temp.name).resolve()
+        self.consumer = self.base / "client"
+        self.source = self.consumer / ".mooncakes" / MODULE
+        self.source.mkdir(parents=True)
+
+    def test_canonical_project(self):
+        self.assertEqual(project_install(self.consumer, self.source), self.source)
+
+    def test_alternative_spelling_of_the_same_parent(self):
+        # Reproduce the runner's path-identity issue portably, without depending
+        # on 8.3 names, developer mode, administrator rights or symlink support.
+        anchor = self.base / "anchor"
+        anchor.mkdir()
+        other = anchor / ".." / "client"
+        child = other / ".mooncakes" / MODULE
+        self.assertTrue(self.consumer.samefile(other))
+        self.assertTrue(self.source.samefile(child))
+        self.assertEqual(project_install(other, child), self.source)
+
+    def test_another_project_with_the_same_package(self):
+        foreign = self.base / "other" / ".mooncakes" / MODULE
+        foreign.mkdir(parents=True)
+        with self.assertRaisesRegex(ValueError, "outside"):
+            project_install(self.consumer, foreign)
+
+    def test_wrong_location_inside_project(self):
+        wrong = self.consumer / "backup" / MODULE
+        wrong.mkdir(parents=True)
+        with self.assertRaisesRegex(ValueError, "outside"):
+            project_install(self.consumer, wrong)
+
+    def test_missing_and_non_directory(self):
+        for candidate in (self.source / "absent", self.source / "moon.mod"):
+            with self.subTest(candidate=candidate.name):
+                if candidate.name == "moon.mod":
+                    candidate.write_bytes(b"")
+                with self.assertRaisesRegex(ValueError, "package directory"):
+                    project_install(self.consumer, candidate)
 
 
 class InstalledPackage(unittest.TestCase):

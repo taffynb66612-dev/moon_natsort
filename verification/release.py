@@ -68,6 +68,21 @@ def registry_name(name):
     return name
 
 
+def project_install(consumer, source):
+    """Require the exact installed package even if the temp root has an alias."""
+    # A Windows runner can spell its temp root using a short name. Comparing
+    # only the resolved child against the original parent rejects a real install.
+    project = consumer.resolve(strict=True)
+    if not source.is_dir() or source.is_symlink():
+        raise ValueError("Expected a project-local package directory")
+    installed = source.resolve(strict=True)
+    if installed != project / ".mooncakes" / MODULE:
+        raise ValueError("Package resolved outside its expected installation directory")
+    if project != consumer:
+        print("Verified the exact package under a canonicalized project path.")
+    return installed
+
+
 def verify_install(archive, source, checkout=None):
     """Check installed bytes before compiling any code from the dependency."""
     checked = None
@@ -121,9 +136,7 @@ def verify(base, registry, exact=False):
     manifest.write_text('name = "local/release_client"\n', encoding="utf-8")
     if registry:
         moon(consumer, "add", SPEC)
-        source = consumer / ".mooncakes" / MODULE
-        if not source.resolve().is_relative_to(consumer) or source.is_symlink():
-            raise ValueError("Expected a fresh project-local installation")
+        source = project_install(consumer, consumer / ".mooncakes" / MODULE)
         cache = Path(os.environ["MOON_HOME"]) / "registry/cache"
         archive, = cache.rglob(f"{VERSION}.zip")
         count, digest = verify_install(archive, source, ROOT if exact else None)
