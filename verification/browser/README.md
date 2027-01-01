@@ -32,6 +32,7 @@ The default run compiles the current library and the [example listing](../../exa
 
 ```sh
 python -B verification/browser/replay.py --live --release 0.5.0
+python -B verification/browser/replay.py --live --release 0.6.0
 ```
 
 The opt-in command fetches the two necessary packages of [kokic/tuzi at d2fcd6c](https://github.com/kokic/tuzi/tree/d2fcd6c9d4e35f9e8f12cdaedf2740f1235e3643) ([AGPL-3.0](https://github.com/kokic/tuzi/blob/d2fcd6c9d4e35f9e8f12cdaedf2740f1235e3643/LICENSE)) and checks a pinned fingerprint of 31 files before compiling. For each sorted relative path it hashes the UTF-8 path, a zero byte and the raw SHA-256 digest of the file. Only the temporary client resolves Tuzi's dependencies. Neither the upstream sources nor the linked program are shipped here.

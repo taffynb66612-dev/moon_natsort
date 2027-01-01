@@ -1,0 +1,57 @@
+name: Mooncakes install
+run-name: Verify public package at ${{ github.sha }}
+
+# Run manually on a published commit. PRs use the local ZIP instead so a
+# candidate can be tested before the immutable version exists on Mooncakes.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  consumer:
+    name: Fresh installation (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Install MoonBit on Linux
+        if: runner.os == 'Linux'
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+
+      - name: Install MoonBit on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          irm https://cli.moonbitlang.com/install/powershell.ps1 | iex
+          "$env:USERPROFILE\.moon\bin" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+
+      - name: Initialize installed MSVC for Native builds
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/setup-msvc.ps1
+
+      - name: Check MSVC search order
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/setup-msvc.ps1 -VerifyOnly
+
+      - name: Verify downloaded files, README examples and file browser
+        shell: bash
+        run: |
+          moon version --all
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            python -B verification/release.py --registry --verify-tree
+          else
+            python3 -B verification/release.py --registry --verify-tree
+          fi
