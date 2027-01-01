@@ -83,8 +83,10 @@ jobs:
         shell: bash
         run: |
           if [[ "$RUNNER_OS" == Windows ]]; then
+            python -B verification/scale/test_run.py
             python -B verification/scale/run.py --smoke
           else
+            python3 -B verification/scale/test_run.py
             python3 -B verification/scale/run.py --smoke
             python3 -B verification/scale/run.py --check verification/scale/samples/windows-zig
           fi

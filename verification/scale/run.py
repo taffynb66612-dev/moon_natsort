@@ -61,10 +61,25 @@ def installed_archive(base):
     return archive
 
 
+def artifact(root, probe, messages):
+    # Linux builds can have an .exe suffix too. Only the compiler knows
+    # the output name, and a stale binary may still be present beside it.
+    entries = [json.loads(line) for line in messages.splitlines() if line.strip()]
+    paths = [Path(item['path']).resolve() for item in entries
+             if item.get('$message_type') == 'artifact'
+             and item.get('target_backend') == 'native'
+             and item.get('package') == f'{MODULE}/{probe}']
+    if (len(paths) != 1 or not paths[0].is_file()
+            or not paths[0].is_relative_to((root / '_build').resolve())):
+        raise ValueError(f'Expected one native build artifact for {probe}')
+    return paths[0]
+
+
 def build(root, probe):
-    subprocess.run(['moon', 'build', probe, '--target', 'native', '--release',
-                    '--deny-warn', '-j', '2'], check=True, cwd=root)
-    return root / '_build/native/release/build' / probe / ('probe.exe' if os.name == 'nt' else 'probe')
+    output = subprocess.check_output(
+        ['moon', 'build', probe, '--target', 'native', '--release',
+         '--output-json', '--deny-warn', '-j', '2'], cwd=root, encoding='utf-8')
+    return artifact(root, probe, output)
 
 
 def binaries(base, archive):
