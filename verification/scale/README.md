@@ -4,7 +4,26 @@
 
 A numbered shot may have the same 20 language tracks as every other shot. The checkout ranks the distinct tails once and writes each name to a slot. Both builds use the public sorted-copy API. Library consumers need no additional tools or dependencies.
 
-[实现 / Implementation](../../grid.mbt) · [边界和穷举测试 / Tests](../../grid_wbtest.mbt) · [独立 BigInt 校验 / Differential model](../../scripts/test-order-model.mjs) · [三套环境 / Recorded trials](samples/comparison.md)
+[实现 / Implementation](../../grid.mbt) · [边界和穷举测试 / Tests](../../grid_wbtest.mbt) · [独立 BigInt 校验 / Differential model](../../scripts/test-order-model.mjs) · [三套环境 / Recorded trials](recovery/comparison.md)
+
+## 第三轮的收益与边界 / Third paired study
+
+[对照同一场景](https://taffynb66612-dev.github.io/moon_natsort/benchmark.html?native=late-tail) · [切回第二轮](https://taffynb66612-dev.github.io/moon_natsort/benchmark.html?native=late-tail&revision=spill) · [全部 13 种输入与波动](recovery/comparison.md) · [测量源码](https://github.com/taffynb66612-dev/moon_natsort/tree/f02df74803fe7fed6d77d5139cfa1f770820c682/verification/scale) · [托管环境日志](https://github.com/taffynb66612-dev/moon_natsort/actions/runs/53100948102)
+
+这次把新后缀放在首行、中间和末行，又加入分散的 1% 与 2% 两组。每格为同一环境中 0.5.0 与 [f02df74](https://github.com/taffynb66612-dev/moon_natsort/tree/f02df74803fe7fed6d77d5139cfa1f770820c682) 的排序耗时中位数之比，后跟新实现用时更短的对数。表中取 100 万行，10 万行的全部数据也已保留。
+
+| 100 万行 / 1M names | [Ubuntu](recovery/github-linux/results.md) | [Windows Server](recovery/github-windows/results.md) | [Windows 11](recovery/windows-zig/results.md) |
+| --- | ---: | ---: | ---: |
+| [20 种字幕 / 20 languages](https://taffynb66612-dev.github.io/moon_natsort/benchmark.html?native=captions) | 8.30× · 6/6 | 7.48× · 6/6 | 7.93× · 6/6 |
+| [75% 重复 / 75% duplicates](https://taffynb66612-dev.github.io/moon_natsort/benchmark.html?native=many-copies) | 2.06× · 6/6 | 1.71× · 6/6 | 1.65× · 6/6 |
+| [第 65 份副本 / 65th duplicate](https://taffynb66612-dev.github.io/moon_natsort/benchmark.html?native=over-budget) | 2.40× · 6/6 | 2.69× · 6/6 | 2.60× · 6/6 |
+| [末行新后缀 / Last extension](https://taffynb66612-dev.github.io/moon_natsort/benchmark.html?native=late-tail) | 2.58× · 6/6 | 2.69× · 6/6 | 2.84× · 6/6 |
+| [1% 新后缀 / Rare tails](https://taffynb66612-dev.github.io/moon_natsort/benchmark.html?native=rare-tails) | 1.46× · 6/6 | 1.52× · 6/6 | 1.45× · 6/6 |
+| [2% 新后缀 / Over the limit](https://taffynb66612-dev.github.io/moon_natsort/benchmark.html?native=mixed-tails) | 0.81× · 0/6 | 0.78× · 0/6 | 0.79× · 0/6 |
+
+末行新后缀从第二轮的 0.69–0.77× 变为本轮的 2.58–2.84×，本轮 18 对测量全部更快。每一轮都重新计时 0.5.0，不能把跨轮比值相除当成两个提交的直接比较。2% 新后缀超过 1/64，重排时要承担前一次扫描的成本。三台机器共 78 个环境、规模和输入组合，其中 12 组的中位数慢于 0.5.0。接近 1× 的小差异可能来自计时波动。
+
+In [study 3](https://taffynb66612-dev.github.io/moon_natsort/benchmark.html?lang=en&native=late-tail), the final-row change won 18 of 18 pairs on one million rows against a freshly timed 0.5.0. With [2% new extensions](https://taffynb66612-dev.github.io/moon_natsort/benchmark.html?lang=en&native=mixed-tails) the initial scan can be wasted. All 18 million-row pairs were slower in that case. Timing covers library sorting on synthetic names. Process startup and CLI I/O are excluded. The three studies retain all 504, 648 and 936 observations. The offline viewer rebuilds the charts from those timings and exports the original numeric fields in process order. It never borrows a sample from another study or combines native data with the browser timer.
 
 ## 首轮三套环境的结果 / First paired native results
 
@@ -46,6 +65,10 @@ python3 -B verification/scale/run.py --smoke
 python3 -B verification/scale/run.py --capture _build/my-run
 python3 -B verification/scale/run.py --check _build/my-run
 ```
+
+完整克隆可再运行 `python3 -B verification/scale/recorded.py --sources`。它从三次提交的 Git 对象重新计算库文件和测量驱动的指纹，不用切分支。普通复算只需当前文件。每轮另按 Ubuntu、Windows Server、Windows 11 的固定顺序，依次拼入环境标识、`environment.json`、`trials.csv`。文本统一为 UTF-8 与 LF，每段后加零字节，再核对 SHA-256。即使中位数不变，也能发现某行被改写。
+
+With full Git history, run `python3 -B verification/scale/recorded.py --sources` to check the actual library and driver bytes at each recorded commit. In shallow clones omit `--sources`. The viewer embeds only the validated records. Its CSV keeps the original times and byte counts, adds the revision and environment, and leaves the hosted run blank for the local machine.
 
 - `--smoke` 用 13 组 1 万行样本检查当前源码。`recorded.py` 离线复算三套环境，检查测量顺序、生产源码指纹、所有中位数和配对比值范围。
 - `--capture` 对每种工作量分别跑 10 万和 100 万行，各六对。双方各用三个先手和三个后手。两版分别构建，相同的 [MoonBit 驱动](probe/main.mbt) 每次在新进程运行。输入按 `(997 × i + 1034) mod n` 置换，997 与三种规模都互质。排序后按整数名次逐条检查结果和原输入，无需再调用待测比较器。

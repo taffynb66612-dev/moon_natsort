@@ -72,6 +72,38 @@ class Measurements(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     summarize(result)
 
+    def test_detect_changed_nonmedian_samples_and_provenance(self):
+        # Same timing medians and ratios after a one-byte change to the
+        # prepared high-water mark. Downstream users still need exact bytes.
+        import recorded
+        from unittest.mock import patch
+        from shutil import copytree
+        with TemporaryDirectory() as tmp:
+            dest = Path(tmp)
+            folder = dest / 'recovery'
+            copytree(HERE / 'recovery', folder)
+            with patch.object(recorded, 'HERE', dest):
+                observed = recorded.compare('recovery')
+                archived = recorded.browser_series('recovery')
+                self.assertEqual(len(archived['machines']), 3)
+                csv = folder / 'windows-zig/trials.csv'
+                raw = csv.read_bytes()
+                lines = raw.decode().splitlines()
+                first = lines[1].split(',')
+                first[6] = str(int(first[6]) - 1)
+                lines[1] = ','.join(first)
+                csv.write_bytes(('\n'.join(lines) + '\n').encode())
+                self.assertEqual(recorded.compare('recovery'), observed)
+                with self.assertRaisesRegex(ValueError, 'provenance'):
+                    recorded.browser_series('recovery')
+                csv.write_bytes(raw)
+                meta = folder / 'github-linux/environment.json'
+                env = json.loads(meta.read_bytes())
+                env['os_version'] = 'unknown'
+                meta.write_text(json.dumps(env), encoding='utf-8')
+                with self.assertRaisesRegex(ValueError, 'provenance'):
+                    recorded.browser_series('recovery')
+
     def test_integer_ranks_leave_both_neighbors_in_order(self):
         # Check the permutation independently of the MoonBit benchmark.
         for n in (10000, 100000, 1000000):

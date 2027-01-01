@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline' data: blob:; worker-src blob:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'">
   <meta name="theme-color" content="#f8f8f3">
-  <meta name="description" content="用四种 MoonBit 排序策略对同一份文件清单计时。Run and verify four sort strategies on this device.">
+  <meta name="description" content="复核三套 Native 环境的百万行配对实验，也可以在本机比较四种 MoonBit 排序策略。Explore paired Native trials or run four strategies here.">
   <title>排序性能对照 · moon_natsort</title>
   <link rel="icon" href="{{logo}}">
   <style>{{styles}}</style>
@@ -63,6 +63,11 @@
         <path d="M167 14q0 12 12 12-12 0-12 12 0-12-12-12 12 0 12-12m182 91q0 14 14 14-14 0-14 14 0-14-14-14 14 0 14-14" fill="#262721"/>
       </svg>
     </section>
+    <div class="benchmarkModes" role="group" data-tip="views">
+      <button id="strategyTab" aria-controls="strategyPane" data-t="strategies"></button>
+      <button id="nativeTab" aria-controls="nativePane" data-t="processes"></button>
+    </div>
+    <div id="strategyPane">
     <section class="choices">
       <strong data-t="choose">选择清单</strong>
       <div id="choices" role="group" data-tip="choose"></div>
@@ -127,6 +132,65 @@
       <p id="example"></p><p class="hash" id="hash"></p>
       <a id="origin" href="https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/numbered" data-t="sourceCode" target="_blank" rel="noopener noreferrer">数据和源码 ↗</a>
     </details>
+    </div>
+    <section id="nativePane" hidden>
+      <div class="nativeControls">
+        <label><span data-t="scenario"></span><select id="scenario"></select></label>
+        <div id="sizes" class="switches" role="group" data-tip="size">
+          <button data-size="100000"></button><button data-size="1000000"></button>
+        </div>
+        <div id="revisions" class="switches" role="group" data-tip="revision"></div>
+      </div>
+      <div class="panel">
+        <div class="setup">
+          <div class="setupText" aria-live="polite" aria-atomic="true">
+            <div class="name"><h2 id="nativeTitle"></h2><span class="count" id="nativeCount"></span></div>
+            <p id="scenarioHelp"></p>
+          </div>
+          <a id="nativeCommit" class="refLink" target="_blank" rel="noopener noreferrer"></a>
+        </div>
+        <div id="noTrials" hidden>
+          <p data-t="notRecorded"></p>
+          <button id="showLatest" data-t="latest"></button>
+        </div>
+        <div id="nativeReport">
+          <div id="nativeCharts"></div>
+          <div class="bottom">
+            <span data-t="bars"></span>
+            <div class="exports"><button id="trialDownload"><svg><use href="#download"/></svg><span data-t="exportTrials"></span></button></div>
+          </div>
+        </div>
+      </div>
+      <div class="notes">
+        <section>
+          <h2 data-t="howToRead"></h2>
+          <p data-t="reading"></p>
+        </section>
+        <section>
+          <h2 data-t="scope"></h2>
+          <p data-t="measure"></p>
+        </section>
+      </div>
+      <section id="matrixPanel">
+        <h2 id="matrixTitle"></h2>
+        <p data-t="explore"></p>
+        <div id="matrix"></div>
+      </section>
+      <details id="rawPanel"><summary data-t="raw"></summary>
+        <div id="nativeRows" role="region" data-tip="raw" tabindex="0"></div>
+      </details>
+      <details id="nativeSources"><summary data-t="provenance"></summary>
+        <p data-t="process"></p>
+        <p id="nativeStamp"></p>
+        <p id="machineInfo"></p>
+        <p id="nativeHash" class="hash"></p>
+        <a id="nativeArchive" target="_blank" rel="noopener noreferrer" data-t="csvLink"></a>
+        <a id="nativeWorkflow" target="_blank" rel="noopener noreferrer" data-t="ciLink"></a>
+        <a id="nativeCode" target="_blank" rel="noopener noreferrer" data-t="testCode"></a>
+        <p data-t="terminalReplay"></p>
+        <div class="command"><code>python -B verification/scale/recorded.py</code></div>
+      </details>
+    </section>
     <details><summary data-t="licenses">开源许可与声明</summary><pre>{{licenses}}</pre></details>
   </main>
   <footer class="wrap">

@@ -183,3 +183,119 @@ footer { border-top: 1px solid var(--rule); display: flex; flex-wrap: wrap; gap:
 
 code span { white-space: nowrap }
 @media (min-width:1050px) { .notes { grid-template-columns: 1fr 1.12fr } }
+
+/* Native historical experiments. Each pair of bars shares just one scale. */
+.benchmarkModes,.switches,.nativeControls,.machine,.nativeLine,.relative,.outcomes,#noTrials {
+  display: flex; align-items: center; gap: 10px;
+}
+.benchmarkModes { border-bottom: 1px solid #d5d7ce; margin-bottom: 21px; gap: 25px }
+.benchmarkModes button {
+  color: var(--muted); border-radius: 0; padding: 9px 2px 12px; margin-bottom: -1px;
+  border-bottom: 3px solid transparent; font-weight: 620;
+}
+.benchmarkModes button[aria-pressed=true] { color: var(--ink); border-color: var(--orange) }
+#nativePane { scroll-margin-top: 18px; font-variant-numeric: tabular-nums }
+.nativeControls { margin-bottom: 17px; flex-wrap: wrap; gap: 12px 16px; font-size: 14px }
+.nativeControls label { color: var(--muted); font-weight: 580; margin-right: auto; min-width: 0 }
+#scenario { color: var(--ink); border: 1px solid #cacdc4; background: white; padding: 7px 10px; border-radius: 8px; min-height: 39px; width: 206px }
+.switches { background: #eaece4; padding: 3px; border-radius: 10px; gap: 2px }
+.switches button { color: #55594f; padding: 6px 13px; white-space: nowrap }
+.switches button[aria-pressed=true] { background: var(--ink); color: white }
+#nativePane .setup { justify-content: space-between; row-gap: 9px }
+.refLink { font-size: 13px; font-weight: 580; color: var(--rust); white-space: nowrap }
+#nativeCharts { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)) }
+.nativeCard { padding: 20px clamp(16px,2vw,26px) 21px }
+.nativeCard + .nativeCard { border-left: 1px solid var(--rule) }
+.machine,.nativeLine { justify-content: space-between; flex-wrap: wrap; gap: 1px 8px }
+.machine span { color: var(--muted); font-size: 12px }
+.relative { margin-block: 15px 18px }
+.relative strong { font: 670 clamp(32px,3.2vw,44px)/1.1 var(--mono); letter-spacing: -.065em }
+.relative span { font-size: 13px; font-weight: 590 }
+[data-tone=faster] { --tone: #156149; --tint: #e7f4e9 }
+[data-tone=slower] { --tone: #a33614; --tint: #ffecdf }
+[data-tone=equal] { --tone: #52574e; --tint: #f1f1eb }
+.relative,.pairMark,.matrixRow [data-tone] { color: var(--tone) }
+.nativeLine { font-size: 13px; color: #52574e }
+.nativeLine b,.memory span + span { font: 620 14px var(--mono); color: var(--ink) }
+.nativeBar { height: 10px; background: #f0f0e9; border-radius: 4px; margin: 5px 0 12px }
+.nativeBar i { display: block; height: 100%; background: #a5ab9d; border-radius: inherit }
+.nativeBar ~ .nativeBar i { background: var(--ink) }
+.memory { margin-top: 18px }
+.memory span + span { font-size: 13px; font-weight: 500 }
+.outcomes { margin-top: 13px; gap: 4px }
+.pairMark { font: 680 15px/22px var(--mono); width: 22px; border-radius: 6px; text-align: center; background: var(--tint) }
+.score { font-size: 12px; color: #4c5147; margin-left: auto }
+#nativeReport .bottom { font-size: 13px; color: #55584f; background: #fcfcf8 }
+#trialDownload { color: var(--rust) }
+#noTrials { padding: 23px; flex-wrap: wrap; font-size: 14px }
+#showLatest { background: var(--ink); color: white; padding: 8px 13px }
+#matrixPanel { margin: 26px 0 }
+#matrixPanel h2 { font-size: 17px }
+#matrixPanel p { margin-top: 4px; font-size: 14px; color: var(--muted) }
+#matrix { margin-top: 12px; padding: 6px; border: 1px solid var(--rule); border-radius: 15px; background: white }
+.matrixHead,.matrixRow {
+  display: grid; grid-template-columns: minmax(0,1.3fr) repeat(3,minmax(0,1fr));
+  gap: 5px; width: 100%; align-items: center; text-align: center; padding: 3px 5px;
+  min-height: 37px; font-size: 14px;
+}
+.matrixHead { font-weight: 630; font-size: 13px; color: #55584f }
+#matrix span:first-child { text-align: left; padding-left: 8px }
+.matrixRow [data-tone] { padding: 6px 1px; border-radius: 5px; background: var(--tint); font: 590 14px/1.3 var(--mono) }
+.matrixRow[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--ink) }
+#nativeRows { overflow-x: auto }
+#nativeRows tbody + tbody { border-top: 2px solid var(--muted) }
+#machineInfo { white-space: pre-line; overflow-wrap: anywhere }
+@media (hover:hover) {
+  .matrixRow:hover { background: #f4f4ed }
+  .switches button[aria-pressed=false]:hover { background: #fff }
+  .benchmarkModes button:hover { color: var(--rust) }
+}
+@media (max-width:1050px) {
+  .machine { flex-direction: column; align-items: flex-start }
+  #scenario { width: 176px }
+  .switches button { padding-inline: 9px }
+  .nativeControls { gap: 10px }
+}
+@media (max-width:870px) {
+  #revisions { width: 100% }
+  #revisions button { flex: 1 1 auto; white-space: normal; min-height: 35px }
+  .nativeCard { padding-inline: 11px }
+  .outcomes { gap: 2px }
+  .pairMark { width: 18px }
+  .relative strong { font-size: 28px }
+  .relative { gap: 6px }
+}
+@media (max-width:720px) {
+  #nativeCharts { grid-template-columns: 1fr }
+  .nativeCard { padding: 16px 19px }
+  .nativeCard + .nativeCard { border-left: none; border-top: 1px solid var(--rule) }
+  .machine { flex-direction: row; align-items: center }
+  .relative { gap: 11px; margin-block: 10px }
+  .relative strong { font-size: 33px }
+  .nativeBar { height: 8px; margin-block: 4px 7px }
+  .memory,.outcomes { margin-top: 8px }
+  .pairMark { width: 22px }
+  .outcomes { gap: 5px }
+  .benchmarkModes { font-size: 14px; gap: 19px; margin-bottom: 14px }
+  .matrixHead { font-size: 12px }
+}
+@media (max-width:540px) {
+  .nativeControls label,#sizes { width: 100% }
+  .nativeControls label { gap: 15px }
+  #scenario,#sizes button { flex: 1 }
+  #revisions { font-size: 13px }
+  #revisions button { padding-inline: 4px }
+  #matrix { padding: 4px }
+  .matrixHead,.matrixRow { padding: 3px; gap: 3px; font-size: 12px; line-height: 1.2; min-height: 42px }
+  #matrix span:first-child { padding-left: 3px }
+  .matrixRow [data-tone] { font-size: 12px; padding-block: 9px }
+  #nativeReport .bottom { gap: 5px; align-items: flex-start; flex-direction: column }
+}
+@media (max-width:390px) {
+  .benchmarkModes { font-size: 12px; gap: 14px }
+  #revisions { font-size: 12px }
+  #revisions button { padding-inline: 2px }
+  .matrixHead,.matrixRow { font-size: 11px }
+  .matrixRow [data-tone] { font-size: 11px }
+  .nativeCard { padding-inline: 14px }
+}
