@@ -167,6 +167,7 @@ def verify(base, registry, exact=False):
         ("sort", "## 安装 / Installation"),
         ("prefix", "### 长公共前缀 / Shared prefixes"),
         ("batch", "### 批量编号 / Numbered batches"),
+        ("attachments", "### 成套附件示例 / Attachment example"),
         ("sequence", "### 库内核对 / Sequence API"),
         ("manifest", "### 两份清单的库接口 / Manifest API"),
         ("folders", "### 目录摘要接口 / Folder API"),

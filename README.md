@@ -33,11 +33,11 @@ Processing stays in your browser. The sort lab accepts UTF-8 text up to 10,000 l
 
 也可以打开 [Sintel 的 21,312 条记录](https://taffynb66612-dev.github.io/moon_natsort/sequence.html?sample=sintel)，模拟缺帧和重号，然后关闭开关恢复原清单。[Cosmos sample](https://taffynb66612-dev.github.io/moon_natsort/sequence.html?sample=cosmos&lang=en) · The public filenames are intact. The switch introduces simulated defects only in the demo copy. [输入来源与复核 / Data sources](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/numbered).
 
-**[Mooncakes 0.6.0](https://mooncakes.io/docs/taffynb66612-dev/moon_natsort@0.6.0)** · 新增 `inspect_delivery` 和 CLI 的 `--folders`。两份清单行数相等时，也能找出漏交的目录、原始行号和多余副本。大批同编号附件遇到少量新后缀时可以单独合并。保留 0.5.0 的公开接口和排序规则。
+**[Mooncakes 0.7.0](https://mooncakes.io/docs/taffynb66612-dev/moon_natsort@0.7.0)** · 给成套附件排序时，反复出现的新后缀可以按编号局部重排。重复文件较多时，后缀索引先筛选候选项，再核对完整后缀。保留 0.6.0 的公开接口、稳定顺序和 CLI 用法，包括 `inspect_delivery` 和 `--folders`。
 
-**Version 0.6.0** adds missing-folder summaries with `inspect_delivery` and `--folders`. Keep the original row report for exact names, copy counts and line numbers. Eligible attachment sets can merge a few new extensions separately. All 0.5.0 APIs and ordering rules are preserved.
+**Version 0.7.0** sorts recurring extension changes within the affected IDs when possible. A suffix index narrows the search and every match is verified in full. The 0.6.0 public API, stable ordering and CLI behavior are unchanged, including `inspect_delivery` and `--folders`.
 
-[比较规则与实现 / Library API](https://mooncakes.io/docs/taffynb66612-dev/moon_natsort@0.6.0) · [Windows / Linux CLI](https://github.com/taffynb66612-dev/moon_natsort/actions/workflows/stable_check.yml?query=event%3Apush+branch%3Amain) · [实测与慢例 / Measurements and limits](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/numbered) · [更新记录 / Changes](https://github.com/taffynb66612-dev/moon_natsort/blob/main/CHANGELOG.md)
+[比较规则与实现 / Library API](https://mooncakes.io/docs/taffynb66612-dev/moon_natsort@0.7.0) · [Windows / Linux CLI](https://github.com/taffynb66612-dev/moon_natsort/actions/workflows/stable_check.yml?query=event%3Apush+branch%3Amain) · [实测与慢例 / Measurements and limits](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/numbered) · [更新记录 / Changes](https://github.com/taffynb66612-dev/moon_natsort/blob/main/CHANGELOG.md)
 
 参赛项目 / Hackathon entry · [MoonBit 线上开源黑客松 2026–2027](https://moonbitlang.github.io/Hackathon2026/)
 
@@ -53,13 +53,13 @@ moon add taffynb66612-dev/moon_natsort
 如需指定本次版本，可改用以下命令。To select this release explicitly, use the following command instead.
 
 ```sh
-moon add taffynb66612-dev/moon_natsort@0.6.0
+moon add taffynb66612-dev/moon_natsort@0.7.0
 ```
 
 已有项目使用旧版时，可在项目根目录升级。To upgrade an existing dependency, run this in the consuming project.
 
 ```sh
-moon add --upgrade taffynb66612-dev/moon_natsort@0.6.0
+moon add --upgrade taffynb66612-dev/moon_natsort@0.7.0
 ```
 
 在调用方的 `moon.pkg` 中加入以下导入声明。下方示例使用别名 `@natsort`。
@@ -243,7 +243,7 @@ To use a local checkout, skip `moon add` and merge this dependency into the adja
 
 ```text
 import {
-  "taffynb66612-dev/moon_natsort@0.6.0",
+  "taffynb66612-dev/moon_natsort@0.7.0",
 }
 ```
 
@@ -513,8 +513,8 @@ pub fn Options::new(
 
 ### 重复取键的成本 / When to cache keys
 
-安装 0.6.0 后，按上文导入 `@natsort`，将以下示例保存为调用方包中的 `cache_wbtest.mbt`，运行 `moon test`。
-After installing 0.6.0, import `@natsort` as above. Save this as `cache_wbtest.mbt` in your package and run `moon test`.
+安装 0.7.0 后，按上文导入 `@natsort`，将以下示例保存为调用方包中的 `cache_wbtest.mbt`，运行 `moon test`。
+After installing 0.7.0, import `@natsort` as above. Save this as `cache_wbtest.mbt` in your package and run `moon test`.
 
 ```moonbit
 ///|
@@ -563,7 +563,7 @@ test "check a delivery" {
 
 ### 两份清单的库接口 / Manifest API
 
-安装 0.6.0 后，把下面的示例保存为调用方的 `manifest_wbtest.mbt`，运行 `moon test`。返回的 `ManifestReport` 与上方 CLI 报告字段一致。`ManifestRow` 保留原始名称和从 1 开始的行号。只有差异项需要排序。
+安装 0.7.0 后，把下面的示例保存为调用方的 `manifest_wbtest.mbt`，运行 `moon test`。返回的 `ManifestReport` 与上方 CLI 报告字段一致。`ManifestRow` 保留原始名称和从 1 开始的行号。只有差异项需要排序。
 
 Save this test as `manifest_wbtest.mbt` in the importing package and run `moon test`. Each `ManifestRow` in the report retains its one-based `line` and original `name`. Only the findings need sorting.
 
@@ -593,9 +593,9 @@ test "match complete paths, including unnumbered attachments" {
 
 ### 目录摘要接口 / Folder API
 
-在 0.6.0 中，把下例保存为 `folders_wbtest.mbt`，运行 `moon test`。`inspect_delivery` 按字典序排好缺交行，每份实交文件只需找到它在这份索引中的相邻项。向两侧各扫描一次，就能算出每行在实收清单里出现过的最长前缀。前缀以外的第一个目录分隔符标出缺失范围。即使目录嵌套一万层，索引条目仍按缺交行计数。[原理和验证](https://github.com/taffynb66612-dev/moon_natsort/blob/main/verification/numbered/FOLDERS.md)包含 65,536 种短清单组合，下例在[独立调用方](https://github.com/taffynb66612-dev/moon_natsort/blob/main/verification/release.py)中运行。
+在 0.7.0 中，把下例保存为 `folders_wbtest.mbt`，运行 `moon test`。`inspect_delivery` 按字典序排好缺交行，每份实交文件只需找到它在这份索引中的相邻项。向两侧各扫描一次，就能算出每行在实收清单里出现过的最长前缀。前缀以外的第一个目录分隔符标出缺失范围。即使目录嵌套一万层，索引条目仍按缺交行计数。[原理和验证](https://github.com/taffynb66612-dev/moon_natsort/blob/main/verification/numbered/FOLDERS.md)包含 65,536 种短清单组合，下例在[独立调用方](https://github.com/taffynb66612-dev/moon_natsort/blob/main/verification/release.py)中运行。
 
-Save the example in `folders_wbtest.mbt` and run `moon test` with 0.6.0. `inspect_delivery` records the longest covered prefix for each eligible missing name. Two sweeps over adjacent prefixes share evidence across each interval. Index size depends on the number of missing rows, independently of path depth. Each hint preserves the first expected spelling and line number. The `compare_manifests` API is unchanged.
+Save the example in `folders_wbtest.mbt` and run `moon test` with 0.7.0. `inspect_delivery` records the longest covered prefix for each eligible missing name. Two sweeps over adjacent prefixes share evidence across each interval. Index size depends on the number of missing rows, independently of path depth. Each hint preserves the first expected spelling and line number. The `compare_manifests` API is unchanged.
 
 ```moonbit
 ///|
@@ -631,13 +631,13 @@ The sorter can rank suffixes as a column, or sort two to four validated layouts 
 
 For 1,024 or more rows, an identical prefix followed by a varying 1–9 digit field can split the work into smaller stable sorts. Files in a group can have arbitrary suffixes, including long numbers and subdirectories. A mismatch or an unsuitable sample falls back to normal comparison. [五种附件、字幕与极端输入 / Timings and limits](https://github.com/taffynb66612-dev/moon_natsort/blob/main/verification/numbered/PARTITION.md).
 
-**成套附件 / Attachment sets** · 0.6.0 对至少 4,096 行、每个编号通常配有同一组 5–32 种附件的输入，先验证编号跨度、补零和后缀规则。重复较少时用小表，早期大量重复可按槽计数，后期再出现大量副本就用前驱链恢复。少量新后缀可以单独稳定合并。未命中后缀表的行数超过总行数的 1/64，或不符合结构要求时，回到原排序流程。[算法与百万行对照](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/scale)。
+**成套附件 / Attachment sets** · 从 4,096 行起，如果各编号通常配有同一组 5–32 种附件，库会检查编号范围、补零和后缀规则。相同编号和后缀的文件可以有多份。少量副本用小表记录，较早出现的大量重复项可按位置计数，较晚出现时用前驱链恢复输入顺序。[算法与百万行对照](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/scale)。
 
-For regular attachment sets, version 0.6.0 places each name by its ID and extension, preserving every spelling in input order on ties. Extra copies can use up to `2n` additional 32-bit indices for `n` rows. At most `floor(n/64)` raw tail lookups can miss. Resolve aliases first, then merge the remaining `r` names stably with `O(r)` additional references. The [paired native replay](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/scale) checks speedups and fallback costs against 0.5.0.
+For regular attachment sets, a name can be placed by its ID and extension. Ties preserve the input spelling and order. Extra copies can use up to `2n` additional 32-bit indices for `n` rows. If a single position distinguishes the sampled suffixes, version 0.7.0 uses it to find a candidate, then checks the entire suffix. Collisions keep the exact lookup path.
 
-**仅仓库源码 / Unreleased on main** · 假设每个镜头平时交五个文件，偶尔把 `.png` 换成 `.raw`。源码版会记住已确认与原有后缀不等价的新后缀，逐个镜头检查文件数，只重排有替换的镜头。若某个镜头多交、另一个少交，先撤回试填，再按原规则排序。后缀能用一个字符区分时，先按这个位置找候选，再核对整个后缀。可用 `python3 -B verification/scale/run.py --smoke` 逐项核对 13 组清单。
+**0.7.0 的局部重排 / Local reordering** · 假设每个镜头交五个文件，偶尔把 `.png` 换成 `.raw`。确认新后缀与原有后缀不等价后，可以记住这种拼写。遇到多次替换而每组仍能补齐时，只需重排受影响的组。若某个镜头多交、另一个少交，先撤回试填。剩余的例外不超过总行数的 1/64 时仍可尝试稳定合并，超出限制则回到通用排序。
 
-The checkout caches recurring extensions after ruling out ties with sampled columns. When each replacement fits its own ID, only changed groups need a stable sort. Uneven groups keep the bounded merge or the general fallback. Compare the same inputs with 0.6.0 in the [same harness](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/scale) using `--baseline 0.6.0`.
+Version 0.7.0 remembers recurring spellings after ruling out aliases of sampled suffixes. When replacements fit their own IDs, only changed groups need a stable sort. Uneven groups use a bounded merge or fall back to general sorting. In a clone, run `python3 -B verification/scale/run.py --smoke` to check all 13 workloads. Use `--baseline 0.6.0` for [paired Native runs](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/scale).
 
 **[同机三版对照 / Three builds on one machine](https://github.com/taffynb66612-dev/moon_natsort/blob/main/verification/scale/three-way/results.md)** · `python3 -B verification/scale/three_way.py` 离线核对 252 次测量，含 75% 重复和稀疏编号。Compare 0.6.0, study 4 and the indexed build directly on the same seven synthetic workloads.
 
@@ -661,6 +661,31 @@ test "batch of frames" {
 ```
 
 [实测、适用范围与复现方式 / Timings and limits](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/numbered) · `python3 verification/numbered/check.py`
+
+### 成套附件示例 / Attachment example
+
+把下面的示例保存为 `attachments_wbtest.mbt`，执行 `moon test`。每十个镜头有一个用 `.zip` 替换 `.png`。按文件名排序后，`shot10.zip` 应在 `shot10.xml` 之后、`shot11.exr` 之前。预期顺序直接按编号生成，升序和降序都逐行核对。
+
+Save this as `attachments_wbtest.mbt` and run `moon test`. Each of 1,000 shots has five files. Every tenth shot replaces its PNG with a ZIP, changing 2% of the rows. Generate the expected order by number, shuffle all 5,000 paths and verify both directions.
+
+```moonbit
+///|
+test "replacement attachments keep their numeric group" {
+  let regular = ["exr", "json", "png", "txt", "xml"]
+  let changed = ["exr", "json", "txt", "xml", "zip"]
+  let expected = Array::makei(5000, i => {
+    let shot = i / 5 + 1
+    let kinds = if shot % 10 == 0 { changed } else { regular }
+    "scene/shot\{shot}.\{kinds[i % 5]}"
+  })
+  let input = Array::makei(5000, i => expected[(997 * i + 1034) % 5000])
+  assert_eq(@natsort.sorted_paths(input), expected)
+  @natsort.sort_paths_in_place(input, opts=@natsort.Options::new(descending=true))
+  for i in 0..<5000 {
+    assert_eq(input[i], expected[4999 - i])
+  }
+}
+```
 
 ### 长公共前缀 / Shared prefixes
 
@@ -776,9 +801,9 @@ Visit [127.0.0.1:8080](http://127.0.0.1:8080/). The Pages workflow builds and te
 
 ## 复现与性能 / Verification and performance
 
-Mooncakes 0.6.0 包含核心库和 CLI 源码、311 项测试（库 262 项、CLI 49 项）及文本样例。下表统计完整仓库，另含日志索引、网页接口、基准协议和文件列表的测试。
+Mooncakes 0.7.0 包含核心库和 CLI 源码、331 项测试（库 282 项、CLI 49 项）及文本样例。下表统计完整仓库，另含日志索引、网页接口、基准协议和文件列表的测试。
 
-The Mooncakes 0.6.0 archive includes the library and CLI sources, 311 tests (262 library and 49 CLI) and text fixtures. The repository also tests its log index, web adapter, trial protocol and file browser.
+The Mooncakes 0.7.0 archive includes the library and CLI sources, 331 tests (282 library and 49 CLI) and text fixtures. The repository also tests its log index, web adapter, trial protocol and file browser.
 
 在源码仓库运行以下命令，可用独立项目分别验证打包产物或从 Mooncakes 安装的版本。
 From a checkout, run either [consumer check](https://github.com/taffynb66612-dev/moon_natsort/blob/main/verification/release.py) to test the archive or install this version from Mooncakes.
