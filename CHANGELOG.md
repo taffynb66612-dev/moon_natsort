@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Compare the same checkout directly with Mooncakes 0.5.0 or 0.6.0 in the online and offline Native viewer. The four studies retain 3,960 process measurements. Filter slower medians before rounding and export either comparison with its source revision. [#89](https://github.com/taffynb66612-dev/moon_natsort/issues/89)
+- Run the Wasm and Native CLI against integer-ranked paths at ten offsets. Check stable ties, unique representatives, reverse order, mixed separators, BOM and cross-file diagnostics in CI.
+
 ### Changed
 - Filter incompatible sampled widths by frequency. Cache repeated non-alias attachment spellings and sort only affected ID groups when each replacement fits. A failed placement rolls back before the small global merge or the general fallback. API and ordering rules are unchanged. [#87](https://github.com/taffynb66612-dev/moon_natsort/issues/87)
 - Replay the same thirteen Native workloads against either pinned Mooncakes release (0.5.0 or 0.6.0). Check the first vacant slot and rollback loops with both integer models, including a counterexample for skipping the first vacancy.

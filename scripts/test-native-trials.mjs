@@ -12,8 +12,8 @@ const shared = ['benchmark-logic', 'native-trials', 'native-view'].map(name => {
   assert.ok(html.includes(code))
   return code
 })
-const helpers = shared.join('\n') + '\nexport { nativeTrials, nativeCsv, nativeSelection, nativeNames, machineNames }'
-const { nativeTrials, nativeCsv, nativeSelection, nativeNames, machineNames } =
+const helpers = shared.join('\n') + '\nexport { nativeTrials, nativeCsv, nativeSelection, nativeMatrix, nativeNames, machineNames }'
+const { nativeTrials, nativeCsv, nativeSelection, nativeMatrix, nativeNames, machineNames } =
   await import('data:text/javascript;base64,' + Buffer.from(helpers).toString('base64'))
 const base = 'verification/scale/'
 const middle = entries => {
@@ -21,8 +21,15 @@ const middle = entries => {
   const values = entries.map(Number).sort((a, b) => b - a)
   return (values[2] + values[3]) / 2
 }
-assert.deepEqual(archives.map(a => a.id), ['samples', 'spill', 'recovery'])
-assert.deepEqual(archives.map(a => a.cases.length), [7, 9, 13])
+assert.deepEqual(archives.map(a => a.id), ['samples', 'spill', 'recovery', 'repair-050', 'repair'])
+assert.deepEqual(archives.map(a => a.cases.length), [7, 9, 13, 13, 13])
+assert.deepEqual(archives.map(a => a.baseline), ['0.5.0', '0.5.0', '0.5.0', '0.5.0', '0.6.0'])
+assert.deepEqual(archives.map(a => a.revision), ['samples', 'spill', 'recovery', 'repair', 'repair'])
+assert.equal(archives[3].head, archives[4].head)
+assert.equal(archives[3].run, archives[4].run)
+assert.notEqual(archives[3].digest, archives[4].digest)
+assert.throws(() => nativeTrials({ ...archives[4], baseline: 'unknown' }, 'mixed-tails', 100000),
+  /Unknown reference/)
 assert.deepEqual(Object.keys(nativeNames).sort(), archives[2].cases.slice().sort())
 for (const names of Object.values(nativeNames)) {
   assert.equal(names.length, 4)
@@ -47,6 +54,10 @@ for (const archive of archives) {
   }
   assert.equal(digest.digest('hex'), archive.digest)
   for (const rows of [100000, 1000000]) {
+    const matrix = nativeMatrix(archive, rows)
+    assert.deepEqual(matrix.entries.map(e => e.key), archive.cases)
+    assert.equal(matrix.total, archive.cases.length * 3)
+    const slowCounts = new Map(archive.cases.map(key => [key, 0]))
     for (const key of archives.at(-1).cases) {
       const view = nativeTrials(archive, key, rows)
       if (!archive.cases.includes(key)) {
@@ -71,7 +82,7 @@ for (const archive of archives) {
           count++
         }
         const trials = ordered.map(row => row.split(','))
-        const old = trials.filter(r => r[4] === '0.5.0')
+        const old = trials.filter(r => r[4] === archive.baseline)
         const now = trials.filter(r => r[4] === 'checkout')
         for (const [record, results] of [[old, group.base], [now, group.candidate]]) {
           assert.equal(results.ms, middle(record.map(r => r[5])))
@@ -83,10 +94,17 @@ for (const archive of archives) {
         assert.equal(group.wins, ratios.filter(r => r > 1).length)
         assert.equal(group.ratio, group.base.ms / group.candidate.ms)
         if (group.ratio < 1) slower++
+        if (middle(old.map(r => r[5])) < middle(now.map(r => r[5]))) {
+          slowCounts.set(key, slowCounts.get(key) + 1)
+        }
         if (group.ratio > 1) faster++
       }
       assert.equal(data.length, 0)
     }
+    assert.equal(matrix.slower, [...slowCounts.values()].reduce((sum, n) => sum + n, 0))
+    assert.deepEqual(matrix.entries.map(e => e.slower), [...slowCounts.values()])
+    assert.deepEqual(matrix.entries.filter(e => e.slower).map(e => e.key),
+      archive.cases.filter(key => slowCounts.get(key) > 0))
   }
   for (const remaining of input.values()) assert.deepEqual(remaining, [])
 }
@@ -95,7 +113,10 @@ const select = query => nativeSelection(archives, new URLSearchParams(query))
 assert.equal(select('native=__proto__').open, false)
 assert.equal(select('native=constructor').open, false)
 assert.equal(select('sample=cosmos').open, false)
-assert.equal(select('native=late-tail&revision=bad&rows=-1').archive.id, 'recovery')
+assert.equal(select('native=late-tail&revision=bad&rows=-1').archive.id, 'repair')
+assert.equal(select('native=mixed-tails').archive.baseline, '0.6.0')
+assert.equal(select('native=mixed-tails&revision=repair-050').archive.baseline, '0.5.0')
+assert.equal(select('native=mixed-tails&revision=recovery').archive.id, 'recovery')
 assert.equal(select('native=late-tail&revision=bad&rows=-1').size, 1000000)
 assert.equal(select('native=late-tail&revision=samples').archive.id, 'samples')
 const mutation = apply => {
@@ -108,7 +129,7 @@ mutation(rows => rows.push(rows[0]))
 for (const field of ['0', '-1', 'NaN', 'Infinity']) mutation(rows => { rows[1][0] = field })
 mutation(rows => { rows[1][2] = '1' })
 mutation(rows => { rows[1][1] = '0' })
-assert.equal(count, 2088)
-assert.equal(slower + faster, 174)
+assert.equal(count, 3960)
+assert.equal(slower + faster, 330)
 assert.ok(slower > 0 && faster > 0)
 console.log('Native viewer verified', { observations: count, faster, slower })

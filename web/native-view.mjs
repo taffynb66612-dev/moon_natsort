@@ -1,9 +1,9 @@
 const nativeNames = {
   'late-tail': ['末行新后缀', 'Last extension', '最后一行从 .png 换为 .raw。普通行已全部检查，适合对照第二轮与第三轮。', 'The last row ends in .raw instead of .png. Compare studies 2 and 3 after all regular rows have been read.'],
-  'first-tail': ['首行新后缀', 'First extension', '第一行从 .xml 换为 .zip，这条记录也会被间隔采样再次看到。', 'The first row changes from .xml to .zip. Two probes sample that same row.'],
+  'first-tail': ['首行新后缀', 'First extension', '第一行从 .xml 换为 .zip。第四轮只统计互不相同的采样位置。', 'The first row changes from .xml to .zip. Study 4 samples each position only once.'],
   'middle-tail': ['中途新后缀', 'Middle extension', '读到清单的一半时遇到一个新的 .raw 后缀。', 'One new .raw extension appears halfway through the input.'],
   'rare-tails': ['1% 新后缀', '1% new tails', '每 100 个名次替换一项，低于第三轮的 1/64 慢查找上限。', 'One substitution per 100 ranks stays below the third study’s 1-in-64 limit.'],
-  'mixed-tails': ['2% 新后缀', '2% new tails', '每 50 个名次替换一项。超过 1/64，第三轮也需要退回通用排序。', 'One substitution per 50 ranks exceeds 1 in 64. Study 3 must also fall back.'],
+  'mixed-tails': ['2% 新后缀', '2% new tails', '每 50 个名次把一个 .png 换成 .raw。第三轮超过上限后从头排，第四轮只重排发生替换的编号。', 'One .png becomes .raw per 50 files. Study 3 restarts. Study 4 reorders only the affected IDs.'],
   'over-budget': ['第 65 份副本', '65th duplicate', '最后一行才超出小表容量。对照第一轮和第二轮的处理方式。', 'The last row exceeds the small buffer. Compare studies 1 and 2.'],
   'many-copies': ['75% 重复', '75% duplicates', '每四个名次都用本组最后一个。检查重复集中出现时的开销。', 'All four ranks in each group use the last filename. This stresses duplicate handling.'],
   collision: ['替换一行', 'One duplicate', '用名次 38 的内容覆盖名次 37，一缺一重，行数不变。', 'Replace rank 37 with rank 38. One missing name, one extra copy.'],
@@ -23,6 +23,17 @@ const machineNames = {
 // no measurement leaves the selection intact and shows an explicit gap.
 function setupNative(archives, params) {
   const state = nativeSelection(archives, params)
+  // Each study remembers its last reference. Initial visits use the most
+  // recent comparison for that revision, unless the URL specifies another.
+  const revisions = new Map(archives.map(a => [a.revision, a]))
+  const references = [...new Set(archives.map(a => a.baseline))]
+  revisions.set(state.archive.revision, state.archive)
+  let slowerOnly = false
+  function selectArchive(archive) {
+    state.archive = archive
+    revisions.set(archive.revision, archive)
+    refresh()
+  }
   const repo = 'https://github.com/taffynb66612-dev/moon_natsort/'
   const name = key => nativeNames[key][lang]
   const box = (tag, style, content) => {
@@ -49,7 +60,7 @@ function setupNative(archives, params) {
     el.append(head, result)
     for (const [index, stats] of [base, candidate].entries()) {
       const line = box('div', 'nativeLine')
-      line.append(node('span', index ? t('selected') : '0.5.0'), node('b', number(stats.ms) + ' ms'))
+      line.append(node('span', index ? t('selected') : state.archive.baseline), node('b', number(stats.ms) + ' ms'))
       const meter = box('div', 'nativeBar'), bar = node('i')
       bar.style.width = stats.ms * 100 / Math.max(base.ms, candidate.ms) + '%'
       meter.setAttribute('aria-hidden', 'true')
@@ -73,10 +84,11 @@ function setupNative(archives, params) {
   }
 
   function rawRows(groups) {
+    const { baseline } = state.archive
     const table = node('table')
     const head = table.createTHead().insertRow()
-    for (const title of [t('measuredBy'), t('trial'), t('prior'), '0.5.0 ms',
-      t('selected') + ' ms', t('timeRatio'), '0.5.0 MiB', t('selected') + ' MiB']) {
+    for (const title of [t('measuredBy'), t('trial'), t('prior'), baseline + ' ms',
+      t('selected') + ' ms', t('timeRatio'), baseline + ' MiB', t('selected') + ' MiB']) {
       const th = node('th', title)
       th.scope = 'col'
       head.append(th)
@@ -85,7 +97,7 @@ function setupNative(archives, params) {
       const body = table.createTBody()
       pairs.forEach(({ base, candidate, swapped, ratio }, i) => {
         const row = body.insertRow()
-        for (const field of [machineLabel(machine.id), i + 1, swapped ? t('selected') : '0.5.0',
+        for (const field of [machineLabel(machine.id), i + 1, swapped ? t('selected') : baseline,
           (+base[0]).toFixed(4), (+candidate[0]).toFixed(4), stamp(ratio), peak(base[2]), peak(candidate[2])]) {
           row.insertCell().textContent = field
         }
@@ -96,17 +108,25 @@ function setupNative(archives, params) {
 
   function matrix() {
     const { archive, size, scenario } = state
-    text('matrixTitle', t('allLists') + ' · ' + t(archive.id) + ' · ' + rows(size))
+    const { entries, slower, total } = nativeMatrix(archive, size)
+    const visible = slowerOnly ? entries.filter(row => row.slower) : entries
+    const label = t(archive.revision) + ' / ' + archive.baseline + ' · ' + rows(size)
+    text('matrixTitle', t(slowerOnly ? 'slowerLists' : 'allLists') + ' · ' + label)
+    text('matrixSummary', choose(
+      total + ' 个环境与清单组合中，' + slower + ' 个用时更长。显示 ' + visible.length + ' 份清单。',
+      'Longer median in ' + slower + ' of ' + total + ' comparisons. Showing ' + visible.length + ' datasets.'))
+    text('slowerOnly', t(slowerOnly ? 'showAllLists' : 'showSlower'))
+    $('slowerOnly').setAttribute('aria-pressed', String(slowerOnly))
     const headings = box('div', 'matrixHead')
     headings.append(node('span', t('scenario')), ...archive.machines.map(m => node('span', machineLabel(m.id))))
     $('matrix').replaceChildren(headings)
-    for (const key of archive.cases) {
+    for (const { key, groups } of visible) {
       const row = box('button', 'matrixRow')
       row.dataset.key = key
       row.setAttribute('aria-pressed', String(key === scenario))
       row.append(node('span', name(key)))
       const label = [name(key)]
-      for (const { machine, ratio } of nativeTrials(archive, key, size)) {
+      for (const { machine, ratio } of groups) {
         const cell = node('span', stamp(ratio))
         cell.dataset.tone = tone(ratio)
         row.append(cell)
@@ -133,21 +153,34 @@ function setupNative(archives, params) {
     }
     for (const btn of $('revisions').children) {
       btn.textContent = t(btn.dataset.revision)
-      btn.setAttribute('aria-pressed', String(btn.dataset.revision === archive.id))
+      btn.setAttribute('aria-pressed', String(btn.dataset.revision === archive.revision))
+    }
+    for (const btn of $('baselines').children) {
+      const release = btn.dataset.baseline
+      btn.disabled = !archives.some(a => a.revision === archive.revision && a.baseline === release)
+      btn.title = btn.disabled ? t('oneBaseline') : t('baseline') + ' ' + release
+      btn.setAttribute('aria-pressed', String(release === archive.baseline))
     }
     text('nativeTitle', name(scenario))
     text('nativeCount', rows(size))
     text('scenarioHelp', nativeNames[scenario][2 + lang])
-    text('nativeCommit', t(archive.id) + ' · ' + archive.head.slice(0, 7) + ' ↗')
+    text('nativeCommit', t(archive.revision) + ' · ' + archive.head.slice(0, 7) + ' ↗')
     $('nativeCommit').href = repo + 'commit/' + archive.head
     const groups = nativeTrials(archive, scenario, size)
+    const wins = groups.reduce((sum, g) => sum + g.wins, 0)
+    const count = groups.reduce((sum, g) => sum + g.pairs.length, 0)
+    const summary = count ? choose(
+      '与 ' + archive.baseline + ' 直接比较，' + count + ' 对中有 ' + wins + ' 对用时更短。',
+      'Against ' + archive.baseline + ', the selected build was faster in ' + wins + ' of ' + count + ' pairs.'
+    ) : t('oneBaseline')
+    text('pairSummary', summary)
     $('noTrials').hidden = !!groups.length
     $('nativeReport').hidden = $('rawPanel').hidden = !groups.length
     $('nativeCharts').replaceChildren(...groups.map(card))
     rawRows(groups)
     matrix()
     const total = archive.cases.length * 2 * archive.machines.length * 12
-    text('nativeStamp', archive.head.slice(0, 7) + ' · ' + total + choose(' 次独立进程测量', ' process measurements'))
+    text('nativeStamp', archive.head.slice(0, 7) + ' / ' + archive.baseline + ' · ' + total + choose(' 次独立进程测量', ' process measurements'))
     text('machineInfo', archive.machines.map(m => [machineLabel(m.id), m.os, m.machine, m.compiler].join(' · ')).join('\n'))
     text('nativeHash', 'SHA-256 · ' + archive.id + ' · environment.json + trials.csv\n' + archive.digest)
     $('nativeArchive').href = repo + 'tree/main/verification/scale/' + archive.id
@@ -159,18 +192,30 @@ function setupNative(archives, params) {
   $('nativeTab').onclick = () => { state.open = true; refresh() }
   $('scenario').onchange = () => { state.scenario = $('scenario').value; refresh() }
   $('showLatest').onclick = () => {
-    state.archive = archives.at(-1)
-    refresh()
+    selectArchive(archives.at(-1))
     $('scenario').focus()
   }
   for (const btn of $('sizes').children) {
     btn.onclick = () => { state.size = Number(btn.dataset.size); refresh() }
   }
-  for (const archive of archives) {
+  for (const revision of revisions.keys()) {
     const btn = node('button')
-    btn.dataset.revision = archive.id
-    btn.onclick = () => { state.archive = archive; refresh() }
+    btn.dataset.revision = revision
+    btn.onclick = () => selectArchive(revisions.get(revision))
     $('revisions').append(btn)
+  }
+  for (const release of references) {
+    const btn = node('button', release)
+    btn.dataset.baseline = release
+    btn.onclick = () => {
+      const next = archives.find(a => a.revision === state.archive.revision && a.baseline === release)
+      if (next) selectArchive(next)
+    }
+    $('baselines').append(btn)
+  }
+  $('slowerOnly').onclick = () => {
+    slowerOnly = !slowerOnly
+    matrix()
   }
   $('trialDownload').onclick = () => {
     const { archive, size, scenario } = state

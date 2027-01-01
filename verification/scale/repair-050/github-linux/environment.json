@@ -1,0 +1,14 @@
+{
+  "platform": "Linux",
+  "os_version": "7.0.0-1021-aws",
+  "machine": "x86_64",
+  "toolchain": [
+    "moon 0.1.20261218 (6ec65ea 2026-12-18)",
+    "moonc v1.0.0-rc3+59b6157b9 (2026-12-22)",
+    "moonrun 0.1.20261218 (6ec65ea 2026-12-18)"
+  ],
+  "release_zip": "40f4c9494c13a2e340719bed531288a70ba11fbe42a456d815da972990b3ae95",
+  "release_sources": "ab3d234894573866bba65ff70dbda9afd84f7db05e2041bb28cd1a61ba8ed8ac",
+  "checkout_sources": "12930813b8c22febda75f57a43b9ba93e288743e16385b0ce03aa0dfa914fdfa",
+  "probe": "a9200183eae0b7d849c22bed48e23a3415ef7018d3e5bcd5ce78cd51c2c383d5"
+}

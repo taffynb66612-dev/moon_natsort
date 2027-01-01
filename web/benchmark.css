@@ -203,6 +203,24 @@ code span { white-space: nowrap }
 .switches button[aria-pressed=true] { background: var(--ink); color: white }
 #nativePane .setup { justify-content: space-between; row-gap: 9px }
 .refLink { font-size: 13px; font-weight: 580; color: var(--rust); white-space: nowrap }
+.referenceRow,.referenceChoice,.matrixHeading {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px;
+}
+.referenceRow {
+  padding: 10px clamp(16px,2vw,26px); border-bottom: 1px solid var(--rule);
+  background: #fcfcf8; justify-content: space-between; font-size: 14px;
+}
+.referenceChoice { color: var(--muted); font-weight: 580 }
+#baselines button { min-width: 69px; font-variant-numeric: tabular-nums }
+#baselines button:disabled { color: #777b73; cursor: default; background: none; text-decoration: line-through }
+#pairSummary { color: var(--ink); font-size: 13px; line-height: 1.55 }
+.matrixHeading { justify-content: space-between }
+#slowerOnly {
+  color: var(--rust); background: #fff; border: 1px solid var(--rule); border-radius: 8px;
+  padding: 7px 12px; font-size: 13px; line-height: 1.4;
+}
+#slowerOnly[aria-pressed=true] { color: #fff; background: var(--ink) }
+#matrixPanel #matrixSummary { color: var(--ink); font-weight: 580 }
 #nativeCharts { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)) }
 .nativeCard { padding: 20px clamp(16px,2vw,26px) 21px }
 .nativeCard + .nativeCard { border-left: 1px solid var(--rule) }
@@ -231,6 +249,7 @@ code span { white-space: nowrap }
 #showLatest { background: var(--ink); color: white; padding: 8px 13px }
 #matrixPanel { margin: 26px 0 }
 #matrixPanel h2 { font-size: 17px }
+#matrixTitle, #matrixSummary, #pairSummary, [data-t="lead"] { text-wrap: balance }
 #matrixPanel p { margin-top: 4px; font-size: 14px; color: var(--muted) }
 #matrix { margin-top: 12px; padding: 6px; border: 1px solid var(--rule); border-radius: 15px; background: white }
 .matrixHead,.matrixRow {
@@ -283,7 +302,10 @@ code span { white-space: nowrap }
   .nativeControls label,#sizes { width: 100% }
   .nativeControls label { gap: 15px }
   #scenario,#sizes button { flex: 1 }
-  #revisions { font-size: 13px }
+  #revisions { display: grid; grid-template-columns: 1fr 1fr; font-size: 13px }
+  .referenceRow { align-items: flex-start; flex-direction: column }
+  .referenceChoice { justify-content: space-between; width: 100%; gap: 6px }
+  #baselines button { min-width: 58px; padding-inline: 6px }
   #revisions button { padding-inline: 4px }
   #matrix { padding: 4px }
   .matrixHead,.matrixRow { padding: 3px; gap: 3px; font-size: 12px; line-height: 1.2; min-height: 42px }
@@ -293,7 +315,7 @@ code span { white-space: nowrap }
 }
 @media (max-width:390px) {
   .benchmarkModes { font-size: 12px; gap: 14px }
-  #revisions { font-size: 12px }
+  #revisions { font-size: 13px }
   #revisions button { padding-inline: 2px }
   .matrixHead,.matrixRow { font-size: 11px }
   .matrixRow [data-tone] { font-size: 11px }
