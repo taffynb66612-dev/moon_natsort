@@ -40,6 +40,33 @@ For a directory use `source: dist` and keep the expected list outside it. GitHub
 
 A mismatch fails the step, preventing a normal subsequent upload. Unreadable or invalid input produces no counts. Both empty lists fail too. See the [actual CI consumer](../../.github/workflows/moonbit_checks.yml) and the [outside-checkout tests](action_check.py), including an equal-size substitution and paths resembling workflow commands.
 
+## ZIP 中的符号链接 / Links in a source archive
+
+从 GitHub 下载源码时，`README.md` 可能是一个符号链接。默认策略 `reject` 遇到链接即失败。只需要核对清单里的**名称**时，可在上面 Action 的 `with` 下显式设置 `zip-links: names`。这只接受有 Unix 类型标记、名称合法且不是目录标记的 ZIP 链接条目，计入一次原始路径。重复出现依然算多余副本。工具不打开该条目，不解析目标，也不访问目标。不能用这个选项判断链接是否有效、文件内容是否正确或归档是否适合解压。
+
+The optional `names` policy counts a marked Unix ZIP symlink once under its own path. It does not open the entry or follow the target. Ordinary files and links at the same path compare equal under this explicit policy. Other special files and malformed names still fail. Filesystem inputs keep the strict no-links rule. The option is only valid for ZIPs. Use separate verification for content, archive integrity and link destinations.
+
+```sh
+python3 -B scripts/verify-delivery.py --zip-links names expected.txt source.zip
+```
+
+### 三个公开源码包 / Three public exports
+
+| 源码快照 / Snapshot | Git 条目 / Blobs | 默认 / Default | 只核对名称 / Name-only |
+| --- | ---: | --- | --- |
+| [floating · 3cd0b8a](https://github.com/Luna-Flow/floating/tree/3cd0b8afbcaa3b0ac12cca36f1aa905521a33a56) | 608 | 608 匹配 / matched | 无需开启 / unnecessary |
+| [moonasgi · d3a133a](https://github.com/Lfan-ke/moonasgi/tree/d3a133a082deea644780c0a9c90229a53b4fc897) | 148 | 148 匹配 / matched | 无需开启 / unnecessary |
+| [MoonFrame · 0b27762](https://github.com/ihb2032/MoonFrame/tree/0b27762732cddf073aed5094bf8430be695536ae) | 349 | 拒绝 `README.md` 链接，退出 2 / link rejected | 349 匹配 / matched |
+
+先从 Git 树取出文件名，按 Unicode 码点排序，每行追加 LF，核对 UTF-8 编码的 [SHA-256 和链接名单](source_exports.json)。随后加上 GitHub 源码包的顶级目录，用独立的 ZIP 接口检查原始条目。两边都指向同一固定提交。原始清单与压缩包保存在本地新目录，仓库不附带第三方源码。这三次是作者用公开材料做的兼容性试验，不能据此认定三个项目使用了本工具。
+
+First fetch the pinned Git trees and GitHub source ZIPs to a fresh directory. The second command replays them offline. [The dedicated workflow](../../.github/workflows/source_exports.yml) also exercises the option in a composite action. These comparisons were run by this project. The rejection reflects the default policy. The link is a valid Git entry. No downstream adoption or endorsement is implied.
+
+```sh
+python3 -B verification/delivery/source_exports.py --fetch _build/exports
+python3 -B verification/delivery/source_exports.py --check _build/exports
+```
+
 ## 复现 / Run locally
 
 在源码仓库根目录运行。使用 Python 3.10+ 标准库、MoonBit 和 Node.js 22+。Windows 下可将 `python3` 换为 `python`。前四条检查站点和离线包，接着生成本地源码包并在临时项目里检查，不会发布。最后一条在临时目录中模拟故障。

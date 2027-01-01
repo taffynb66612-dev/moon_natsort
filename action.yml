@@ -7,6 +7,10 @@ inputs:
   source:
     description: ZIP archive or directory to check against the inventory
     required: true
+  zip-links:
+    description: 'Unix symlink entries in ZIP archives only. Choose reject (default) or names (count paths without reading targets)'
+    required: false
+    default: reject
 outputs:
   expected:
     description: Number of rows in the inventory
@@ -36,12 +40,17 @@ runs:
         ACTION_ROOT: ${{ github.action_path }}
         INVENTORY: ${{ inputs.expected }}
         DISTRIBUTION: ${{ inputs.source }}
+        ZIP_LINKS: ${{ inputs.zip-links }}
       run: |
         set -euo pipefail
         if [[ -z "$INVENTORY" || -z "$DISTRIBUTION" ]]; then
           echo "Both expected and source are required." >&2
           exit 2
         fi
+        case "$ZIP_LINKS" in
+          reject|names) ;;
+          *) echo "zip-links must be reject or names." >&2; exit 2 ;;
+        esac
         py=python3
         if [[ "$RUNNER_OS" == Windows ]]; then py=python; fi
-        "$py" -I -B "$ACTION_ROOT/scripts/verify-delivery.py" --github -- "$INVENTORY" "$DISTRIBUTION"
+        "$py" -I -B "$ACTION_ROOT/scripts/verify-delivery.py" --github --zip-links="$ZIP_LINKS" -- "$INVENTORY" "$DISTRIBUTION"
