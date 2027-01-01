@@ -5,6 +5,7 @@ on:
   pull_request:
     paths:
       - .github/workflows/native_scale.yml
+      - scripts/setup-msvc.ps1
       - grid.mbt
       - verification/scale/probe/**
       - verification/scale/run.py
@@ -22,7 +23,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
 
@@ -39,8 +40,15 @@ jobs:
           irm https://cli.moonbitlang.com/install/powershell.ps1 | iex
           "$env:USERPROFILE\.moon\bin" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
 
-      - uses: ilammy/msvc-dev-cmd@v1
+      - name: Initialize installed MSVC for Native builds
         if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/setup-msvc.ps1
+
+      - name: Check MSVC search order
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/setup-msvc.ps1 -VerifyOnly
 
       - name: Verify the published archive and every sorted row
         shell: bash

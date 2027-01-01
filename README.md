@@ -84,6 +84,8 @@ test "sort an asset list" {
 
 Our CI checks real distribution file lists before upload. The [walkthrough](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/delivery) includes a same-size substitution test and a command for checking another project's ZIP. The existing byte comparisons, digests and smoke tests still check file contents.
 
+想检查自己的包，可以在构建后[添加一个 GitHub Actions 步骤](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/delivery)。输入一个独立的文件清单和 ZIP 或目录，失败时阻止后续上传，摘要只列数量。The reusable action accepts a ZIP or directory and reports counts without printing member names. It requires MoonBit and Python on the runner.
+
 ### 原生命令行试用包 / Native CLI archives
 
 不装 MoonBit 也能试用。登录 GitHub，打开 [main 的 stable-check](https://github.com/taffynb66612-dev/moon_natsort/actions/workflows/stable_check.yml?query=event%3Apush+branch%3Amain)，选择与目标提交对应的成功运行。在 **Artifacts** 下载对应的 ZIP，核对运行摘要中的 SHA-256 后解压。在解压目录打开终端，先试下面的命令。

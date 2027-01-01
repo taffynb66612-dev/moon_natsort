@@ -11,6 +11,35 @@ An archive can have the right number of files and still lack its license. These 
 | Offline ZIP | [四个页面与说明 / Tools and guide](offline.txt) | 对照页面内容和解压摘要后 / After checking archived bytes and checksums |
 | Pages | [网页与资源 / Site](site.txt) | 页面构建后、部署之前 / Before deployment |
 
+## 接入自己的 CI / GitHub Actions
+
+在已有的构建任务里添加一个步骤。适用于 GitHub 托管的 Ubuntu 和 Windows，在前面准备好 MoonBit（含 `moonrun`）、Python 3.10+ 和 Bash。任务只需读取仓库的权限。使用 `actions/checkout` 时可设 `persist-credentials: false`。将示例中的 `<commit>` 换成审阅过的完整提交号。输入相对于调用方的工作目录。
+
+Add this step after your build, with MoonBit, Python 3.10+ and Bash available. Use `permissions: contents: read` for a read-only checkout. Replace `<commit>` with a [reviewed full commit SHA](https://docs.github.com/en/actions/reference/security/secure-use). This [composite action](../../action.yml) runs its own CLI from the action checkout. Both input paths belong to the caller.
+
+```yaml
+- name: Verify names before upload
+  id: inventory
+  uses: taffynb66612-dev/moon_natsort@<commit>
+  with:
+    expected: ci/files.txt
+    source: dist/release.zip
+```
+
+如果产物是目录，只需将 `source` 换成 `dist`。`expected` 是独立审阅的 UTF-8 文件，每行一个相对路径，使用 `/`。不要把清单放进待检查目录。工作流会显示这两个参数的路径，请避免在参数里放敏感信息。步骤不打印清单行、原始异常或归档成员名，不上传清单，不需要密钥或登录。查找具体差异时在本机运行下方命令。
+
+For a directory use `source: dist` and keep the expected list outside it. GitHub may show the two input paths. The action logs and step summary contain aggregate counts only. It does not upload inventories or extract archives. Reproduce locally for detailed findings. This checks names and copy counts only. Use trusted inputs with bounded archive metadata. Keep your separate integrity and content checks.
+
+| 下游可读 / Numeric output | 意义 / Meaning |
+| --- | --- |
+| `expected` · `actual` | 应交行数和实收文件条目数，含重复项 / Inventory rows and received entries |
+| `matched` · `missing` | 匹配和漏交行数 / Matched and missing rows |
+| `extra_copies` · `unexpected` | 名单内的多余份数、名单外的条目数 / Surplus copies and unlisted entries |
+
+例如 `${{ steps.inventory.outputs.matched }}` 是已匹配的数量。出现差异则该步骤失败，普通上传步骤随之跳过。无法读取或输入有误时没有统计结果。路径不接受空段、`.`、`..`、反斜杠、换行或驱动器前缀。目录遍历拒绝符号链接、重解析点和特殊文件，ZIP 中也会检查显式的类型位。无法据此判断文件内容是否正确。
+
+A mismatch fails the step, preventing a normal subsequent upload. Unreadable or invalid input produces no counts. Both empty lists fail too. See the [actual CI consumer](../../.github/workflows/moonbit_checks.yml) and the [outside-checkout tests](action_check.py), including an equal-size substitution and paths resembling workflow commands.
+
 ## 复现 / Run locally
 
 在源码仓库根目录运行。使用 Python 3.10+ 标准库、MoonBit 和 Node.js 22+。Windows 下可将 `python3` 换为 `python`。前四条检查站点和离线包，接着生成本地源码包并在临时项目里检查，不会发布。最后一条在临时目录中模拟故障。
@@ -24,6 +53,7 @@ python3 -B scripts/verify-delivery.py verification/delivery/offline.txt _build/s
 python3 -B scripts/verify-delivery.py verification/delivery/site.txt _build/site
 python3 -B verification/release.py
 python3 -B verification/delivery/check.py
+python3 -B verification/delivery/action_check.py
 ```
 
 要验证另一个项目的 ZIP，在仓库根目录调用下面的脚本。第一个参数是独立维护的 UTF-8 应交清单，每行一个相对路径。第二个参数可以是 ZIP 或目录。若已有两份文本清单，直接用第二条命令。
