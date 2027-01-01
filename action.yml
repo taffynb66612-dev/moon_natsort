@@ -1,0 +1,47 @@
+name: MoonBit delivery inventory
+description: Check the exact relative paths and copy counts in a ZIP or directory using moon_natsort
+inputs:
+  expected:
+    description: UTF-8 file containing one unique, relative forward-slash path per line
+    required: true
+  source:
+    description: ZIP archive or directory to check against the inventory
+    required: true
+outputs:
+  expected:
+    description: Number of rows in the inventory
+    value: ${{ steps.compare.outputs.expected }}
+  actual:
+    description: Number of file entries, including repeated names
+    value: ${{ steps.compare.outputs.actual }}
+  matched:
+    description: Number of matched entries
+    value: ${{ steps.compare.outputs.matched }}
+  missing:
+    description: Number of missing paths
+    value: ${{ steps.compare.outputs.missing }}
+  extra_copies:
+    description: Number of surplus copies of listed paths
+    value: ${{ steps.compare.outputs.extra_copies }}
+  unexpected:
+    description: Number of entries whose paths were never listed
+    value: ${{ steps.compare.outputs.unexpected }}
+runs:
+  using: composite
+  steps:
+    - name: Compare file names with the MoonBit CLI
+      id: compare
+      shell: bash
+      env:
+        ACTION_ROOT: ${{ github.action_path }}
+        INVENTORY: ${{ inputs.expected }}
+        DISTRIBUTION: ${{ inputs.source }}
+      run: |
+        set -euo pipefail
+        if [[ -z "$INVENTORY" || -z "$DISTRIBUTION" ]]; then
+          echo "Both expected and source are required." >&2
+          exit 2
+        fi
+        py=python3
+        if [[ "$RUNNER_OS" == Windows ]]; then py=python; fi
+        "$py" -I -B "$ACTION_ROOT/scripts/verify-delivery.py" --github -- "$INVENTORY" "$DISTRIBUTION"
