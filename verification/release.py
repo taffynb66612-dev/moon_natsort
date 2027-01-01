@@ -108,6 +108,21 @@ def verify(base, registry):
         if result != expected:
             raise SystemExit(f"Unexpected {target} output: {result!r}")
         print(f"{target}: all {len(expected)} output lines matched.")
+    # Use the copied example inside the consumer to catch accidental use
+    # of package-private helpers or a dependency on the source checkout.
+    app = consumer / "browser"
+    app.mkdir()
+    example_root = ROOT / "examples/file_browser"
+    for name in ("moon.pkg", "main.mbt", "order_wbtest.mbt"):
+        (app / name).write_bytes((example_root / name).read_bytes())
+    moon(consumer, "test", "browser", "--target", "js")
+    actual = subprocess.check_output(
+        ["moon", "run", "browser", "--target", "js"], cwd=consumer
+    ).decode("utf-8").splitlines()
+    guide = (example_root / "README.md").read_text(encoding="utf-8")
+    if actual != guide.split("```text\n", 1)[1].split("\n```", 1)[0].splitlines():
+        raise SystemExit(f"File browser output differs from the guide: {actual!r}")
+    print("File browser: directory partition, selected row and exact output matched.")
     print(f"PASS {SPEC} from {'Mooncakes' if registry else 'local archive'}")
 
 

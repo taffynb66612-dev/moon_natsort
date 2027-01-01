@@ -5,6 +5,11 @@ All notable changes to `moon_natsort` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Try an optional natural display order in a [file browser example](https://github.com/taffynb66612-dev/moon_natsort/tree/main/examples/file_browser). Folders stay first and selection follows the record. The release check runs the example against an isolated package.
+
 ## [0.5.0] - 2027-01-01
 
 ### Compatibility

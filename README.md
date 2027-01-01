@@ -166,6 +166,16 @@ moon run cmd/main -- -iu examples/logs.txt
 同名的 `clip2.mp4` 来自两个目录。按文件名排序时，原始输入中先出现的 `ep10/clip2.mp4` 仍然在前。加上 `-u`，这两条中只保留它。
 In basename mode the two copies of `clip2.mp4` tie. Stable sorting keeps `ep10/clip2.mp4` first because it occurs earlier in the input. With `-u`, only that copy survives.
 
+## 文件列表 / File browser
+
+让 `clip2.mp4` 排在 `clip10.mp4` 之前。切换升降序时目录始终在前，星号跟随原来选中的文件。运行[六项测试或在独立项目试用](https://github.com/taffynb66612-dev/moon_natsort/tree/main/examples/file_browser)。
+
+Try an optional natural order while keeping folders first, original spelling on case ties and the same selected record. [Run it in another project](https://github.com/taffynb66612-dev/moon_natsort/tree/main/examples/file_browser).
+
+```sh
+moon run examples/file_browser --target js
+```
+
 ## 真实案例 / Find a step in GitHub Actions logs
 
 排查 CI 时，按文件名排序会让步骤 10 出现在步骤 2 之前。我们将 `sorted_paths` 接入本项目的[日志索引工具](https://github.com/taffynb66612-dev/moon_natsort/tree/main/case-studies/actions-logs)。它直接读取 ZIP 的目录，按任务和步骤号列出原始路径，无须解压日志。
@@ -700,9 +710,9 @@ Visit [127.0.0.1:8080](http://127.0.0.1:8080/). The Pages workflow builds and te
 
 ## 复现与性能 / Verification and performance
 
-Mooncakes 0.5.0 包含核心库和 CLI 源码、266 项测试（库 220 项、CLI 46 项）及文本样例。下表另含仅在仓库运行的日志索引、网页接口和基准协议测试。
+Mooncakes 0.5.0 包含核心库和 CLI 源码、266 项测试（库 220 项、CLI 46 项）及文本样例。下表另含仅在仓库运行的日志索引、网页接口、基准协议和文件列表样例测试。
 
-The Mooncakes 0.5.0 archive contains library and CLI sources, 266 tests (220 library and 46 CLI) and text fixtures. The table also counts repository-only tests for the log index, web adapter and trial protocol.
+The Mooncakes 0.5.0 archive contains library and CLI sources, 266 tests (220 library and 46 CLI) and text fixtures. The table also counts repository-only tests for the log index, web adapter, trial protocol and file browser.
 
 在源码仓库运行以下命令，可用独立项目分别验证打包产物或从 Mooncakes 安装的版本。
 From a checkout, run either [consumer check](https://github.com/taffynb66612-dev/moon_natsort/blob/main/verification/release.py) to test the archive or install this version from Mooncakes.
@@ -712,15 +722,15 @@ python3 verification/release.py
 python3 verification/release.py --registry
 ```
 
-| Target | Library | CLI | Log index | Web adapter | Trial protocol | Total |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Wasm | 220 | 46 | 5 | 9 | 3 | 283 |
-| Native | 220 | 46 | — | — | 3 | 269 |
-| Wasm-GC | 220 | — | — | — | 3 | 223 |
-| JS | 220 | — | — | 9 | 3 | 232 |
+| Target | Library | CLI | Log index | Web adapter | Trial protocol | File browser | Total |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Wasm | 220 | 46 | 5 | 9 | 3 | 6 | 289 |
+| Native | 220 | 46 | — | — | 3 | 6 | 275 |
+| Wasm-GC | 220 | — | — | — | 3 | 6 | 229 |
+| JS | 220 | — | — | 9 | 3 | 6 | 238 |
 
-共 283 个不同测试，四后端合计执行 1007 次。排序库支持全部四个后端，主命令行支持 Wasm 和 Native，独立日志索引示例使用 Wasm。
-There are 283 distinct tests and 1007 executions. All four targets run the library tests. The sorting CLI runs on Wasm and Native. The separate log index example targets Wasm.
+共 289 个不同测试，四后端合计执行 1031 次。排序库支持全部四个后端，主命令行支持 Wasm 和 Native，独立日志索引示例使用 Wasm。
+There are 289 distinct tests and 1031 executions. All four targets run the library tests. The sorting CLI runs on Wasm and Native. The separate log index example targets Wasm.
 
 ```sh
 moon test scale_test.mbt --target wasm
