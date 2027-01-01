@@ -635,7 +635,11 @@ For 1,024 or more rows, an identical prefix followed by a varying 1–9 digit fi
 
 For regular attachment sets, version 0.6.0 places each name by its ID and extension, preserving every spelling in input order on ties. Extra copies can use up to `2n` additional 32-bit indices for `n` rows. At most `floor(n/64)` raw tail lookups can miss. Resolve aliases first, then merge the remaining `r` names stably with `O(r)` additional references. The [paired native replay](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/scale) checks speedups and fallback costs against 0.5.0.
 
-[定位验证 / Placement proof](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/placement) · MoonBit 与 Z3 检查升降序位置、下标安全、副本前驱、二分插入、重叠搬移与写入偏移，附四个可执行反例。 [首轮三套环境 / First 504 runs](https://github.com/taffynb66612-dev/moon_natsort/blob/main/verification/scale/samples/comparison.md) · In the first iteration a million captions sorted 6.94–8.26× faster. A 65th extra copy on the last row used to trigger a restart and cost 24–31% more time. The [next 648 runs](https://github.com/taffynb66612-dev/moon_natsort/blob/main/verification/scale/spill/comparison.md) confirmed the 65-copy improvement and revealed a late-extension slowdown. Both control cases remain in the current protocol.
+**仅仓库源码 / Unreleased on main** · 假设每个镜头平时交五个文件，偶尔把 `.png` 换成 `.raw`。源码版会记住已确认与原有后缀不等价的新后缀，逐个镜头检查文件数，只重排有替换的镜头。若某个镜头多交、另一个少交，先撤回试填，再按原规则排序。可用 `python3 -B verification/scale/run.py --smoke` 逐项核对 13 组清单。
+
+The checkout caches recurring extensions after ruling out ties with sampled columns. When each replacement fits its own ID, only changed groups need a stable sort. Uneven groups keep the bounded merge or the general fallback. Compare the same inputs with the 0.6.0 in the [same harness](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/scale) using `--baseline 0.6.0`.
+
+[定位验证 / Placement proof](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/placement) · MoonBit 与 Z3 检查升降序位置、下标安全、副本前驱、二分插入、重叠搬移、写入偏移、首个空位与撤回操作，附五个可执行反例。 [首轮三套环境 / First 504 runs](https://github.com/taffynb66612-dev/moon_natsort/blob/main/verification/scale/samples/comparison.md) · In the first iteration a million captions sorted 6.94–8.26× faster. A 65th extra copy on the last row used to trigger a restart and cost 24–31% more time. The [next 648 runs](https://github.com/taffynb66612-dev/moon_natsort/blob/main/verification/scale/spill/comparison.md) confirmed the 65-copy improvement and revealed a late-extension slowdown. Both control cases remain in the current protocol.
 
 [多字段实测与 Linux 文件名验证 / Multi-field timings and Linux filename replay](https://github.com/taffynb66612-dev/moon_natsort/blob/main/verification/numbered/FIELDS.md) · `python3 -B verification/numbered/kernel.py`
 
@@ -786,13 +790,13 @@ On the matching release commit, add `--verify-tree` to `--registry` to compare t
 
 | Target | Library | CLI | Log index | Web adapter | Trial protocol | File browser | Total |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Wasm | 262 | 49 | 5 | 10 | 3 | 11 | 340 |
-| Native | 262 | 49 | — | — | 3 | 11 | 325 |
-| Wasm-GC | 262 | — | — | — | 3 | 11 | 276 |
-| JS | 262 | — | — | 10 | 3 | 11 | 286 |
+| Wasm | 274 | 49 | 5 | 10 | 3 | 11 | 352 |
+| Native | 274 | 49 | — | — | 3 | 11 | 337 |
+| Wasm-GC | 274 | — | — | — | 3 | 11 | 288 |
+| JS | 274 | — | — | 10 | 3 | 11 | 298 |
 
-共 340 个不同测试，四后端合计执行 1227 次。排序库支持全部四个后端，主命令行支持 Wasm 和 Native，独立日志索引示例使用 Wasm。
-There are 340 distinct tests and 1227 executions. All four targets run the library tests. The sorting CLI runs on Wasm and Native. The separate log index example targets Wasm.
+共 352 个不同测试，四后端合计执行 1275 次。排序库支持全部四个后端，主命令行支持 Wasm 和 Native，独立日志索引示例使用 Wasm。
+There are 352 distinct tests and 1275 executions. All four targets run the library tests. The sorting CLI runs on Wasm and Native. The separate log index example targets Wasm.
 
 ```sh
 moon test scale_test.mbt --target wasm

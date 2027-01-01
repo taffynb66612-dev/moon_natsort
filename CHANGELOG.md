@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Filter incompatible sampled widths by frequency. Cache repeated non-alias attachment spellings and sort only affected ID groups when each replacement fits. A failed placement rolls back before the small global merge or the general fallback. API and ordering rules are unchanged. [#87](https://github.com/taffynb66612-dev/moon_natsort/issues/87)
+- Replay the same thirteen Native workloads against either pinned Mooncakes release (0.5.0 or 0.6.0). Check the first vacant slot and rollback loops with both integer models, including a counterexample for skipping the first vacancy.
+
 ## [0.6.0] - 2027-01-01
 
 ### Compatibility

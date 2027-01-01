@@ -104,6 +104,42 @@ class Measurements(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'provenance'):
                     recorded.browser_series('recovery')
 
+    def test_baseline_changes_reference_only_and_rejects_wrong_zip(self):
+        from run import PUBLIC, REFERENCES, binaries
+        current = '0.6.0'
+        old, new = list(schedule()), list(schedule(baseline=current))
+        self.assertEqual(len(new), 312)
+        self.assertEqual(new, [(*entry[:4], current if entry[4] == PUBLIC else 'checkout')
+                               for entry in old])
+        self.assertNotEqual(REFERENCES[current][0], REFERENCES[PUBLIC][0])
+        self.assertNotEqual(REFERENCES[current][1], REFERENCES[PUBLIC][1])
+        with TemporaryDirectory() as tmp:
+            bad = Path(tmp) / 'wrong.zip'
+            bad.write_bytes(b'not a Mooncakes archive')
+            with self.assertRaisesRegex(ValueError, 'Mooncakes 0.6.0'):
+                binaries(Path(tmp), bad, current)
+        with self.assertRaisesRegex(ValueError, 'release archive'):
+            summarize(HERE / 'recovery/windows-zig', current)
+
+    def test_reference_pins_cannot_be_combined_or_silently_relabelled(self):
+        from run import REFERENCES
+        with TemporaryDirectory() as tmp:
+            output = Path(tmp)
+            snapshot = HERE / 'recovery/windows-zig'
+            meta = json.loads((snapshot / 'environment.json').read_bytes())
+            new_zip, new_sources = REFERENCES['0.6.0']
+            pointer = output / 'environment.json'
+            for field, value in [('release_zip', new_zip), ('release_sources', new_sources)]:
+                pointer.write_text(json.dumps({**meta, field: value}), 'utf8')
+                for release in REFERENCES:
+                    with self.assertRaisesRegex(ValueError, 'release archive'):
+                        summarize(output, release)
+            pointer.write_text(json.dumps({**meta, 'release_zip': new_zip,
+                                            'release_sources': new_sources}), 'utf8')
+            (output / 'trials.csv').write_bytes((snapshot / 'trials.csv').read_bytes())
+            with self.assertRaisesRegex(ValueError, 'unexpected trial'):
+                summarize(output, '0.6.0')
+
     def test_integer_ranks_leave_both_neighbors_in_order(self):
         # Check the permutation independently of the MoonBit benchmark.
         for n in (10000, 100000, 1000000):

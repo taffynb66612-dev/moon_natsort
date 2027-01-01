@@ -12,9 +12,9 @@ HERE = Path(__file__).resolve().parent
 GRID = HERE.parents[1] / 'grid.mbt'
 TARGETS = {
     'order': ('grid_row rotated_slot one_turn span index_of block cells position mirror reverse_blocks rank_order link_copies '
-              'insertion_end shift_suffix tail_destination cell_starts next_position'),
+              'insertion_end shift_suffix tail_destination cell_starts next_position first_vacancy rollback_tails'),
     'machine': ('grid_row rotated_slot raw_index machine_cell backfill off_by_one '
-                'spill_index source_row spill_write link_copies insertion_end shift_suffix tail_destination cell_starts next_position'),
+                'spill_index source_row spill_write link_copies insertion_end shift_suffix tail_destination cell_starts next_position first_vacancy rollback_tails'),
 }
 PROVER = '4.15.3'
 
@@ -33,8 +33,17 @@ def sources():
     # Catch changes in the glue between the extracted functions and the arithmetic models.
     compact = re.sub(r'\s+', '', re.sub(r'//.*', '', code))
     for fragment in (
-        'guardmisses<n/64else{returnNone}misses+=1',
-        'guardalias_column(name[end:],ranks,paths,opts)isSome(equivalent)else{rare.push(name)continue}',
+        'letlimit=n/64',
+        'ifextras.contains(tail){recurring=truerare.push(name)continue}',
+        'guardmisses<limitelse{returnNone}misses+=1',
+        'guardalias_column(tail,ranks,paths,opts)isSome(equivalent)else{'
+        'ifextras.length()<columns{extras[tail]=true}rare.push(name)continue}',
+        'ifrecurring&&copies.is_empty()&&fill_attachment_rows(out,rare,prefix,columns,paths,opts){'
+        'finish_grid(out,cut,copies)returnSome(out)}guardrare.length()<=limitelse{returnNone}',
+        'letbase=grid_row(id,rows,opts.descending)*columnsletstop=base+columns',
+        'letslot=first_vacancy(out,base,stop)ifslot==stop{rollback_tails(out,placed,i)returnfalse}',
+        'placed[i]=slotout[slot]=nameiffirst_vacancy(out,slot+1,stop)==stop{ready.push((base,end))}',
+        'for(base,offset)inready{sort_tail_block(out,base,base+columns,offset,paths,opts)}',
         'restore_spill(out,cut,copies,source,spill,n-reserved)',
         'restore_copies(out,cut,copies,n-reserved)',
         'rare.mut_view().stable_sort_by(rank)letmutstop=out.length()-rare.length()',
@@ -146,6 +155,30 @@ def insert_count_loops(source):
     return source
 
 
+def vacancy_sources():
+    """Abstract file contents as nonzero tags, preserving all indexing and loop tests."""
+    code = GRID.read_text('utf-8')
+    (search,) = re.findall(r'^fn first_vacancy\([^{}]*?\) -> Int32 (\{.*?^\})', code, re.M | re.S)
+    (reset,) = re.findall(r'^fn rollback_tails\([^{}]*?\) -> Unit (\{.*?^\})', code, re.M | re.S)
+    if (search.count('out[slot].is_empty()') != 1 or reset.count('= ""') != 1
+            or not reset.endswith('\n}')):
+        raise ValueError('Review the empty-cell abstraction')
+    return search.replace('out[slot].is_empty()', 'out[slot] == 0'), reset.replace('= ""', '= 0')
+
+
+def insert_vacancy_loops(source):
+    search, reset = vacancy_sources()
+    loop, result, suffix = search.rpartition('\n}')
+    if not result or suffix:
+        raise ValueError('Review the vacancy scan')
+    for marker, body in (('{{vacancy_loop}}', loop), ('{{vacancy_result}}', result[1:]),
+                         ('{{rollback_loop}}', reset[:-2])):
+        if source.count(marker) != 1:
+            raise ValueError(f'Expected one {marker}')
+        source = source.replace(marker, body)
+    return source
+
+
 def config(home, solver, negative):
     # The same Why3 driver as the CLI. Use a relative executable name on
     # Windows so the solver subprocess can also work under a Unicode home.
@@ -225,6 +258,10 @@ def verify(folder, model, source, solver, compiler):
             raise ValueError('Off-by-one mutation was not rejected on the expected goal')
         print('Negative control (expected unproved row contract):', counts)
         return
+    if report.get('failures'):
+        for failure in report['failures']:
+            print(model, failure['goal'], failure.get('explanation'), failure.get('result'),
+                  failure.get('goal_formula', '')[:400], flush=True)
     process.check_returncode()
     if (report['result'] != 'success' or report['failures'] or counts['valid'] < len(goals)
             or any(n != 0 for k, n in counts.items() if k != 'valid')):
@@ -254,6 +291,8 @@ def main():
             source += '\n' + insert_tail_loops(extra)
             counts = (HERE / 'counts.mbt.in').read_text('utf-8')
             source += '\n' + insert_count_loops(counts)
+            vacancies = (HERE / 'vacancies.mbt.in').read_text('utf-8')
+            source += '\n' + insert_vacancy_loops(vacancies)
             source = source.replace('{{mutant_header}}', 'pub ' + header)
             source = source.replace('{{mutant_body}}', '{' + body)
             if 'proof_axiomatized' in source:
@@ -281,9 +320,15 @@ def main():
         broken = cursor.replace('cursors[cell] = index + 1', 'cursors[cell] = index')
         signature = 'fn duplicate_slot(cursors : FixedArray[Int32], cell : Int32) -> Int32 '
         test = test.replace('{{duplicate_slot}}', signature + broken)
+        search, _ = vacancy_sources()
+        if search.count('slot = start;') != 1:
+            raise ValueError('Review the first vacancy witness')
+        skip = search.replace('slot = start;', 'slot = start + 1;')
+        signature = 'fn skip_first(out : FixedArray[Int32], start : Int32, stop : Int32) -> Int32 '
+        test = test.replace('{{skip_first}}', signature + skip)
         (root / 'order/witness_wbtest.mbt').write_text(test, encoding='utf-8')
         subprocess.run(['moon', 'test', '--target', 'wasm'], cwd=root / 'order', check=True)
-        print('Executable counterexamples: cell 4096 instead of 4064, a dropped predecessor, an overwritten tag and a stalled cursor.')
+        print('Executable counterexamples: cell 4096 instead of 4064, a dropped predecessor, an overwritten tag, a stalled cursor and a skipped vacancy.')
 
 
 if __name__ == '__main__':

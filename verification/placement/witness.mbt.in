@@ -83,3 +83,20 @@ test "a stalled cursor loses a record despite correct initial offsets" {
   assert_eq(duplicate_slot(broken,2),0)
   assert_eq(duplicate_slot(broken,2),0)
 }
+
+///|
+{{skip_first}}
+
+///|
+test "taking a later vacancy would reverse the arrival order of ties" {
+  let cells : FixedArray[Int32] = [9,0,4,0,8,0]
+  assert_eq(first_vacancy(cells,1,5),1)
+  assert_eq(skip_first(cells,1,5),3)
+  let before = cells.copy()
+  cells[1] = 7
+  cells[3] = 6
+  assert_eq(first_vacancy(cells,1,5),5)
+  rollback_tails(cells,[1,3,0],2,before)
+  assert_eq(cells,before)
+  assert_eq(first_vacancy(cells,5,5),5)
+}

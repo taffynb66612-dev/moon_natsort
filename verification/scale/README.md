@@ -55,15 +55,15 @@ The second implementation used predecessor links for all overflows. It avoided a
 
 ## 三步复现 / Reproduce
 
-在仓库根目录使用 MoonBit、Python 3 和 Native 编译环境。小样本不访问网络。完整对照会用独立的 `MOON_HOME` 下载 0.5.0 并核对 ZIP 的 SHA-256，也能用 `--archive PATH` 指向同一份原始 ZIP。输出目录必须尚未存在。
+在仓库根目录使用 MoonBit、Python 3 和 Native 编译环境。小样本不访问网络。完整对照用独立的 `MOON_HOME` 下载指定版本，默认 0.5.0。可用 `--baseline 0.6.0` 直接和上一版比较，或加 `--archive PATH` 指向对应的原始 ZIP。程序核对整个压缩包及编译所用源码的 SHA-256。输出目录必须尚未存在。
 
-Run in a checkout on Linux or Windows with MoonBit, a native compiler and Python 3. On Windows use `python` in place of `python3`. Use a fresh output directory for each run. Only a full comparison without `--archive` fetches the reference package.
+Run in a checkout on Linux or Windows with MoonBit, a native compiler and Python 3. On Windows use `python` in place of `python3`. Use a fresh output directory for each run. Use the same `--baseline` on capture and check. Omit it on both commands to keep the original 0.5.0 comparison. Only a full comparison without `--archive` fetches the reference package. Both the archive and production sources must match their pinned fingerprints.
 
 ```sh
 python3 -B verification/scale/recorded.py
 python3 -B verification/scale/run.py --smoke
-python3 -B verification/scale/run.py --capture _build/my-run
-python3 -B verification/scale/run.py --check _build/my-run
+python3 -B verification/scale/run.py --baseline 0.6.0 --capture _build/my-run
+python3 -B verification/scale/run.py --baseline 0.6.0 --check _build/my-run
 ```
 
 完整克隆可再运行 `python3 -B verification/scale/recorded.py --sources`。它从三次提交的 Git 对象重新计算库文件和测量驱动的指纹，不用切分支。普通复算只需当前文件。每轮另按 Ubuntu、Windows Server、Windows 11 的固定顺序，依次拼入环境标识、`environment.json`、`trials.csv`。文本统一为 UTF-8 与 LF，每段后加零字节，再核对 SHA-256。即使中位数不变，也能发现某行被改写。
@@ -88,15 +88,15 @@ With full Git history, run `python3 -B verification/scale/recorded.py --sources`
 | `first-tail` | 第一行的 `.xml` 换成 `.zip`，one new spelling among the probes |
 | `middle-tail` | 中间一行换成 `.raw`，one unsampled tail just before the midpoint |
 | `rare-tails` | 每 100 个名次有一个新后缀，1% distributed across the list |
-| `mixed-tails` | 每 50 个名次有一个新后缀，2% exceeds the bounded slow path |
+| `mixed-tails` | 每 50 个名次有一个新后缀，2% recurring replacements, above the old cap |
 
-当前每套环境完整采集 312 个新进程。首轮每套 168 次，第二轮每套 216 次，只有原始驱动和生产代码的指纹同时匹配时才接受对应旧格式。`over-budget` 沿用相同的整数名次和逐行核验。所有后缀替换都不改变文件在每组的相对次序。`.raw` 仍在 `.json` 和 `.txt` 之间，`.zip` 仍是最后一个。
+当前每个对照版本在每套环境下启动 312 个独立进程。首轮每套 168 次，第二轮每套 216 次，只有原始驱动和生产代码的指纹同时匹配时才接受对应旧格式。`over-budget` 沿用相同的整数名次和逐行核验。所有后缀替换都不改变文件在每组的相对次序。`.raw` 仍在 `.json` 和 `.txt` 之间，`.zip` 仍是最后一个。
 
-A capture starts 312 fresh processes on each machine. Historical schedules of 168 and 216 processes require matching source and probe fingerprints. Rank 1034 occurs first, `n/2 + 37` immediately before the midpoint and 37 last. Each replacement preserves the independently known rank. The 2% case still measures a real restart.
+A capture starts 312 fresh processes on each machine. Historical schedules of 168 and 216 processes require matching source and probe fingerprints. Rank 1034 occurs first, `n/2 + 37` immediately before the midpoint and 37 last. Each replacement preserves the independently known rank. Version 0.6.0 restarts at 2% while the checkout can repair just the affected IDs. The public APIs, driver and expected ranks stay identical.
 
 ## 定位规则为何等价 / Correctness argument
 
-**1. 采样只提候选。** 至少 4,096 行。连续和间隔采样各 32 次，提出至多 32 个后缀，每个不超过 96 个 UTF-16 单元。要求列数 `5 ≤ k ≤ 32` 且 `k` 整除行数 `n`，样本编号跨度小于 `n / k`。若候选形状不成立，去掉只来自单行的后缀，再试一次。同一行采到两次只算一次。保留的两个原始后缀若排序平局，就放弃直接定位。每一行仍须单独核对前缀、1–9 位完整数字段、跨度、宽度和后缀长度。
+**1. 采样只提候选。** 至少 4,096 行。先取连续 32 行，再按 ⌊n/32⌋ 的步长补 31 个不同位置，提出至多 32 个后缀，每个不超过 96 个 UTF-16 单元。要求列数 `5 ≤ k ≤ 32` 且 `k` 整除行数 `n`，样本编号跨度小于 `n / k`。若候选形状不成立，按样本频次从低到高整组剔除后缀，找到第一个符合条件的列数或放弃。出现次数一样的后缀一起处理。5,000 行清单里每 10 个镜头换一次附件，起点不同会使样本里命中 0 到 3 次。白盒测试逐一核对了全部 10 个起点。保留的两个原始后缀若排序平局，就放弃直接定位。每一行仍须单独核对前缀、1–9 位完整数字段、跨度、宽度和后缀长度。
 
 **2. 先按编号，再按后缀。** 前缀逐单元相同，数字段起点之前没有被截断的数字。跨编号的比较由该完整数字段决定。同编号要求所有宽度固定或都无多余前导零，因此原始数字串相同。此时从后缀起比较，保留了所有可能影响结果的补零、目录和空段。仅文件名模式从不走这条路径。
 
@@ -110,13 +110,19 @@ A capture starts 312 fresh processes on each machine. Historical schedules of 16
 
 逐行验证完成后，按写入顺序把这些槽号原地改成前驱下标。每个槽的表头指向最新副本。先把首份及表头一起往左紧凑排列，再从右向左展开。每条链从最新的副本读起，先写最右边，最后写首份，原有次序完全保留。若 `i` 为当前首份的位置，`end` 为右侧写入边界，则 `end − (i + 1)` 正好是剩余副本数。它为零时，左侧已经就位。
 
-**6. 少量新后缀。** 字面查找至多允许 `⌊n/64⌋` 次未命中。若启用了路径模式或忽略大小写，先用同一比较器查找等价列。例如 `/EN` 和 `\en` 在两个选项都打开时相等，进入同一槽，原始拼写和先后次序都保留。等价列也计入查找预算。没有等价列时，另存该行，不猜列号。超过预算或遇到结构错误就使用未改动的输入回到原有策略。
+**6. 区分等价拼写和新附件。** 若启用了路径模式或忽略大小写，先用同一比较器查找等价列。例如 `/EN` 和 `\en` 在两个选项都打开时相等，进入同一槽，原始拼写和先后次序都保留。0.6.0 将所有样本外拼写计入 `⌊n/64⌋` 次查找预算。当前源码额外记住最先遇到的至多 `k` 个**不与原列等价**的拼写，再次精确命中时无需重查。等价拼写和未缓存的后缀仍消耗预算。缓存只判断是否可另存，不为新附件猜测列号。
 
-**7. 向右合并。** 若另存了 `r` 行，常规记录和副本恢复到前 `n − r` 个位置。对这 `r` 行单独做稳定排序。设还剩 `j + 1` 行待插入，未移动前缀为 `[0, stop)`。用完整比较规则二分查找插入点 `start`，从右向左把 `[start, stop)` 移动 `j + 1` 位，将新值放在 `start + j`，再把 `stop` 缩至 `start`。两个集合之间没有平局，各自的平局由稳定排序和副本顺序保留。每条常规记录最多移动一次。
+**7. 只重排有变化的编号。** 设暂存了 `r` 个新附件。若出现缓存命中且没有常规列副本，表中恰有 `r` 个空位。按照输入顺序，把每个新附件试放到自己编号中最靠左的空位。任何一行都不能借用相邻编号的空位。若全部放得下，受影响的每行都恰好填满一次，逐行按原来的后缀规则稳定排序即可。新附件不会与常规列排平，新附件之间的平局则由从左向右填入的次序决定。最后整表按编号旋转。
 
-**8. 成本。** 除读取字符、哈希和比较字符串的成本外，移动与索引工作为 `O(n + r log n)`，二分查找和小集合排序合计 `O(r log n)` 次比较。未命中时至多比对 32 个候选后缀。切换后副本索引至多使用 `2n` 个 Int32，另需 `O(r)` 的引用和排序空间。不达条件的批次仍可能付出一次额外扫描。
+例如同一编号的 `.png` 改为 `.raw`，原来的空位可以使用。如果换成 `.zip`，它会在这组内从原空位排到 `.xml` 之后。如果后来发现同一个编号多了一份附件、另一个少了一份，按记录的槽号撤回所有试填。直到所有附件都能放下才开始重排，所以撤回后每个常规槽都保持原样。
 
-**In English.** A failed sample shape can be retried once without singletons. Every primary field and width is checked. Within a span smaller than the grid height, distinct IDs have distinct remainders. Rotating from the extreme ID restores numeric order. If the first overflow occurs before the quarter mark with no prior lookup misses, replay that short prefix and count all cells. Scan the two sides of the cut to obtain disjoint output intervals. Walking the input forwards assigns each copy to its next position. Later switches use the predecessor chains described above. Up to `floor(n/64)` raw tail lookups can miss. Case or slash aliases enter the original cell in input order. Other new tails have no ties across the partition. After compacting and expanding all copies into the prefix, stable-sort the remaining `r` names, then insert them backwards by binary search. The sorted prefix shrinks with each insertion, so each regular row moves at most once during this merge. See [the loop contracts and their limits](../placement).
+**8. 有限合并与回退。** 如果没有使用局部修复，`r` 仍不得超过 `⌊n/64⌋`。常规记录和副本恢复到前 `n − r` 个位置。对这 `r` 行单独做稳定排序。设还剩 `j + 1` 行待插入，未移动前缀为 `[0, stop)`。用完整比较规则二分查找插入点 `start`，从右向左把 `[start, stop)` 移动 `j + 1` 位，将新值放在 `start + j`，再把 `stop` 缩至 `start`。每条常规记录最多移动一次。超出预算或结构验证失败时，原输入仍完整，交给常规排序。
+
+**9. 成本。** 除字符访问和哈希外，试填扫描至多 `r × k` 个槽。若 `b` 个编号受影响，局部稳定排序用 `O(b k log k)` 次比较，暂存记录和槽号使用 `O(r)` 额外空间。这里 `k ≤ 32`，但 `r` 可能超过总行数的 1/64。普通合并仍使用 `O(r log n)` 次比较，副本索引至多使用 `2n` 个 Int32。未命中的后缀至多比对 32 个候选列。输入不符合条件时仍可能付出一次额外扫描。
+
+**In English.** The 63 distinct probes propose a width. If it fails, discard the least frequent sampled spellings together, stopping at the first admissible width. Each row must pass the prefix, numeric width and span checks. Distinct IDs have distinct remainders in the admitted interval. Rotation from the extreme ID restores numeric order. Extra copies are restored with the small table, an early forward count or late predecessor chains.
+
+Unlike 0.6.0, this checkout remembers up to `k` unseen spellings once they have been checked for ties with all sampled columns. An exact hit avoids another lookup against the `floor(n/64)` allowance. Case or slash aliases still join the correct original column. With a cache hit and no regular duplicates, the number of vacancies equals the number of withheld names. Try the first free slot **within each ID** in arrival order. On success, stable-sort only completed groups. On failure, undo the writes before considering the bounded global merge. No original data is moved during that attempt. The scan costs at most `r k` slot visits and the `b` changed groups cost `O(b k log k)` comparisons with `k ≤ 32`. The old merge remains capped at `floor(n/64)` records. If neither approach applies, restart from the unchanged input. See [the loop contracts and their limits](../placement).
 
 ## 读数与边界 / Interpreting the numbers
 

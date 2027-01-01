@@ -662,3 +662,241 @@ test "grid: forward placement with every cut, occupancy and omitted row" {
   }
   assert_eq(verified, 38880)
 }
+
+///|
+/// A permutation at the ID level keeps every block of five contiguous.
+/// Replace only rows outside the sampling positions unless noted.
+fn delivery_fixture() -> Array[String] {
+  let tails = five_files()
+  Array::makei(5120, i => {
+    let id = 100007 + (37 * (i / 5) + 933) % 1024
+    "clip\{id}\{tails[i % 5]}"
+  })
+}
+
+///|
+test "grid: reappearing replacements straddle the cold limit without a restart" {
+  let rows = delivery_fixture()
+  for i in 33..<115 {
+    rows[i] = rows[i][:10].to_owned() + ".raw"
+    if i >= 111 {
+      check_grid(rows, "clip", true, opts=Options::new(descending=i % 2 == 0))
+    }
+  }
+}
+
+///|
+/// Generate the expected sequence directly from the integer rank. Both
+/// frequencies use the same permutation as the process-level experiment.
+test "grid: one and two percent raw replacements match every independent rank" {
+  let n = 10000
+  let tails = [".exr", ".json", ".png", ".txt", ".xml"]
+  for period in [100, 50] {
+    let names = Array::makei(n, rank => {
+      let tail = if rank % period == 2 { ".raw" } else { tails[rank % 5] }
+      "clip\{rank / 5}\{tail}"
+    })
+    let input = Array::makei(n, i => names[(997 * i + 1034) % n])
+    assert_eq(grid_copy(input, "clip", false, Options::default()), Some(names))
+    assert_eq(sorted(input), names)
+    let reversed = Array::makei(n, i => names[n - 1 - i])
+    assert_eq(sorted(input, opts=Options::new(descending=true)), reversed)
+  }
+}
+
+///|
+test "grid: whole rows of new tails retain slash and case ties in either direction" {
+  let rows = delivery_fixture()
+  let replacements = ["/X2", "\\x2", "/x02", "", "/图像10"]
+  for i in 35..<160 {
+    rows[i] = rows[i][:10].to_owned() + replacements[i % 5]
+  }
+  for paths in [false, true] {
+    for ignore_case in [false, true] {
+      for descending in [false, true] {
+        check_grid(
+          rows,
+          "clip",
+          true,
+          paths~,
+          opts=Options::new(ignore_case~, descending~),
+        )
+      }
+    }
+  }
+}
+
+///|
+test "grid: known aliases still take their column among recurring replacements" {
+  let rows = delivery_fixture()
+  for i in 35..<160 {
+    rows[i] = rows[i][:10].to_owned() +
+      (if i % 5 == 0 { ".PNG" } else { ".raw" })
+  }
+  check_grid(rows, "clip", true, opts=Options::new(ignore_case=true))
+  // Introduce a regular collision in the last row, after local repair
+  // would otherwise be eligible. The global fallback must preserve ties.
+  rows[5119] = rows[5116][:10].to_owned() + ".PNG"
+  check_grid(rows, "clip", false, opts=Options::new(ignore_case=true))
+}
+
+///|
+test "grid: uncached tails still pay for every lookup after the cache fills" {
+  let rows = delivery_fixture()
+  for i in 35..<160 {
+    let index = if i < 85 { i % 5 } else { 5 }
+    rows[i] = rows[i][:10].to_owned() + ".new\{index}"
+  }
+  // Five first sightings, then 75 occurrences of the sixth spelling.
+  check_grid(rows, "clip", true)
+  rows[161] = rows[161][:10].to_owned() + ".new5"
+  check_grid(rows, "clip", false)
+}
+
+///|
+test "grid: excess in another ID restores the small merge or rejects a large one" {
+  for count in [14, 80, 81, 117] {
+    let rows = delivery_fixture()
+    for i in 0..<count {
+      let pos = 35 + i
+      rows[pos] = rows[pos][:10].to_owned() + ".raw"
+    }
+    // The final unmatched tail belongs to the first changed ID. Several
+    // rows have already filled before it discovers that no vacancy remains.
+    rows[34 + count] = rows[35]
+    for descending in [false, true] {
+      check_grid(rows, "clip", count <= 80, opts=Options::new(descending~))
+    }
+  }
+}
+
+///|
+test "grid: after many cache hits keep validating every primary field and tail" {
+  let rows = delivery_fixture()
+  let suffix = "/图" + "x".repeat(94)
+  for i in 35..<160 {
+    rows[i] = rows[i][:10].to_owned() + suffix
+  }
+  check_grid(rows, "clip", true, paths=true)
+  for
+    bad in [
+      "", "clip1", "clip0100007", "clip101031", "clip1000000000", "other100007",
+    ] {
+    rows[5119] = bad + suffix
+    check_grid(rows, "clip", false, paths=true)
+  }
+  rows[5119] = rows[5115][:10].to_owned() + suffix + "x"
+  check_grid(rows, "clip", false, paths=true)
+}
+
+///|
+test "grid: rolling back a full block changes no cell even across a wrap" {
+  let cells = ["", "s0.10", "", "", "", "s1.6", "s2.2", "", "s2.6"]
+  let original = cells.copy()
+  let withheld = ["s0.3", "s2.9", "s0.5", "s1.1", "s2.3"]
+  assert_false(
+    fill_attachment_rows(cells, withheld, "s", 3, false, Options::default()),
+  )
+  assert_eq(cells, original)
+}
+
+///|
+/// For each of five columns either keep an even-ranked sampled value or
+/// supply one of three odd ranks. Alternate case to expose reordered ties.
+/// Read independent integer buckets in rank order, never using compare.
+test "grid: all five-slot vacancy patterns and replacement ties in both directions" {
+  let mut verified = 0
+  for descending in [false, true] {
+    let opts = Options::new(ignore_case=true, descending~)
+    for code in 0..<1024 {
+      let mut state = code
+      let out = Array::make(5, "")
+      let extras = []
+      let groups : Array[Array[String]] = Array::makei(12, _ => [])
+      for col in 0..<5 {
+        let choice = state % 4
+        state /= 4
+        let existing = if descending { 10 - 2 * col } else { 2 + 2 * col }
+        let value = [existing, 1, 5, 11][choice]
+        let name = "s0" +
+          (if col % 2 == 0 { "a" } else { "A" }) +
+          value.to_string()
+        groups[if descending { 11 - value } else { value }].push(name)
+        if choice == 0 {
+          out[col] = name
+        } else {
+          extras.push(name)
+        }
+      }
+      let expected = []
+      for group in groups {
+        for name in group {
+          expected.push(name)
+        }
+      }
+      assert_true(fill_attachment_rows(out, extras, "s", 5, false, opts))
+      assert_eq(out, expected)
+      verified += 1
+    }
+  }
+  assert_eq(verified, 2048)
+}
+
+///|
+/// A cache hit cannot turn an occupied regular column into a vacancy.
+/// Exercise both the early counting switch and the late copy chain.
+test "grid: recurring tails never bypass the merge bound after copy overflow" {
+  for start in [35, 1350, 3005] {
+    let rows = delivery_fixture()
+    for i in start..<(start + 65) {
+      rows[i] = rows[0]
+    }
+    for i in 1601..<1681 {
+      rows[i] = rows[i][:10].to_owned() + ".raw"
+    }
+    check_grid(rows, "clip", true)
+    rows[1681] = rows[1681][:10].to_owned() + ".raw"
+    check_grid(rows, "clip", false)
+  }
+}
+
+///|
+/// The same two-percent substitution can hit zero, one, two or three
+/// distinct probe rows depending on its offset in the export.
+test "grid: all ten phases of the same two-percent recurrence use local repair" {
+  let n = 5000
+  let tails = [".exr", ".json", ".png", ".txt", ".xml"]
+  for phase in 0..<10 {
+    let expected = Array::makei(n, rank => {
+      let suffix = if rank % 50 == 5 * phase + 2 {
+        ".raw"
+      } else {
+        tails[rank % 5]
+      }
+      "clip\{rank / 5}\{suffix}"
+    })
+    let input = Array::makei(n, i => expected[(997 * i + 1034) % n])
+    let sample = attachment_ranks(input, "clip", false, Options::default())
+    assert_true(sample is Some(_), msg="phase \{phase}")
+    assert_eq(sample.unwrap().length(), 5)
+    assert_eq(
+      grid_copy(input, "clip", false, Options::default()),
+      Some(expected),
+    )
+  }
+}
+
+///|
+test "grid: equally sampled outliers cannot be split to invent a width" {
+  let rows = delivery_fixture()
+  // Six sampled spellings do not divide 5120. Two .new and two .txt
+  // tie for least support. Removing both leaves just four columns.
+  for i in [4, 9] {
+    rows[i] = rows[i][:10].to_owned() + ".new"
+  }
+  for i in [14, 19] {
+    rows[i] = rows[i][:10].to_owned() + ".exr"
+  }
+  assert_true(attachment_ranks(rows, "clip", false, Options::default()) is None)
+  check_grid(rows, "clip", false)
+}

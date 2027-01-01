@@ -37,15 +37,19 @@ The binary search assumes a monotone comparator boundary. The shift proof uses i
 
 For a given set of nonnegative counts with bounded prefix sums, both models check each offset, the untouched range and the returned end. A separate contract checks a single cursor advance when a record is due. These claims assume correct widths and membership. The independent enumeration checks the combined routine.
 
-两组正向验证分别有 17 和 15 个函数目标，后者含一个专门证明错误上界的对照。任何未完成的正向目标都会使脚本失败。错误版本必须无法通过原契约。求解超时本身不能证明错，独立的越界定理和运行时反例都必须通过。
+[补齐同一编号的空位](vacancies.mbt.in)使用整数标签代替文件名，0 表示原来的空字符串。验证器从正式实现读取两个循环。查找必须返回区间内第一个空位，整行已满则恰好返回右端点。撤回操作假设只有日志中的位置改变过，且原来都为空。检查完成后，数组的每个位置都必须和试填前一致。可执行反例把搜索起点向右错移一格，让同序的第一份附件错过更靠前的空位。
+
+The vacancy search and rollback use the production loops with integer occupancy tags. The rollback theorem assumes a valid log of originally vacant slots and compares every output position to a snapshot. The proof does not establish the caller’s log invariant. The tests cover logging, stable ordering within the repaired block and fallback after a late rejection.
+
+两组正向验证分别有 19 和 17 个函数目标，后者含一个专门证明错误上界的对照。任何未完成的正向目标都会使脚本失败。错误版本必须无法通过原契约。求解超时本身不能证明错，独立的越界定理和运行时反例都必须通过。
 
 The proof assumes the admitted bounds and a valid column rank. It does not verify string parsing, sampling, the surrounding scatter and expansion loops, end-to-end duplicate stability or the whole library. The text checks on call sites detect changes but do not prove semantics. The negative control must fail the original contract. An inconclusive solver result alone cannot establish a bug. A separate positive theorem and a compiled witness establish the violation.
 
 ## 从数学到真实输入 / Checking the implementation
 
-[MoonBit 白盒测试](../../grid_wbtest.mbt)用不同标签穷举 15,625 种小规模分配与切分组合，检查小表副本顺序。再遍历所有能发生切换的时机与切分点，额外核对 25,600 种带标签输出。另外两轮各有 38,880 种五行组合。一轮用整数分组核对含新后缀的合并，一轮用独立身份标签核对每个槽的写入顺序。独立的 [BigInt 模型](../../scripts/test-order-model.mjs) 用正则切段，比对实际编译出来的网页引擎。覆盖 2,849,520 次两两比较和 2,760 次整表输出，共 8,599,416 行次，包含重复模式和不同选项下的同一输入。
+[MoonBit 白盒测试](../../grid_wbtest.mbt)用不同标签穷举 15,625 种小规模分配与切分组合，检查小表副本顺序。再遍历所有能发生切换的时机与切分点，额外核对 25,600 种带标签输出。另外两轮各有 38,880 种五行组合。一轮用整数分组核对含新后缀的合并，一轮用独立身份标签核对每个槽的写入顺序。局部修复再穷举 2,048 种组合，核对两种方向下的同序拼写。独立的 [BigInt 模型](../../scripts/test-order-model.mjs) 用正则切段，比对实际编译出来的网页引擎。覆盖 3,065,520 次两两比较和 2,904 次整表输出，共 9,680,760 行次，包含重复模式和不同选项下的同一输入。
 
-The four deterministic seeds exercise 0 and 999,999,999, leading zeros, Unicode, long tails, slash variants, stable ties and both sides of the small-table transition, high repetition, unseen spellings, interleaved aliases and late rejections. The counts refer to executions across modes. Run from the repository root with Node.js.
+The five deterministic seeds exercise 0 and 999,999,999, leading zeros, Unicode, long tails, slash variants, stable ties and both sides of the small-table transition, high repetition, unseen spellings, interleaved aliases, recurring replacements in 5-, 12- and 32-column groups and late rejections. The counts refer to executions across modes. Run from the repository root with Node.js.
 
 ```sh
 moon test --target all

@@ -12,39 +12,47 @@ fn attachment_ranks(
   let ranks : Map[StringView, Int32] = Map([])
   let mut low = 999999999
   let mut high = 0
-  for i in 0..<64 {
+  for i in 0..<63 {
     // Consecutive rows catch interleaved attachments. Spaced probes
     // also work for exports batched by attachment type.
-    let row = if i < 32 { i } else { (i - 32) * (items.length() / 32) }
+    // Start the spaced probes at one stride so row zero counts once.
+    let row = if i < 32 { i } else { (i - 31) * (items.length() / 32) }
     let name = items[row]
     let (id, end) = primary_number(prefix, name)
     guard id >= 0 && name.length() - end <= 96 else { return None }
     low = low.min(id)
     high = high.max(id)
     let tail = name[end:]
-    if ranks.get(tail) is Some(first) {
-      // The first row is sampled twice. Only distinct rows provide
-      // support for a tail on a second attempt.
-      if first != row {
-        ranks[tail] = -1
-      }
+    if ranks.get(tail) is Some(count) {
+      ranks[tail] = count + 1
     } else {
       guard names.length() < 32 else { return None }
-      ranks[tail] = row
+      ranks[tail] = 1
       names.push(tail.to_owned())
     }
   }
   let n = items.length()
   let fits = (k : Int32) => k >= 5 && n % k == 0 && high - low < n / k
-  // A singleton at a sampled position must not poison the entire batch.
-  // If the full proposal fails, try only tails seen on two or more rows.
+  // If the complete sample cannot fit, drop the least frequent
+  // spellings together. Never pick a winner among equally supported
+  // tails. This only proposes a width: the scatter validates every ID.
   let selected = if fits(names.length()) {
     names
   } else {
-    let repeated = names.filter(tail => ranks[tail[:]] < 0)
-    guard fits(repeated.length()) else { return None }
+    let frequency = FixedArray::make(64, 0)
+    for _, count in ranks {
+      frequency[count] += 1
+    }
+    let mut width = names.length()
+    let mut support = 1
+    while !fits(width) {
+      guard width >= 5 && support < frequency.length() else { return None }
+      width -= frequency[support]
+      support += 1
+    }
+    let kept = names.filter(tail => ranks[tail[:]] >= support)
     ranks.clear()
-    repeated
+    kept
   }
   let rank = (left, right) => {
     if paths {
@@ -375,6 +383,69 @@ fn place_cells(
 }
 
 ///|
+/// The stop position belongs to the next ID. Never search past it.
+fn first_vacancy(out : Array[String], start : Int32, stop : Int32) -> Int32 {
+  for slot = start; slot < stop; slot = slot + 1 {
+    if out[slot].is_empty() {
+      break slot
+    }
+  } nobreak {
+    stop
+  }
+}
+
+///|
+/// Only an originally empty slot can appear in the placement log.
+fn rollback_tails(
+  out : Array[String],
+  placed : FixedArray[Int32],
+  count : Int32,
+) -> Unit {
+  for j = 0; j < count; j = j + 1 {
+    out[placed[j]] = ""
+  }
+}
+
+///|
+/// Each withheld name belongs to exactly one ID. Fill the first vacancy
+/// in that block, keeping even slash/case ties in source order. No withheld
+/// tail can tie a sampled column. Do not reorder a block until all names
+/// fit: a later overflow must leave the sparse merge's input unchanged.
+fn fill_attachment_rows(
+  out : Array[String],
+  rare : Array[String],
+  prefix : StringView,
+  columns : Int32,
+  paths : Bool,
+  opts : Options,
+) -> Bool {
+  let rows = out.length() / columns
+  let placed = FixedArray::make(rare.length(), 0)
+  let ready = []
+  for i, name in rare {
+    let (id, end) = primary_number(prefix, name)
+    let base = grid_row(id, rows, opts.descending) * columns
+    let stop = base + columns
+    let slot = first_vacancy(out, base, stop)
+    if slot == stop {
+      rollback_tails(out, placed, i)
+      return false
+    }
+    placed[i] = slot
+    out[slot] = name
+    if first_vacancy(out, slot + 1, stop) == stop {
+      ready.push((base, end))
+    }
+  }
+  // Without regular duplicates there were exactly rare.length() holes.
+  // Every touched block is now full and appears in ready exactly once.
+  for (base, offset) in ready {
+    sort_tail_block(out, base, base + columns, offset, paths, opts)
+  }
+  true
+}
+
+///|
 /// The output never aliases the caller. On any rejected row the existing
 /// partition strategy can restart from the untouched input.
 fn grid_copy(
@@ -394,7 +465,10 @@ fn grid_copy(
   let out = Array::make(n, "")
   let copies = []
   let rare = []
+  let extras : Map[StringView, Bool] = Map([])
+  let limit = n / 64
   let mut misses = 0
+  let mut recurring = false
   let budget = exception_limit(n)
   let mut spill : FixedArray[Int32] = []
   let mut counts : FixedArray[Int32] = []
@@ -418,11 +492,20 @@ fn grid_copy(
     let column = match ranks.get(name[end:]) {
       Some(column) => column
       None => {
-        // Charge all slow lookups, including aliases. The residual sort
-        // and binary searches together cost O(misses * log n) comparisons.
-        guard misses < n / 64 else { return None }
+        // Cache only proven non-aliases, up to the sampled width. Alias
+        // probes and uncached spellings still consume the original budget.
+        let tail = name[end:]
+        if extras.contains(tail) {
+          recurring = true
+          rare.push(name)
+          continue
+        }
+        guard misses < limit else { return None }
         misses += 1
-        guard alias_column(name[end:], ranks, paths, opts) is Some(equivalent) else {
+        guard alias_column(tail, ranks, paths, opts) is Some(equivalent) else {
+          if extras.length() < columns {
+            extras[tail] = true
+          }
           rare.push(name)
           continue
         }
@@ -459,6 +542,15 @@ fn grid_copy(
   // both blocks in order. The other strategies rotate the slots first.
   let first = if opts.descending { high } else { low }
   let cut = grid_row(first, rows, opts.descending) * columns
+  if recurring &&
+    copies.is_empty() &&
+    fill_attachment_rows(out, rare, prefix, columns, paths, opts) {
+    finish_grid(out, cut, copies)
+    return Some(out)
+  }
+  // An uneven delivery cannot always be repaired one ID at a time.
+  // Bound the global merge independently of the spelling cache.
+  guard rare.length() <= limit else { return None }
   if counts.length() != 0 {
     place_cells(out, cut, items, spill, counts)
   } else if spill.length() == 0 {
