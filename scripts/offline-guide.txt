@@ -17,6 +17,10 @@ Use EN for English. Lists stay on this device. Reports may include private paths
 3. delivery.html
    交付核对。两份清单各有 5 行，只配上 3 份，整组 ep2 缺交。
    Compare entire lists. Each has five rows but only three match. Episode 2 is missing.
+   点击 Rust · 37,572，定位 async-await/ 和两边首处差异，再点“修复演示副本”。
+   公开路径来自 Rust tests/ui。差异由本地模拟，需支持 DecompressionStream 的浏览器。
+   Select Rust · 37,572 to trace a simulated gap in a copy of the Rust tests/ui path list.
+   Jump to both source lines and repair the demo. Requires browser gzip support.
 4. benchmark.html
    性能对照。先看历史结果，再点“在本机运行”生成新的测量。
    Compare historical results or run new measurements on this device.
@@ -25,5 +29,5 @@ Use EN for English. Lists stay on this device. Reports may include private paths
 Names cannot show file corruption. External docs, source and feedback links need internet access.
 
 SHA256SUMS · 解压文件校验值 / Checksums for the extracted files
-licenses.txt · MIT and MoonBit core notices
+licenses.txt · MIT, MoonBit core and Rust path sample notices
 https://github.com/taffynb66612-dev/moon_natsort

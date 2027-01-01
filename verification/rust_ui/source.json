@@ -1,0 +1,13 @@
+{
+  "repository": "rust-lang/rust",
+  "revision": "60bd449fba2f480ef5cb27cf3acc80dbcadc2b11",
+  "root": "0a881128c2ba3c33284b70c4781af4b8df56cfd6",
+  "tests": "b0636869c997d576feaa41fd381f54b02ed86bbf",
+  "ui": "c23f33b66e561191a75279398378f21cd99d815a",
+  "directory": "tests/ui",
+  "names": 37572,
+  "bytes": 1639539,
+  "sha256": "9ef29cfdba7516c8d69e7d7a5dbf23621107f6dd6eacde0d8f8256e39296e89c",
+  "encoding": "UTF-8 with LF and one final newline, sorted relative paths, Git blobs only",
+  "license": "MIT"
+}

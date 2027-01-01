@@ -57,6 +57,12 @@ for (const name of names.filter(n => n.endsWith('.html'))) {
   }
 }
 
+const listing = files['delivery.html']
+assert.match(listing, /data-sample="rust"/)
+assert.match(listing, /The Rust Project Contributors/)
+assert.match(files['licenses.txt'], /The Rust Project Contributors/)
+const data = JSON.parse(listing.match(/<script type="application\/json" id="fixtures">(.+?)<\/script>/)[1])
+assert.deepEqual(Buffer.from(data.rust, 'base64'), readFileSync('verification/rust_ui/paths.txt.gz'))
 const lab = files['index.html']
 assert.doesNotMatch(lab, /moon_natsort-offline\.zip/)
 assert.ok(lab.includes(readFileSync(folder + 'app.mjs', 'utf8')))

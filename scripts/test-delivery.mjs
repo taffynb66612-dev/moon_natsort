@@ -1,5 +1,6 @@
 // Run the actual worker bytes shipped in the single-file delivery checker.
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { once } from 'node:events'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -7,7 +8,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Worker } from 'node:worker_threads'
 import { example } from '../web/sequence-examples.mjs'
-import { byteLimit, deliverySample, findingsFor, folderList, indexList, rowLimit } from '../web/delivery-data.mjs'
+import { byteLimit, deliverySample, findingsFor, folderList, indexList, rowLimit,
+  repairExample, rowOverview, rustExample } from '../web/delivery-data.mjs'
 
 const html = readFileSync('_build/site/delivery.html', 'utf8')
 assert.doesNotMatch(html, /<(?:img|script)\b[^>]*\bsrc="(?!data:)/)
@@ -43,7 +45,7 @@ const thread = new Worker([
 ].join('\n'), { eval: true })
 const temp = mkdtempSync(join(tmpdir(), 'moon delivery '))
 const path = join(temp, 'expected.txt')
-let revision = 0
+let revision = 0, latestGroups
 
 async function check({ expected, actual }, paths = false, fold = false, reverse = false) {
   const received = once(thread, 'message', { signal: AbortSignal.timeout(60000) })
@@ -59,6 +61,13 @@ async function check({ expected, actual }, paths = false, fold = false, reverse 
   writeFileSync(path, expected, 'utf8')
   const output = execFileSync('moon', args, { input: actual, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 })
   assert.deepEqual(report, JSON.parse(output))
+  latestGroups = result.missing_folders
+  assert.ok(Array.isArray(latestGroups))
+  if (latestGroups.length || report.expected_rows === 37572) {
+    const wrapped = execFileSync('moon', [...args, '--folders'],
+      { input: actual, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 })
+    assert.deepEqual({ report, missing_folders: latestGroups }, JSON.parse(wrapped))
+  }
 
   // Independently pair occurrences from the start, including duplicate keys.
   const { markers, filters } = findingsFor(report)
@@ -99,6 +108,7 @@ async function check({ expected, actual }, paths = false, fold = false, reverse 
 try {
   const delivery = await check(sample('delivery'))
   assert.equal(delivery.matched, 3)
+  assert.deepEqual(latestGroups, [{ path: 'ep2/', first_line: 3, missing_rows: 2, distinct_names: 2 }])
   assert.deepEqual(delivery.missing.map(r => r.line), [3, 4])
   assert.deepEqual(delivery.extra_copies.map(r => r.line), [3])
   assert.deepEqual(delivery.unexpected.map(r => r.line), [5])
@@ -123,6 +133,51 @@ try {
   assert.equal(gap.matched, 21312)
   assert.equal(gap.missing.length, 18192)
   assert.equal((await check({ ...catalogs, actual: catalogs.expected })).clean, true)
+  const lists = await rustExample(fixtures.rust)
+  assert.equal(createHash('sha256').update(lists.expected).digest('hex'),
+    '9ef29cfdba7516c8d69e7d7a5dbf23621107f6dd6eacde0d8f8256e39296e89c')
+  assert.ok(html.includes('The Rust Project Contributors'))
+  const originals = lists.expected.trimEnd().split('\n')
+  const kept = originals.slice(0, 1759).concat(originals.slice(2536))
+  assert.equal(lists.actual, kept.concat(originals.slice(0, 777)).join('\n') + '\n')
+  const rust = await check(lists)
+  assert.equal(rust.matched, 36795)
+  assert.equal(rust.expected_rows, 37572)
+  assert.equal(rust.actual_rows, 37572)
+  assert.equal(rust.unexpected.length, 0)
+  assert.equal(rust.clean, false)
+  assert.deepEqual(latestGroups, [
+    { path: 'async-await/', first_line: 1760, missing_rows: 777, distinct_names: 777 },
+  ])
+  for (const [key, start, offset] of [['missing', 1760, 1759], ['extra_copies', 36796, 0]]) {
+    const rows = [...rust[key]].sort((a, b) => a.line - b.line)
+    assert.deepEqual(rows, originals.slice(offset, offset + 777).map((name, i) => ({ name, line: i + start })))
+  }
+  const { markers } = findingsFor(rust)
+  const first = rowOverview(rust.expected_rows, markers.expected)
+  const last = rowOverview(rust.actual_rows, markers.actual)
+  assert.equal(first.first, 1760)
+  assert.equal(last.first, 36796)
+  assert.equal(first.ranges.length, 1)
+  assert.equal(last.ranges.length, 1)
+  assert.equal(last.ranges[0][0] + last.ranges[0][1], 1)
+  assert.equal(rowOverview(0, new Map()), null)
+  assert.deepEqual(rowOverview(5, new Map([[4, 1], [2, 1], [5, 1]])),
+    { first: 2, ranges: [[1 / 5, 1 / 5], [3 / 5, 2 / 5]] })
+  assert.throws(() => repairExample(lists.actual, delivery))
+  assert.throws(() => repairExample(lists.expected, rust))
+  const fixed = repairExample(lists.actual, rust)
+  assert.notEqual(fixed, lists.expected)
+  assert.deepEqual(fixed.split('\n').slice(0, 36795), kept)
+  const corrected = await check({ ...lists, actual: fixed })
+  assert.equal(corrected.clean, true)
+  assert.equal(corrected.matched, 37572)
+  assert.deepEqual(latestGroups, [])
+  const reversed = await check(lists, true, true, true)
+  assert.equal(reversed.missing.length, 777)
+  assert.equal((await check({ ...lists, actual: repairExample(lists.actual, reversed) }, true, true, true)).clean, true)
+  await assert.rejects(rustExample('invalid+'))
+  console.log('Rust UI: matched all 1,554 path and line references, unchanged good rows and successful repair')
   console.log('Delivery HTML: ' + revision + ' embedded worker / Wasm CLI checks, original lines, pairs and folder limits passed')
 } finally {
   await thread.terminate()

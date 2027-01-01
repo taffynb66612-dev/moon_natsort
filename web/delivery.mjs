@@ -6,6 +6,7 @@ const count = n => n.toLocaleString('en-US')
 const switches = ['paths', 'fold', 'reverse']
 const samples = [...document.querySelectorAll('[data-sample]')]
 const limit = 32
+let groups = [], groupPage = 0
 let lang = Number(params.get('lang') === 'en')
 const t = key => messages[key][lang]
 let sample = '', previous = null, status = 'running', notice = ''
@@ -29,7 +30,7 @@ function showStatus(key) {
   status = key
   const state = $('state')
   state.textContent = t(key)
-  state.className = key === 'ready' ? '' : (key === 'running' || key === 'reading') ? 'busy' : 'error'
+  state.className = key === 'ready' ? '' : ['running', 'reading', 'readingSample'].includes(key) ? 'busy' : 'error'
   $('retry').hidden = key !== 'failed'
 }
 
@@ -65,11 +66,31 @@ function context() {
     action.onclick = () => replaceSide('actual', panes.expected.value, 'fixed')
     $('hint').append(action)
   }
+  if (sample === 'rust' || sample === 'repaired') {
+    const button = element('button', t(sample === 'rust' ? 'repair' : 'repeat'))
+    button.id = 'repair'
+    button.disabled = !report
+    button.onclick = () => {
+      if (sample === 'repaired') return loadSample('rust')
+      if (sample !== 'rust' || !report) return
+      try {
+        replaceSide('actual', repairExample(panes.actual.value, report), 'repaired')
+      } catch {
+        showNotice('repairError')
+      }
+    }
+    const source = element('a', t('original'))
+    source.href = 'https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/rust_ui'
+    source.target = '_blank'
+    source.rel = 'noopener noreferrer'
+    $('hint').append(button, source)
+  }
   const standard = sample === 'delivery'
   const args = ['moon run cmd/main --target wasm --']
   if ($('paths').checked) args.push('--path-aware')
   if ($('fold').checked) args.push('-i')
   if ($('reverse').checked) args.push('-r')
+  if (sample === 'rust' || sample === 'repaired') args.push('--folders')
   args.push('--against', standard ? 'examples/expected-delivery.txt examples/received.txt' : 'expected.txt received.txt')
   $('command').textContent = args.join(' ')
   $('how').textContent = t(standard ? 'how' : 'custom')
@@ -104,6 +125,62 @@ function renderRows() {
   $('next').disabled = page + 1 >= pages
 }
 
+function markOverview(side) {
+  const panel = $(side + 'Overview')
+  const markers = findings.markers[side]
+  panel.hidden = Math.max(report.expected_rows, report.actual_rows) <= 64
+  panel.replaceChildren()
+  if (panel.hidden) return
+  const overview = rowOverview(panes[side].size, markers)
+  const bar = element('span', undefined, 'track')
+  bar.setAttribute('aria-hidden', 'true')
+  panel.append(bar)
+  if (!overview) return panel.append(element('span', t('noMark')))
+  for (const [from, length] of overview.ranges) {
+    const mark = element('i')
+    mark.style.left = (from * 100) + '%'
+    mark.style.width = (length * 100) + '%'
+    bar.append(mark)
+  }
+  const which = t(side === 'expected' ? 'leftMark' : 'rightMark')
+  const jump = element('button', which + ' · ' + count(overview.first) + ' ↗')
+  jump.onclick = () => panes[side].jump(overview.first)
+  panel.append(jump)
+}
+
+// Render a bounded number of hints, even when a large custom import
+// contains thousands of separate folders. The JSON includes every group.
+function renderGroups() {
+  const n = groups.length
+  $('groups').hidden = !n
+  const list = $('groupList')
+  list.replaceChildren()
+  if (!n) return
+  $('groupTitle').textContent = lang
+    ? (n === 1 ? 'Missing folder' : count(n) + ' missing folders')
+    : '疑似整组缺交 · ' + count(n) + ' 个目录'
+  const perPage = 5
+  const start = groupPage * perPage
+  const pages = Math.ceil(n / perPage)
+  for (const group of groups.slice(start, start + perPage)) {
+    const item = element('li')
+    const code = element('code', group.path)
+    code.dir = 'auto'
+    const rows = count(group.missing_rows), names = count(group.distinct_names)
+    const label = lang ? rows + ' missing rows · ' + names + ' names'
+      : '少 ' + rows + ' 行 · ' + names + ' 个文件名'
+    const line = count(group.first_line)
+    const jump = element('button', (lang ? 'Expected · line ' + line : '应交 · 第 ' + line + ' 行') + ' ↗')
+    jump.onclick = () => panes.expected.jump(group.first_line)
+    item.append(code, element('span', label), jump)
+    list.append(item)
+  }
+  $('groupNav').hidden = pages < 2
+  $('groupPage').textContent = count(groupPage + 1) + ' / ' + count(pages)
+  $('groupPrev').disabled = groupPage === 0
+  $('groupNext').disabled = groupPage + 1 === pages
+}
+
 function render() {
   const size = findings.filters.all.length
   const { matched, expected_rows: expected, actual_rows: actual, clean } = report
@@ -111,12 +188,19 @@ function render() {
   $('results').classList.toggle('clean', clean)
   $('verdict').textContent = clean ? t('clean') : !size ? t('empty') : lang
     ? count(size) + (size === 1 ? ' finding' : ' findings') : '发现 ' + count(size) + ' 处差异'
-  $('description').textContent = !size && !clean ? t('emptyHint') : lang
-    ? count(matched) + ' matched  ·  ' + count(expected) + ' expected  ·  ' + count(actual) + ' received'
-    : '成功配对 ' + count(matched) + ' 份  ·  应交 ' + count(expected) + ' 行  ·  实收 ' + count(actual) + ' 行'
+  const description = $('description')
+  if (!size && !clean) description.textContent = t('emptyHint')
+  else {
+    const metrics = lang
+      ? [count(matched) + ' matched', count(expected) + ' expected', count(actual) + ' received']
+      : ['成功配对 ' + count(matched) + ' 份', '应交 ' + count(expected) + ' 行', '实收 ' + count(actual) + ' 行']
+    description.replaceChildren(...metrics.map(value => element('span', value)))
+  }
   $('bulk').hidden = !!pairs
   $('bulk').textContent = '✓ ' + count(matched)
   $('copy').hidden = !report.missing.length
+  for (const side of sides) markOverview(side)
+  renderGroups()
   $('details').hidden = !size
   $('filters').replaceChildren()
   for (const [key, rows] of Object.entries(findings.filters)) {
@@ -158,6 +242,10 @@ function run(ticket) {
       stop()
       if (data.failed) return fail()
       report = data.report
+      groups = data.missing_folders
+      groupPage = 0
+      const repair = $('hint').querySelector('button')
+      if (repair) repair.disabled = false
       pairs = data.pairs
       findings = findingsFor(report)
       for (const side of sides) panes[side].mark(findings.markers[side])
@@ -177,6 +265,8 @@ function refresh(delay = 0, message = '') {
   const ticket = ++revision
   stop()
   report = findings = pairs = null
+  groups = []
+  for (const side of sides) $(side + 'Overview').hidden = true
   $('results').hidden = $('bulk').hidden = true
   $('findings').replaceChildren()
   for (const side of sides) panes[side].mark()
@@ -206,8 +296,24 @@ function replaceLists(next, remember = true) {
   refresh()
 }
 
-function loadSample(name, remember = true) {
-  replaceLists({ ...deliverySample(fixtures, name, example), sample: name }, remember)
+async function loadSample(name, remember = true) {
+  if (name !== 'rust') {
+    return replaceLists({ ...deliverySample(fixtures, name, example), sample: name }, remember)
+  }
+  // Never overwrite a newer import or edit when decompression finishes.
+  const ticket = ++revision
+  pending.clear()
+  stop()
+  showStatus('readingSample')
+  try {
+    const lists = await rustExample(fixtures.rust)
+    if (ticket === revision) replaceLists({ ...lists, sample: name }, remember)
+  } catch {
+    if (ticket !== revision) return
+    if (!remember) loadSample('delivery', false)
+    else refresh()
+    showNotice('sampleError')
+  }
 }
 
 function replaceSide(side, text, nextSample = '') {
@@ -278,6 +384,16 @@ function save(name, value, type) {
   link.download = name
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 5000)
+}
+$('reviewJSON').onclick = () => {
+  if (report) save('delivery-review.json', JSON.stringify({ report, missing_folders: groups }, null, 2) + '\n', 'application/json')
+}
+for (const id of ['groupPrev', 'groupNext']) {
+  $(id).onclick = () => {
+    groupPage += id === 'groupPrev' ? -1 : 1
+    renderGroups()
+    $('groupList').querySelector('button')?.focus()
+  }
 }
 $('json').onclick = () => {
   if (report) save('delivery-report.json', JSON.stringify(report, null, 2) + '\n', 'application/json')

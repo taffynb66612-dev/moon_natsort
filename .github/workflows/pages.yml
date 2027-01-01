@@ -29,6 +29,8 @@ jobs:
         run: |
           curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
           echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - name: Verify public filenames and both CLI verdicts offline
+        run: python3 -B verification/rust_ui/replay.py --target both
       - name: Build static site
         run: node scripts/build-web.mjs
       - name: Verify published files and run the compiled MoonBit engine

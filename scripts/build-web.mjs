@@ -1,4 +1,6 @@
 // Build only the public files. No package manager or remote assets required.
+import { createHash } from 'node:crypto'
+import { gunzipSync } from 'node:zlib'
 import { execFileSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -37,7 +39,21 @@ writeFileSync(dest + 'samples.mjs', 'export default ' + JSON.stringify(samples, 
 const core = join(process.env.MOON_HOME || join(homedir(), '.moon'), 'lib', 'core')
 const notices = [readFileSync('LICENSE', 'utf8'), 'MoonBit core and runtime',
   ...['LICENSE', 'NOTICE'].map(file => readFileSync(join(core, file), 'utf8'))].join('\n\n')
-writeFileSync(dest + 'licenses.txt', notices)
+const rustDir = 'verification/rust_ui/'
+const rustNames = readFileSync(rustDir + 'paths.txt.gz')
+const rustSource = JSON.parse(readFileSync(rustDir + 'source.json', 'utf8'))
+const plainNames = gunzipSync(rustNames, { maxOutputLength: 2 * 1024 * 1024 })
+if (plainNames.length !== rustSource.bytes ||
+    createHash('sha256').update(plainNames).digest('hex') !== rustSource.sha256) {
+  throw new Error('Invalid Rust path fixture')
+}
+const rustNotices = [
+  'Filename sample only, rust-lang/rust tests/ui, MIT',
+  'https://github.com/rust-lang/rust/tree/' + rustSource.revision + '/tests/ui',
+  ...['LICENSE-MIT', 'COPYRIGHT'].map(file => readFileSync(rustDir + file, 'utf8')),
+].join('\n\n')
+const deliveryNotices = notices + '\n\n' + rustNotices
+writeFileSync(dest + 'licenses.txt', deliveryNotices)
 
 function embed(mime, bytes) {
   return 'data:' + mime + ';base64,' + bytes.toString('base64')
@@ -49,7 +65,7 @@ function standalone(name, fixtures, engine, entry, scripts) {
     logo: embed('image/svg+xml', readFileSync('web/mark.svg')),
     styles: read(name + '.css'),
     fixtures: JSON.stringify(fixtures).replaceAll('<', '\\u003c'),
-    licenses: notices.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;'),
+    licenses: (name === 'delivery' ? deliveryNotices : notices).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;'),
     worker: read(name + '-worker.mjs').replace("'" + entry + "'", "'" + embed('text/javascript', engine) + "'"),
     application: ['tool-links.mjs', ...scripts].map(read).join('\n'),
   }
@@ -74,6 +90,7 @@ standalone('sequence', {
 }, readFileSync(dest + 'engine.mjs'), './engine.mjs', ['sequence-examples.mjs', 'sequence.mjs'])
 
 standalone('delivery', {
+  rust: rustNames.toString('base64'),
   expected: readFileSync('examples/expected-delivery.txt', 'utf8').replaceAll('\r\n', '\n').replace(/\n$/, ''),
   actual: readFileSync('examples/received.txt', 'utf8').replaceAll('\r\n', '\n').replace(/\n$/, ''),
   catalogs: JSON.parse(readFileSync('verification/numbered/catalogs.json', 'utf8')),

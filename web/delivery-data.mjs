@@ -68,3 +68,53 @@ export function findingsFor(report) {
   }
   return { markers, filters: { all: Object.values(categories).flat(), ...categories } }
 }
+
+// Only the optional Rust fixture needs gzip support. Other samples, pasted
+// names and file imports can run even in a browser without this API.
+export async function rustExample(base64) {
+  const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0))
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
+  const expected = await new Response(stream).text()
+  const paths = expected.split('\n')
+  if (paths.pop() !== '' || paths.length !== 37572) throw new Error('Unexpected Rust list')
+  const kept = paths.filter(path => !path.startsWith('async-await/'))
+  if (kept.length !== 36795) throw new Error('Unexpected Rust directory')
+  // A copy of the public list is deliberately wrong. No upstream files are read.
+  return { expected, actual: kept.concat(kept.slice(0, 777)).join('\n') + '\n' }
+}
+
+// Used only for the built-in example. Keep every matched row at its original
+// position and fill surplus slots with the reported missing names.
+export function repairExample(actual, report) {
+  const rows = actual.split('\n')
+  if (report.missing.length !== report.extra_copies.length || !report.missing.length ||
+      report.unexpected.length || report.blank_expected_lines.length || report.blank_actual_lines.length) {
+    throw new Error('The demonstration needs one replacement per extra copy')
+  }
+  report.extra_copies.forEach(({ line, name }, i) => {
+    if (rows[line - 1] !== name) throw new Error('Example changed')
+    rows[line - 1] = report.missing[i].name
+  })
+  return rows.join('\n')
+}
+
+// The overview locates evidence in input order, independent of report order.
+// At most 160 marks are painted per side. A mark represents a nonempty bin.
+export function rowOverview(length, markers) {
+  if (!length || !markers.size) return null
+  const bins = new Array(Math.min(length, 160)).fill(false)
+  let first = length
+  for (const line of markers.keys()) {
+    bins[Math.floor((line - 1) * bins.length / length)] = true
+    first = Math.min(first, line)
+  }
+  const ranges = []
+  for (let start = 0; start < bins.length; start++) {
+    if (!bins[start]) continue
+    let end = start + 1
+    while (bins[end]) end++
+    ranges.push([start / bins.length, (end - start) / bins.length])
+    start = end - 1
+  }
+  return { first, ranges }
+}

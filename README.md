@@ -4,6 +4,10 @@
 
 **Natural sort and sequence checks for numbered files.** The library and CLI use pure MoonBit, with no third-party dependencies or C FFI.
 
+**[两份清单各 37,572 行，少了哪个目录？](https://taffynb66612-dev.github.io/moon_natsort/delivery.html?sample=rust)** 点两边的首处差异，回看第 1,760 和 36,796 行，再点「修复演示副本」。本例使用 Rust 编译器的公开文件名，漏交和多交由我们在副本中模拟。[清单来源与独立复核](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/rust_ui)
+
+**[Try the equal-size delivery challenge](https://taffynb66612-dev.github.io/moon_natsort/delivery.html?lang=en&sample=rust).** Trace 777 missing paths and 777 surplus copies to the original lines. Repair only the extra copies and verify the result. Public Rust filenames, simulated differences. No upstream adoption implied.
+
 **[下载四合一离线包 / Download all four tools](https://taffynb66612-dev.github.io/moon_natsort/moon_natsort-offline.zip)** · [SHA-256](https://taffynb66612-dev.github.io/moon_natsort/moon_natsort-offline.zip.sha256) · 完整解压后双击 `index.html`。无需安装工具链或启动服务器。Unzip the folder and open `index.html` in a modern browser. The four tools work together offline.
 
 | 在线演示 / Live tools | 试试看 / Try this |
@@ -429,6 +433,12 @@ moon run cmd/main --target wasm -- --against examples/expected-delivery.txt --fo
 只对相对文件路径给出提示。以 `/` 分段，使用 `--path-aware` 时也识别 `\`。在实交清单里完全没出现、且应交至少两个不同文件名的目录中，只报告最短的那一层。同名副本保留行数，忽略大小写与补零规则和逐行核对一致。实交多出一个 `ep2/notes.txt` 就足以排除 `ep2/` 整组缺交，但两条漏交记录仍保留。程序不检查硬盘，无法据此判断文件是否被删除。
 
 **Source checkout only, after 0.5.0.** Use `--folders` with `--against` to wrap the original `report` alongside `missing_folders`. The sample returns `ep2/` with two missing names starting on expected line 3. Each group is the shortest absent relative directory with at least two distinct missing names. Even an unlisted entry below it rules out that group. Slash always separates levels, backslash only in path mode. Absolute or drive-prefixed names, empty components, `.` and `..` stay in the row report only. Strict exit codes are unchanged. Use `report.clean` for the verdict even if the group list is empty.
+
+**验证公开清单 / Replay public names.** 在仓库根目录离线复核 `tests/ui` 清单。核对每条差异所在行、目录摘要和 `--strict` 退出码的变化。The replay uses the bundled path list and the actual CLI. Add `--live` to compare the list to GitHub's pinned directory tree.
+
+```sh
+python3 -B verification/rust_ui/replay.py --target both
+```
 
 ### 支持的参数 / CLI Options
 
