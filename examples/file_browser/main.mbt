@@ -1,61 +1,4 @@
 ///|
-/// Preserve the original row, including metadata not used for sorting.
-struct Item {
-  id : Int32
-  name : String
-  folder : Bool
-}
-
-///|
-enum NameOrder {
-  Alphabetical
-  Natural
-}
-
-///|
-/// A file browser may want a deterministic display order even when
-/// ASCII case folding makes two different names compare equal.
-fn compare_names(left : String, right : String, order : NameOrder) -> Int32 {
-  let primary = match order {
-    Alphabetical => left.compare_ignore_ascii_case(right)
-    Natural =>
-      @nat.compare(left, right, opts=@nat.Options::new(ignore_case=true))
-  }
-  if primary == 0 {
-    left.lexical_compare(right)
-  } else {
-    primary
-  }
-}
-
-///|
-/// Reverse names within each group. Reversing the entire array would also
-/// move folders to the bottom and reverse the input order of exact ties.
-fn display(
-  entries : Array[Item],
-  order : NameOrder,
-  descending~ : Bool = false,
-) -> Array[Item] {
-  let result = entries.copy()
-  result
-  .mut_view()
-  .stable_sort_by((a, b) => {
-    if a.folder != b.folder {
-      if a.folder {
-        -1
-      } else {
-        1
-      }
-    } else if descending {
-      compare_names(b.name, a.name, order)
-    } else {
-      compare_names(a.name, b.name, order)
-    }
-  })
-  result
-}
-
-///|
 fn sample() -> Array[Item] {
   [
     { id: 1, name: "clip10.mp4", folder: false, },
@@ -77,9 +20,21 @@ fn print_list(label : String, rows : Array[Item]) -> Unit {
 }
 
 ///|
+fn stems() -> Array[Item] {
+  [
+    { id: 1, name: "deep10.rs", folder: false, },
+    { id: 2, name: "deep2.rs", folder: false, },
+    { id: 3, name: "deep.rs", folder: false, },
+  ]
+}
+
+///|
 fn main {
   let entries = sample()
   print_list("A-Z       ", display(entries, Alphabetical))
   print_list("Natural   ", display(entries, Natural))
   print_list("Reverse   ", display(entries, Natural, descending=true))
+  let files = stems()
+  print_list("Whole     ", display(files, Natural))
+  print_list("Stem      ", display(files, StemFirst))
 }

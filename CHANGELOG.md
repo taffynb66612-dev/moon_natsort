@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Support name-only Unix symlink entries in ZIPs with explicit opt-in. Keep strict defaults and [replay three public source archives](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/delivery).
 - Check ZIP or directory inventories in other repositories with the [delivery action](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/delivery). Report only aggregate counts and fail on mismatches.
 - [Verify placement arithmetic](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/placement) over mathematical and machine integers, exercise a broken variant on Wasm and recompute all three paired native replays offline.
-- Try an optional natural display order in a [file browser example](https://github.com/taffynb66612-dev/moon_natsort/tree/main/examples/file_browser). Folders stay first and selection follows the record. The release check runs the example against an isolated package.
+- Compare alphabetical, whole-name natural and stem-first order in a [file browser example](https://github.com/taffynb66612-dev/moon_natsort/tree/main/examples/file_browser). Folders stay first and selection follows the record. The release check runs the example against an isolated package. [Replay 1,072 sibling lists](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/browser) with an independent model or opt into a local compatibility check.
 
 ### Changed
 - Reject links, reparse points and special entries in the delivery adapter. Use installed Visual Studio tools directly on both Windows runners.

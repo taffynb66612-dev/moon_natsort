@@ -1,0 +1,20 @@
+///|
+#export_name("entryOrder")
+pub fn entry_order(text : String, code : Int32, descending : Bool) -> String {
+  let rows : Array[Item] = []
+  for line in text.split("\n") {
+    rows.push({
+      id: rows.length(),
+      name: line[1:].to_owned(),
+      folder: line[0] == 'D',
+    })
+  }
+  display(rows, policy(code), descending~)
+  .map(f => {
+    guard rows[f.id].name == f.name && rows[f.id].folder == f.folder else {
+      abort("display lost identity")
+    }
+    (if f.folder { "D" } else { "F" }) + f.name
+  })
+  .join("\n")
+}

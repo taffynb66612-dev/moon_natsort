@@ -1,0 +1,27 @@
+{
+  "paths": 37572,
+  "folders": 1072,
+  "nontrivial": 905,
+  "entries": 38643,
+  "lists": 6432,
+  "positions": 231858,
+  "deltas": {
+    "wholeName": [
+      160,
+      5335
+    ],
+    "stemFirst": [
+      480,
+      12802
+    ],
+    "stemVsWhole": [
+      479,
+      9353
+    ]
+  },
+  "fingerprints": {
+    "alphabetical": "daa32fbf6ceb7f31a70c7b5661f604e7b8a021216e16e43c5987e3a509f57ff4",
+    "wholeName": "aae873b317ae5ab5c369875b039924f35c139db7a8a10737aebf8e4c9842e3c6",
+    "stemFirst": "7fb20d3db4fcbf8b28109b99f333fc73de563278d95b459c1b2324a5bb86df84"
+  }
+}
