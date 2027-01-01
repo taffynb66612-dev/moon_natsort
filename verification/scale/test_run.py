@@ -140,6 +140,26 @@ class Measurements(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'unexpected trial'):
                 summarize(output, '0.6.0')
 
+    def test_references_share_build_but_not_observations(self):
+        import recorded
+        old, new = (recorded.browser_series(key) for key in ('repair-050', 'repair'))
+        self.assertEqual([entry['baseline'] for entry in (old, new)], ['0.5.0', '0.6.0'])
+        for name in ('head', 'run', 'revision', 'cases'):
+            self.assertEqual(old[name], new[name])
+        self.assertNotEqual(old['digest'], new['digest'])
+        for machine_a, machine_b in zip(old['machines'], new['machines']):
+            self.assertEqual(machine_a['id'], machine_b['id'])
+            self.assertNotEqual(machine_a['data'], machine_b['data'])
+
+    def test_swapped_releases_are_rejected_even_for_the_same_build(self):
+        import recorded
+        from unittest.mock import patch
+        for key, wrong in [('repair', '0.5.0'), ('repair-050', '0.6.0')]:
+            relabelled = recorded.SERIES[key]._replace(baseline=wrong)
+            with patch.dict(recorded.SERIES, {key: relabelled}):
+                with self.assertRaisesRegex(ValueError, 'release archive'):
+                    recorded.compare(key)
+
     def test_integer_ranks_leave_both_neighbors_in_order(self):
         # Check the permutation independently of the MoonBit benchmark.
         for n in (10000, 100000, 1000000):

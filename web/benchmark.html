@@ -153,6 +153,13 @@
           <p data-t="notRecorded"></p>
           <button id="showLatest" data-t="latest"></button>
         </div>
+        <div class="referenceRow">
+          <div class="referenceChoice">
+            <span data-t="baseline"></span>
+            <div id="baselines" class="switches" role="group" data-tip="baseline"></div>
+          </div>
+          <span id="pairSummary" aria-live="polite" aria-atomic="true"></span>
+        </div>
         <div id="nativeReport">
           <div id="nativeCharts"></div>
           <div class="bottom">
@@ -172,7 +179,11 @@
         </section>
       </div>
       <section id="matrixPanel">
-        <h2 id="matrixTitle"></h2>
+        <div class="matrixHeading">
+          <h2 id="matrixTitle"></h2>
+          <button id="slowerOnly" aria-controls="matrix" aria-pressed="false"></button>
+        </div>
+        <p id="matrixSummary" aria-live="polite"></p>
         <p data-t="explore"></p>
         <div id="matrix"></div>
       </section>

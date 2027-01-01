@@ -2,20 +2,41 @@
 
 import argparse
 import csv
+from functools import cache
 from hashlib import sha256
 import json
 from statistics import median
 import subprocess
+from typing import NamedTuple
 
-from run import (CASES, FIRST_BUILD, FIRST_CASES, FIRST_PROBE, HERE, PUBLIC, ROUNDS,
+from run import (CASES, FIRST_BUILD, FIRST_CASES, FIRST_PROBE, HERE, PUBLIC, REFERENCES, ROUNDS,
                  SECOND_BUILD, SECOND_CASES, SECOND_PROBE, summarize)
 
 RECOVERY_BUILD = '02bc732954fb4d55fadf45d727bcb1fef307301ddb85c8312b9fb849b948eb4d'
 RECOVERY_PROBE = 'a9200183eae0b7d849c22bed48e23a3415ef7018d3e5bcd5ce78cd51c2c383d5'
+REPAIR_BUILD = '12930813b8c22febda75f57a43b9ba93e288743e16385b0ce03aa0dfa914fdfa'
+
+
+class Study(NamedTuple):
+    revision: str
+    baseline: str
+    build: str
+    probe: str
+    cases: tuple[str, ...]
+
+
+# The two final captures exercise one revision in different processes.
+# The reference determines the interpretation of every timing in its CSV.
 SERIES = {
-    'samples': (FIRST_BUILD, FIRST_PROBE, FIRST_CASES),
-    'spill': (SECOND_BUILD, SECOND_PROBE, SECOND_CASES),
-    'recovery': (RECOVERY_BUILD, RECOVERY_PROBE, CASES),
+    'samples': Study('samples', PUBLIC, FIRST_BUILD, FIRST_PROBE, FIRST_CASES),
+    'spill': Study('spill', PUBLIC, SECOND_BUILD, SECOND_PROBE, SECOND_CASES),
+    'recovery': Study('recovery', PUBLIC, RECOVERY_BUILD, RECOVERY_PROBE, CASES),
+    'repair-050': Study('repair', PUBLIC, REPAIR_BUILD, RECOVERY_PROBE, CASES),
+    'repair': Study('repair', '0.6.0', REPAIR_BUILD, RECOVERY_PROBE, CASES),
+}
+BASE_COMMITS = {
+    PUBLIC: '93126e6d1784452724fcb82a11a2baf72a3c81dc',
+    '0.6.0': 'f2fbb6b77f5c488b2ca5668faa00f920bc54095a',
 }
 RUNS = {'github-linux': 'Linux', 'github-windows': 'Windows', 'windows-zig': 'Windows'}
 
@@ -26,38 +47,49 @@ ORIGIN = {
     'samples': ('89eea875c00f93427d308033dfe593cc62f4425d', '53084016708', '46ed6ce5d696f6ed3c79079d12efc049462230cd2f502e060232660d81c9a893'),
     'spill': ('07f402aa5f6bd0951b3eedd6890a63b55645602c', '53095440215', 'a5c1af52a1157fdbe0cb94a0ccf3785a4ab398f4a83006afff10a0a84871435d'),
     'recovery': ('f02df74803fe7fed6d77d5139cfa1f770820c682', '53100948102', '732176aef6bd4716efb22c53a94e0810daf555dc51f2c406228065130d662a3e'),
+    'repair-050': ('584030b3af8df9c938e9c2e865fe7662541d5412', '53136216448', 'e30d4d2bb36109d78d3c4fa2cfeb554b9169d134504b0de9aac91d128614f667'),
+    'repair': ('584030b3af8df9c938e9c2e865fe7662541d5412', '53136216448', 'fd86ed0de3bb32240ab2916c6b5c1c2824806429863b97407bcb61e966c21401'),
 }
 
 
-def verify_sources(series):
-    """Recompute both capture fingerprints directly from Git blobs, without checkout."""
-    head, _, _ = ORIGIN[series]
-    build, probe, _ = SERIES[series]
+def git(*args):
+    return subprocess.check_output(['git', *args], cwd=HERE.parents[1])
 
-    def git(*args):
-        return subprocess.check_output(['git', *args], cwd=HERE.parents[1])
 
-    def blobs(names):
-        result = sha256()
-        for name in names:
-            content = git('show', f'{head}:{name}')
-            result.update(name.rsplit('/', 1)[-1].encode() + b'\0' + sha256(content).digest())
-        return result.hexdigest()
+def blobs(head, names):
+    result = sha256()
+    for name in names:
+        content = git('show', f'{head}:{name}')
+        result.update(name.rsplit('/', 1)[-1].encode() + b'\0' + sha256(content).digest())
+    return result.hexdigest()
 
+
+@cache
+def library_hash(head):
     names = git('ls-tree', '-z', '--name-only', head).decode('utf-8').split('\0')
     library = ['moon.mod', 'moon.pkg'] + sorted(
         name for name in names if name.endswith('.mbt')
         and not name.endswith(('_test.mbt', '_wbtest.mbt'))
     )
+    return blobs(head, library)
+
+
+def verify_sources(series):
+    """Check both sides and the shared driver against Git objects, without checkout."""
+    head, _, _ = ORIGIN[series]
+    study = SERIES[series]
+    reference = BASE_COMMITS[study.baseline]
+    if library_hash(reference) != REFERENCES[study.baseline][1]:
+        raise ValueError(f'Wrong reference sources at {reference}')
     driver = ['verification/scale/probe/moon.pkg', 'verification/scale/probe/main.mbt']
-    if (blobs(library), blobs(driver)) != (build, probe):
+    if (library_hash(head), blobs(head, driver)) != (study.build, study.probe):
         raise ValueError(f'{series} does not match the sources at {head}')
-    print(f'Verified {series} sources and driver at {head}')
+    print(f'Verified {series} sources and driver at {head} against {study.baseline}')
 
 
 def browser_series(series):
     head, run_id, sealed = ORIGIN[series]
-    _, _, cases = SERIES[series]
+    study = SERIES[series]
     digest = sha256()
     machines = []
     for name in RUNS:
@@ -78,17 +110,18 @@ def browser_series(series):
                              machine=env['machine'], compiler=env['toolchain'][1], data=groups))
     if digest.hexdigest() != sealed:
         raise ValueError(f'{series} recorded trials or provenance changed')
-    return dict(id=series, head=head, run=run_id, cases=cases, machines=machines, digest=sealed)
+    return dict(id=series, revision=study.revision, baseline=study.baseline,
+                head=head, run=run_id, cases=study.cases, machines=machines, digest=sealed)
 
 
 def records(series, name, platform):
-    build, probe, _ = SERIES[series]
+    study = SERIES[series]
     folder = HERE / series / name
     env = json.loads((folder / 'environment.json').read_text('utf-8'))
-    if (env['checkout_sources'] != build or env['probe'] != probe
+    if (env['checkout_sources'] != study.build or env['probe'] != study.probe
             or env['platform'] != platform):
         raise ValueError(f'{name} has a different build or platform')
-    if summarize(folder) != (folder / 'results.md').read_text('utf-8'):
+    if summarize(folder, study.baseline) != (folder / 'results.md').read_text('utf-8'):
         raise ValueError(f'{name} medians differ from the raw trials')
     bins = {}
     with (folder / 'trials.csv').open(newline='', encoding='utf-8') as stream:
@@ -99,13 +132,13 @@ def records(series, name, platform):
 
 
 def compare(series):
-    _, _, cases = SERIES[series]
+    study = SERIES[series]
     runs = [records(series, name, system) for name, system in RUNS.items()]
     links = ' | '.join(f'[{name}]({name}/results.md)' for name in RUNS)
     lines = [
         '# Six pairs per cell / 每格六对',
         '',
-        'Each cell shows the ratio of medians (0.5.0 / checkout), then the minimum '
+        f'Each cell shows the ratio of medians ({study.baseline} / checkout), then the minimum '
         'and maximum over the six **individual** paired ratios. A value below 1 means '
         'the checkout took longer. The range is descriptive, not a confidence interval.',
         '',
@@ -116,10 +149,10 @@ def compare(series):
         '| ---: | --- | ---: | ---: | ---: |',
     ]
     for size in (100000, 1000000):
-        for case in cases:
+        for case in study.cases:
             cells = []
             for trials in runs:
-                a, b = (trials[size, case, v] for v in (PUBLIC, 'checkout'))
+                a, b = (trials[size, case, v] for v in (study.baseline, 'checkout'))
                 ratios = [x / y for x, y in zip(a, b)]
                 if len(ratios) != ROUNDS:
                     raise ValueError('Incomplete measurement pairs')

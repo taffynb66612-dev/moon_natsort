@@ -1,6 +1,7 @@
 // The runner alternates the first process in each pair. Serialize the
 // original values in that order, even when the candidate ran first.
 function nativeTrials(archive, scenario, size) {
+  if (!['0.5.0', '0.6.0'].includes(archive.baseline)) throw new Error('Unknown reference release')
   if (!archive.cases.includes(scenario)) return []
   return archive.machines.map(machine => {
     const samples = machine.data[scenario]?.[size]
@@ -35,7 +36,7 @@ function nativeCsv(archive, scenario, size) {
   for (const { machine, pairs } of groups) {
     const hosted = machine.id.startsWith('github-') ? archive.run : ''
     pairs.forEach(({ base, candidate, swapped }, i) => {
-      const steps = [['0.5.0', ...base], ['checkout', ...candidate]]
+      const steps = [[archive.baseline, ...base], ['checkout', ...candidate]]
       if (swapped) steps.reverse()
       steps.forEach((trial, j) => {
         lines.push([archive.id, archive.head, hosted, machine.id,
@@ -46,13 +47,28 @@ function nativeCsv(archive, scenario, size) {
   return lines.join('\n') + '\n'
 }
 
+// A summary counts dataset/machine combinations, not individual pairs.
+// Classify before rounding so a printed 1.00 cannot hide a slower median.
+function nativeMatrix(archive, size) {
+  const entries = archive.cases.map(key => {
+    const groups = nativeTrials(archive, key, size)
+    const slower = groups.filter(g => g.ratio < 1).length
+    return { key, groups, slower }
+  })
+  return {
+    entries,
+    slower: entries.reduce((sum, row) => sum + row.slower, 0),
+    total: entries.length * archive.machines.length,
+  }
+}
+
 function nativeSelection(archives, params) {
   const requested = params.get('native')
   const latest = archives.at(-1)
   const valid = latest.cases.includes(requested)
   return {
     open: valid,
-    scenario: valid ? requested : 'late-tail',
+    scenario: valid ? requested : 'mixed-tails',
     archive: archives.find(x => x.id === params.get('revision')) ?? latest,
     size: params.get('rows') === '100000' ? 100000 : 1000000,
   }
