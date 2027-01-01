@@ -50,6 +50,9 @@ fn partition_copy(
 ) -> Array[String]? {
   let n = items.length()
   guard n >= 1024 && primary_prefix(items) is Some(prefix) else { return None }
+  if grid_copy(items, prefix, paths, opts) is Some(grid) {
+    return Some(grid)
+  }
   let values = FixedArray::make(n, 0)
   let mut low = 999999999
   let mut high = 0

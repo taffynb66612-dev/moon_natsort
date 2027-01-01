@@ -78,6 +78,19 @@ jobs:
       - name: Verify sparse exceptions and over-budget controls
         run: moon run verification/numbered --target wasm --release -- --exceptions --smoke
 
+      - name: Check every row of seven attachment workloads in native release mode
+        if: runner.os == 'Linux' || runner.os == 'Windows'
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            python -B verification/scale/test_run.py
+            python -B verification/scale/run.py --smoke
+          else
+            python3 -B verification/scale/test_run.py
+            python3 -B verification/scale/run.py --smoke
+            python3 -B verification/scale/run.py --check verification/scale/samples/windows-zig
+          fi
+
       - name: Recompute all recorded medians without timing thresholds
         if: runner.os == 'Linux'
         run: python3 -B verification/numbered/samples.py --check
