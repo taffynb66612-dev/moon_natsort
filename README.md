@@ -174,9 +174,9 @@ In basename mode the two copies of `clip2.mp4` tie. Stable sorting keeps `ep10/c
 
 ## 文件列表 / File browser
 
-让 `clip2.mp4` 排在 `clip10.mp4` 之前。切换升降序时目录始终在前，星号跟随原来选中的文件。运行[六项测试或在独立项目试用](https://github.com/taffynb66612-dev/moon_natsort/tree/main/examples/file_browser)。
+让 `clip2.mp4` 排在 `clip10.mp4` 之前。想让 `deep.rs` 也排在 `deep2.rs` 前面时，选择示例中的 `StemFirst`，先比主文件名再比扩展名。切换升降序时目录始终在前，星号跟随原来选中的文件。运行[11 项测试或在独立项目试用](https://github.com/taffynb66612-dev/moon_natsort/tree/main/examples/file_browser)。
 
-Try an optional natural order while keeping folders first, original spelling on case ties and the same selected record. [Run it in another project](https://github.com/taffynb66612-dev/moon_natsort/tree/main/examples/file_browser).
+Choose alphabetical, whole-name natural or stem-first order. Folders stay first and the same record stays selected. [Replay 1,072 real directory views](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/browser) to see how the policies differ. [Run it in another project](https://github.com/taffynb66612-dev/moon_natsort/tree/main/examples/file_browser).
 
 ```sh
 moon run examples/file_browser --target js
@@ -778,13 +778,13 @@ python3 verification/release.py --registry
 
 | Target | Library | CLI | Log index | Web adapter | Trial protocol | File browser | Total |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Wasm | 252 | 49 | 5 | 10 | 3 | 6 | 325 |
-| Native | 252 | 49 | — | — | 3 | 6 | 310 |
-| Wasm-GC | 252 | — | — | — | 3 | 6 | 261 |
-| JS | 252 | — | — | 10 | 3 | 6 | 271 |
+| Wasm | 252 | 49 | 5 | 10 | 3 | 11 | 330 |
+| Native | 252 | 49 | — | — | 3 | 11 | 315 |
+| Wasm-GC | 252 | — | — | — | 3 | 11 | 266 |
+| JS | 252 | — | — | 10 | 3 | 11 | 276 |
 
-共 325 个不同测试，四后端合计执行 1167 次。排序库支持全部四个后端，主命令行支持 Wasm 和 Native，独立日志索引示例使用 Wasm。
-There are 325 distinct tests and 1167 executions. All four targets run the library tests. The sorting CLI runs on Wasm and Native. The separate log index example targets Wasm.
+共 330 个不同测试，四后端合计执行 1187 次。排序库支持全部四个后端，主命令行支持 Wasm 和 Native，独立日志索引示例使用 Wasm。
+There are 330 distinct tests and 1187 executions. All four targets run the library tests. The sorting CLI runs on Wasm and Native. The separate log index example targets Wasm.
 
 ```sh
 moon test scale_test.mbt --target wasm

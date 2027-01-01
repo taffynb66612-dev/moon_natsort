@@ -1,0 +1,11 @@
+///|
+// The JS caller sends only immediate children. Each entry starts
+// with D (directory) or F (file), followed by its original basename.
+fn policy(code : Int32) -> NameOrder {
+  match code {
+    0 => Alphabetical
+    1 => Natural
+    2 => StemFirst
+    _ => abort("unknown display order")
+  }
+}

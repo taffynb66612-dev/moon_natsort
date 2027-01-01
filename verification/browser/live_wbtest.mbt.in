@@ -1,0 +1,68 @@
+///|
+test "the exact example in the proposal, both directions" {
+  let source = "Fclip10.mp4\nDep10\nFclip2.mp4\nDep2\nFclip1.mp4"
+  assert_eq(
+    entry_order(source, 0, false),
+    "Dep10\nDep2\nFclip1.mp4\nFclip10.mp4\nFclip2.mp4",
+  )
+  assert_eq(
+    entry_order(source, 1, false),
+    "Dep2\nDep10\nFclip1.mp4\nFclip2.mp4\nFclip10.mp4",
+  )
+  assert_eq(
+    entry_order(source, 0, true),
+    "Dep2\nDep10\nFclip2.mp4\nFclip10.mp4\nFclip1.mp4",
+  )
+  assert_eq(
+    entry_order(source, 1, true),
+    "Dep10\nDep2\nFclip10.mp4\nFclip2.mp4\nFclip1.mp4",
+  )
+}
+
+///|
+test "kind, size, time, disabled mode and selection are unchanged" {
+  let entries = [
+    row("clip10", false, 1),
+    row("ep2", true, 2),
+    row("clip2", false, 3),
+    row("ep10", true, 4),
+    row("CLIP2", false, 5),
+  ]
+  let modes = @pane.SortMode::all()
+  assert_eq(modes.length(), 6)
+  for mode in modes {
+    for a in entries {
+      for b in entries {
+        let orig = mode.compare_entries(a, b)
+        assert_eq(compare_rows(mode, a, b, Alphabetical), orig)
+        if a.is_dir() != b.is_dir() ||
+          !(mode is NameAscending || mode is NameDescending) {
+          assert_eq(compare_rows(mode, a, b, Natural), orig)
+          assert_eq(compare_rows(mode, a, b, StemFirst), orig)
+        }
+      }
+    }
+  }
+  let before = listing(entries, NameAscending, Alphabetical)
+  let after = listing(entries, NameAscending, Natural)
+  assert_true(before[4] == entries[2])
+  assert_true(after[3] == entries[2])
+  assert_true(after[2] == entries[4])
+  assert_true(after[0].is_dir() && after[1].is_dir())
+}
+
+///|
+test "stable ties, padding, Unicode and an extremely long number" {
+  let long = "第" + "9".repeat(5000)
+  let items = [
+    row("第02", false, 1),
+    row("第2", false, 2),
+    row("第2", false, 3),
+    row("第12", false, 4),
+    row(long, false, 5),
+  ]
+  let asc = listing(items, NameAscending, Natural)
+  let desc = listing(items, NameDescending, Natural)
+  assert_true(asc == [items[1], items[2], items[0], items[3], items[4]])
+  assert_true(desc == [items[4], items[3], items[0], items[1], items[2]])
+}

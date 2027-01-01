@@ -119,7 +119,7 @@ def verify(base, registry):
     app = consumer / "browser"
     app.mkdir()
     example_root = ROOT / "examples/file_browser"
-    for name in ("moon.pkg", "main.mbt", "order_wbtest.mbt"):
+    for name in ("moon.pkg", "main.mbt", "names.mbt", "listing.mbt", "order_wbtest.mbt"):
         (app / name).write_bytes((example_root / name).read_bytes())
     moon(consumer, "test", "browser", "--target", "js")
     actual = subprocess.check_output(

@@ -1,0 +1,59 @@
+///|
+/// Only override the name modes when the caller opts in.
+/// Preserve the upstream comparator for mixed kinds, size and time.
+fn compare_rows(
+  sort : @pane.SortMode,
+  a : @tuzi.Entry,
+  b : @tuzi.Entry,
+  choice : NameOrder,
+) -> Int32 {
+  if choice is Alphabetical || a.is_dir() != b.is_dir() {
+    return sort.compare_entries(a, b)
+  }
+  match sort {
+    NameAscending => compare_names(a.name, b.name, choice, folder=a.is_dir())
+    NameDescending => compare_names(b.name, a.name, choice, folder=a.is_dir())
+    _ => sort.compare_entries(a, b)
+  }
+}
+
+///|
+fn row(name : String, directory : Bool, index : Int32) -> @tuzi.Entry {
+  {
+    name,
+    kind: Ok(if directory { Directory } else { Regular }),
+    size: Ok(Some(index.to_int64())),
+    child_count: None,
+    mtime: Ok((1000 - index).to_int64()),
+    marker: Ok(index.to_string()),
+  }
+}
+
+///|
+fn listing(
+  items : Array[@tuzi.Entry],
+  mode : @pane.SortMode,
+  choice : NameOrder,
+) -> Array[@tuzi.Entry] {
+  let sorted = items.copy()
+  sorted.mut_view().stable_sort_by((a, b) => compare_rows(mode, a, b, choice))
+  sorted
+}
+
+///|
+/// Encoded immediate children, one per line. D and F precede a basename.
+#export_name("entryOrder")
+pub fn entry_order(text : String, code : Int32, descending : Bool) -> String {
+  let rows = []
+  for line in text.split("\n") {
+    rows.push(row(line[1:].to_owned(), line[0] == 'D', rows.length()))
+  }
+  let order : @pane.SortMode = if descending {
+    NameDescending
+  } else {
+    NameAscending
+  }
+  listing(rows, order, policy(code))
+  .map(f => (if f.is_dir() { "D" } else { "F" }) + f.name)
+  .join("\n")
+}
