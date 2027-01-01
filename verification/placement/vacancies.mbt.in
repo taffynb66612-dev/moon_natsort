@@ -1,0 +1,44 @@
+///|
+/// Zero represents the empty sentinel. The search must return the
+/// leftmost vacancy in this ID, or the exclusive stop for a full block.
+pub fn first_vacancy(
+  out : FixedArray[Int32],
+  start : Int32,
+  stop : Int32,
+) -> Int32 where {
+  proof_require: 0 <= start && start <= stop && stop <= out.length() && out.length() <= 2147483647,
+  proof_ensure: result => start <= result && result <= stop,
+  proof_ensure: result => result == stop || out[result] == 0,
+  proof_ensure: result => result >= start && (∀ x : Int32, start <= x && x < result → out[x] != 0),
+} {{vacancy_loop}} where {
+    proof_invariant: start <= slot && slot <= stop,
+    proof_invariant: ∀ x : Int32, start <= x && x < slot → out[x] != 0,
+    proof_yield: res => start <= res && res <= stop &&
+      (res == stop || out[res] == 0) &&
+      (∀ x : Int32, start <= x && x < res → out[x] != 0),
+  }
+{{vacancy_result}}
+
+///|
+/// The snapshot describes the state before tentative placement. Require
+/// that only logged vacancies changed and that each logged cell was
+/// vacant. Every slot must match the snapshot after a failed attempt.
+pub fn rollback_tails(
+  out : FixedArray[Int32],
+  placed : FixedArray[Int32],
+  count : Int32,
+  snapshot : FixedArray[Int32],
+) -> Unit where {
+  proof_require: 0 <= count && count <= placed.length() && placed.length() <= 2147483647,
+  proof_require: snapshot.length() == out.length() && out.length() <= 2147483647,
+  proof_require: ∀ i : Int32, 0 <= i && i < count →
+    (0 <= placed[i] && placed[i] < out.length() && snapshot[placed[i]] == 0),
+  proof_require: ∀ x : Int32, 0 <= x && x < out.length() →
+    (out[x] == snapshot[x] || (∃ i : Int32, 0 <= i && i < count && placed[i] == x)),
+  proof_ensure: ∀ x : Int32, 0 <= x && x < out.length() → out[x] == snapshot[x],
+} {{rollback_loop}} where {
+    proof_invariant: 0 <= j && j <= count,
+    proof_invariant: ∀ x : Int32, 0 <= x && x < out.length() →
+      (out[x] == snapshot[x] || (∃ i : Int32, j <= i && i < count && placed[i] == x)),
+  }
+}

@@ -39,6 +39,33 @@ fn primary_number(prefix : StringView, name : String) -> (Int32, Int32) {
 }
 
 ///|
+/// The caller has removed only identical, complete runs. Keep the exact
+/// component boundaries and leading-zero rule used by the public API.
+fn sort_tail_block(
+  result : Array[String],
+  left : Int32,
+  right : Int32,
+  offset : Int32,
+  paths : Bool,
+  opts : Options,
+) -> Unit {
+  result
+  .mut_view(start=left, end=right)
+  .stable_sort_by((a, b) => {
+    let cmp = if paths {
+      path_asc(a, b, opts, start=offset)
+    } else {
+      compare_asc(a[offset:], b[offset:], opts)
+    }
+    if opts.descending {
+      -cmp
+    } else {
+      cmp
+    }
+  })
+}
+
+///|
 /// Even with arbitrarily many distinct tails, the first varying number
 /// decides every comparison across buckets. Earlier path components and
 /// runs are identical. Within a bucket, remove only whole, identical runs
@@ -85,21 +112,7 @@ fn partition_copy(
       right += 1
     }
     if right > left + 1 {
-      let offset = cut
-      result
-      .mut_view(start=left, end=right)
-      .stable_sort_by((a, b) => {
-        let cmp = if paths {
-          path_asc(a, b, opts, start=offset)
-        } else {
-          compare_asc(a[offset:], b[offset:], opts)
-        }
-        if opts.descending {
-          -cmp
-        } else {
-          cmp
-        }
-      })
+      sort_tail_block(result, left, right, cut, paths, opts)
     }
     left = right
   }

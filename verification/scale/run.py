@@ -32,16 +32,23 @@ SECOND_PROBE = '1947ed814aec7dce5a934381be9a56eae28d5d80a8a20e549cc0466bef020922
 SECOND_BUILD = 'f72ba5aa221c112877042e61f34342db42721307866f030166a313567b135127'
 CASES = SECOND_CASES + ('first-tail', 'middle-tail', 'rare-tails', 'mixed-tails')
 RELEASE_SOURCES = 'ab3d234894573866bba65ff70dbda9afd84f7db05e2041bb28cd1a61ba8ed8ac'
+# Bind the selected reference to both the published bytes and the inputs
+# to the compiler. Keep 0.5.0 the default for existing commands and reports.
+REFERENCES = {
+    PUBLIC: (ARCHIVE, RELEASE_SOURCES),
+    '0.6.0': ('ddbbddaffc00a2b60505d49627049c7e643e29765a98c4dc7f236c713726fb84',
+              '2dd7216a87803a7715bc77a9d556709731353a332c376edde8352a23960a88e9'),
+}
 ROUNDS = 6
 PROBE = (HERE / 'probe/moon.pkg', HERE / 'probe/main.mbt')
 COLUMNS = ['case', 'rows', 'pair', 'position', 'version', 'sort_ms', 'prepared_bytes', 'peak_bytes']
 
 
-def schedule(cases=CASES):
+def schedule(cases=CASES, baseline=PUBLIC):
     for n in (100000, 1000000):
         for case in cases:
             for pair in range(ROUNDS):
-                order = ('checkout', PUBLIC) if pair % 2 else (PUBLIC, 'checkout')
+                order = ('checkout', baseline) if pair % 2 else (baseline, 'checkout')
                 for pos, version in enumerate(order, 1):
                     yield case, n, pair + 1, pos, version
 
@@ -57,15 +64,15 @@ def fingerprint(paths):
                            for p in paths)).hexdigest()
 
 
-def installed_archive(base):
+def installed_archive(base, baseline):
     client = base / 'client'
     client.mkdir()
     (client / 'moon.mod').write_bytes(b'name = "local/attachment_check"\n')
     home = base / 'empty-home'
     home.mkdir()
-    subprocess.run(['moon', 'add', f'{MODULE}@{PUBLIC}'], cwd=client,
+    subprocess.run(['moon', 'add', f'{MODULE}@{baseline}'], cwd=client,
                    env=dict(os.environ, MOON_HOME=str(home)), check=True)
-    archive, = (home / 'registry/cache').rglob(PUBLIC + '.zip')
+    archive, = (home / 'registry/cache').rglob(baseline + '.zip')
     return archive
 
 
@@ -90,22 +97,23 @@ def build(root, probe):
     return artifact(root, probe, output)
 
 
-def binaries(base, archive):
+def binaries(base, archive, baseline=PUBLIC):
     # Neither version can reuse artifacts from the other or from the working tree.
     if archive is None:
-        archive = installed_archive(base)
-    if sha256(archive.read_bytes()).hexdigest() != ARCHIVE:
-        raise ValueError('Expected the exact Mooncakes 0.5.0 ZIP')
+        archive = installed_archive(base, baseline)
+    expected_zip, expected_sources = REFERENCES[baseline]
+    if sha256(archive.read_bytes()).hexdigest() != expected_zip:
+        raise ValueError(f'Expected the exact Mooncakes {baseline} ZIP')
     with ZipFile(archive) as package:
-        package.extractall(base / PUBLIC)
-    if fingerprint(production(base / PUBLIC)) != RELEASE_SOURCES:
+        package.extractall(base / baseline)
+    if fingerprint(production(base / baseline)) != expected_sources:
         raise ValueError('Unexpected production sources')
     candidate = base / 'checkout'
     candidate.mkdir()
     for path in production(ROOT):
         shutil.copyfile(path, candidate / path.name)
     versions = {}
-    for version in (PUBLIC, 'checkout'):
+    for version in (baseline, 'checkout'):
         folder = base / version
         (folder / 'probe').mkdir()
         for path in PROBE:
@@ -172,38 +180,39 @@ def one(binary, case, n, peak):
             timer.cancel()
 
 
-def capture(folder, archive):
+def capture(folder, archive, baseline=PUBLIC):
     folder.mkdir(parents=True, exist_ok=False)
     with TemporaryDirectory(prefix='natsort-scale-') as tmp:
         base = Path(tmp)
-        programs = binaries(base, archive)
+        programs = binaries(base, archive, baseline)
         tools = subprocess.check_output(['moon', 'version', '--all'], encoding='utf-8')
         details = dict(platform=platform.system(), os_version=platform.release(),
                        machine=platform.machine(), toolchain=[x.split(')')[0] + ')'
                        for x in tools.splitlines() if ')' in x],
-                       release_zip=ARCHIVE, release_sources=fingerprint(production(base / PUBLIC)),
+                       release_zip=REFERENCES[baseline][0],
+                       release_sources=fingerprint(production(base / baseline)),
                        checkout_sources=fingerprint(production(base / 'checkout')),
                        probe=fingerprint(PROBE))
         (folder / 'environment.json').write_bytes((json.dumps(details, indent=2) + '\n').encode())
         with (folder / 'trials.csv').open('w', newline='', encoding='utf-8') as stream, peak_counter() as peak:
             writer = csv.writer(stream, lineterminator='\n')
             writer.writerow(COLUMNS)
-            for case, n, pair, position, version in schedule():
+            for case, n, pair, position, version in schedule(baseline=baseline):
                 values = one(programs[version], case, n, peak)
                 writer.writerow([case, n, pair, position, version, *values])
                 stream.flush()
                 print(n, case, pair, version, f'{values[0]:.2f} ms', values[2], 'bytes', flush=True)
 
 
-def summarize(folder):
+def summarize(folder, baseline=PUBLIC):
     env = json.loads((folder / 'environment.json').read_text('utf-8'))
-    if env['release_zip'] != ARCHIVE or env['release_sources'] != RELEASE_SOURCES:
+    if (env['release_zip'], env['release_sources']) != REFERENCES[baseline]:
         raise ValueError('Unexpected release archive or library sources')
     if env['probe'] == fingerprint(PROBE):
         cases = CASES
-    elif env['probe'] == FIRST_PROBE and env['checkout_sources'] == FIRST_BUILD:
+    elif baseline == PUBLIC and env['probe'] == FIRST_PROBE and env['checkout_sources'] == FIRST_BUILD:
         cases = FIRST_CASES
-    elif env['probe'] == SECOND_PROBE and env['checkout_sources'] == SECOND_BUILD:
+    elif baseline == PUBLIC and env['probe'] == SECOND_PROBE and env['checkout_sources'] == SECOND_BUILD:
         cases = SECOND_CASES
     else:
         raise ValueError('Unknown measurement program or archived build')
@@ -212,7 +221,7 @@ def summarize(folder):
         reader = csv.reader(stream)
         if next(reader) != COLUMNS:
             raise ValueError('Unexpected trial schema')
-        for expected in schedule(cases):
+        for expected in schedule(cases, baseline):
             row = next(reader, [])
             if len(row) != len(COLUMNS) or row[:5] != list(map(str, expected)):
                 raise ValueError(f'Missing or unexpected trial at {expected}')
@@ -223,10 +232,11 @@ def summarize(folder):
             records.setdefault((n, case), {}).setdefault(version, []).append((ms, before, after))
         if next(reader, None) is not None:
             raise ValueError('Unexpected extra samples')
-    lines = ['| Rows | Case | 0.5 ms | New ms | Ratio | Wins | 0.5 MiB | New MiB |',
+    title = '0.5' if baseline == PUBLIC else baseline
+    lines = [f'| Rows | Case | {title} ms | New ms | Ratio | Wins | {title} MiB | New MiB |',
              '| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |']
     for (n, case), versions in records.items():
-        old, new = versions[PUBLIC], versions['checkout']
+        old, new = versions[baseline], versions['checkout']
         wins = sum(a[0] > b[0] for a, b in zip(old, new))
         t0, t1 = (median(x[0] for x in group) for group in (old, new))
         m0, m1 = (median(x[2] for x in group) / 2**20 for group in (old, new))
@@ -242,7 +252,12 @@ def main():
     mode.add_argument('--capture', type=Path, help='run all pairs into a new folder')
     mode.add_argument('--check', type=Path, help='validate an existing report offline')
     parser.add_argument('--archive', type=Path, help='supply the original ZIP instead of using moon add')
+    parser.add_argument('--baseline', choices=REFERENCES,
+                        help='pinned reference for --capture and --check (default: 0.5.0)')
     args = parser.parse_args()
+    if args.baseline and args.smoke:
+        parser.error('--baseline requires --capture or --check')
+    baseline = args.baseline or PUBLIC
     if args.archive and not args.capture:
         parser.error('--archive requires --capture')
     if args.smoke:
@@ -254,8 +269,8 @@ def main():
         return
     folder = args.capture or args.check
     if args.capture:
-        capture(folder, args.archive)
-    summary = summarize(folder)
+        capture(folder, args.archive, baseline)
+    summary = summarize(folder, baseline)
     report = folder / 'results.md'
     if args.capture:
         report.write_bytes(summary.encode('utf-8'))

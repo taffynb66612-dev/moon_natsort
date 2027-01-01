@@ -9,6 +9,9 @@ pub fn raw_index(total : Int32, k : Int32, row : Int32, column : Int32) -> Int32
 } {
   let h = total/k
   proof_assert total == h*k
+  proof_assert 0 < h && row <= h - 1
+  proof_assert (h - 1)*k == total - k
+  proof_assert row*k <= (h - 1)*k
   proof_assert row*k <= total-k
   row*k + column
 }

@@ -255,4 +255,40 @@ for (const root of ['镜头', '🎬/场008/seq']) {
   for (let i = 0; i < 69; ++i) collision[n - 1 - i] = base + variants[i % variants.length]
   checkBatch(collision)
 }
-console.log('BigInt order model matched', { seed, attachmentSeed, spillSeed, recoverySeed, pairs, lists, rows })
+// Retain an intact five-column sample. Scatter recurring replacements
+// without changing the number of files per ID, then make one ID overflow.
+// The new tails can compare equal to one another but differ in spelling.
+const replacementSeed = 0x5eed087
+state = replacementSeed
+for (const width of [5, 12, 32]) {
+  const height = width === 32 ? 160 : 1024
+  const n = width * height
+  const prefix = '交付🎬/v7/镜头'
+  const start = width === 5 ? 0 : 1000000000 - height
+  const columns = Array.from({ length: width }, (_, i) => '.part' + (width - i))
+  const extra = ['/a2', '\\A2', '/a02', '/a10', '']
+  const files = []
+  const touched = []
+  // 37 is coprime to each size. Positions in either sample stay regular.
+  for (let i = 0; i < n; ++i) {
+    const rank = (37 * i + 1751) % n
+    const id = String(start + Math.floor(rank / width))
+    const eligible = i >= 32 && i % (n / 32) !== 0
+    const changed = eligible && random(100) < 13
+    const tail = changed ? pick(extra) : columns[rank % width]
+    if (changed) touched.push(i)
+    files.push(prefix + id + tail)
+  }
+  assert.ok(touched.length > n / 64)
+  checkBatch(files)
+  const uneven = files.slice()
+  const first = touched[0]
+  const other = touched.findLast(i =>
+    Math.floor((37 * first + 1751) % n / width) !== Math.floor((37 * i + 1751) % n / width))
+  assert.notEqual(other, undefined)
+  uneven[other] = files[first]
+  checkBatch(uneven)
+}
+console.log('BigInt order model matched', {
+  seed, attachmentSeed, spillSeed, recoverySeed, replacementSeed, pairs, lists, rows,
+})
