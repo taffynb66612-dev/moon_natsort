@@ -187,19 +187,39 @@ class Measurements(unittest.TestCase):
 
     def test_references_share_build_but_not_observations(self):
         import recorded
-        old, new = (recorded.browser_series(key) for key in ('repair-050', 'repair'))
-        self.assertEqual([entry['baseline'] for entry in (old, new)], ['0.5.0', '0.6.0'])
-        for name in ('head', 'run', 'revision', 'cases'):
-            self.assertEqual(old[name], new[name])
-        self.assertNotEqual(old['digest'], new['digest'])
-        for machine_a, machine_b in zip(old['machines'], new['machines']):
-            self.assertEqual(machine_a['id'], machine_b['id'])
-            self.assertNotEqual(machine_a['data'], machine_b['data'])
+        for series in ('repair', 'index'):
+            with self.subTest(series=series):
+                old = recorded.browser_series(series + '-050')
+                new = recorded.browser_series(series)
+                self.assertEqual([entry['baseline'] for entry in (old, new)], ['0.5.0', '0.6.0'])
+                for name in ('head', 'run', 'revision', 'cases'):
+                    self.assertEqual(old[name], new[name])
+                self.assertNotEqual(old['digest'], new['digest'])
+                for machine_a, machine_b in zip(old['machines'], new['machines']):
+                    self.assertEqual(machine_a['id'], machine_b['id'])
+                    self.assertNotEqual(machine_a['data'], machine_b['data'])
+
+    def test_three_build_capture_matches_study_five_sources_only(self):
+        import recorded
+        import three_way
+        data = three_way.web_capture()
+        self.assertEqual(data['head'], recorded.ORIGIN['index'][0])
+        self.assertEqual(data['versions'][1], recorded.ORIGIN['repair'][0][:7])
+        self.assertEqual(three_way.SAVED_BUILD, recorded.SERIES['index'].build)
+        self.assertEqual(len(data['csv'].splitlines()), 253)
+        self.assertEqual(len(data['cases']), 7)
+        self.assertTrue(set(data['cases']) < set(recorded.SERIES['index'].cases))
+        from unittest.mock import patch
+        foreign = recorded.SERIES['index']._replace(build=recorded.REPAIR_BUILD)
+        with patch.dict(recorded.SERIES, {'index': foreign}):
+            with self.assertRaisesRegex(ValueError, 'different builds'):
+                three_way.web_capture()
 
     def test_swapped_releases_are_rejected_even_for_the_same_build(self):
         import recorded
         from unittest.mock import patch
-        for key, wrong in [('repair', '0.5.0'), ('repair-050', '0.6.0')]:
+        for key, wrong in [('repair', '0.5.0'), ('repair-050', '0.6.0'),
+                           ('index', '0.5.0'), ('index-050', '0.6.0')]:
             relabelled = recorded.SERIES[key]._replace(baseline=wrong)
             with patch.dict(recorded.SERIES, {key: relabelled}):
                 with self.assertRaisesRegex(ValueError, 'release archive'):

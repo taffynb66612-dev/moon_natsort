@@ -62,13 +62,42 @@ function nativeMatrix(archive, size) {
   }
 }
 
+// This rotation ran on a single machine and always used 0.6.0, even
+// when the viewer above it shows the separate 0.5.0 comparison.
+function directTrials(direct, archive, scenario, size) {
+  if (archive.head !== direct.head || size !== 1000000 || !direct.cases.includes(scenario)) return null
+  const [header, ...all] = direct.csv.trimEnd().split('\n')
+  const lines = all.filter(row => row.startsWith(scenario + ','))
+  const versions = direct.versions
+  if (lines.length !== 36 || new Set(versions).size !== 3 || versions.length !== 3) {
+    throw new Error('Incomplete three-build capture')
+  }
+  const times = versions.map(() => [])
+  lines.forEach((raw, index) => {
+    const cols = raw.split(',')
+    const [, rows, round, position, version, elapsed, start, peak] = cols
+    const block = Math.floor(index / 9)
+    const offset = (Math.floor(index / 3) + index) % 3
+    const build = block % 2 ? 2 - offset : offset
+    if (cols.length !== 8 || Number(rows) !== size || Number(round) !== Math.floor(index / 3) + 1 ||
+      Number(position) !== index % 3 + 1 || version !== versions[build] ||
+      !Number.isFinite(+elapsed) || +elapsed <= 0 || !Number.isSafeInteger(+start) ||
+      !Number.isSafeInteger(+peak) || +start <= 0 || +start > +peak) {
+      throw new Error('Invalid three-build observation')
+    }
+    times[build].push(Number(elapsed))
+  })
+  const wins = times.slice(0, 2).map(earlier => earlier.filter((ms, i) => ms > times[2][i]).length)
+  return { ms: times.map(median), wins, csv: [header, ...lines].join('\n') + '\n' }
+}
+
 function nativeSelection(archives, params) {
   const requested = params.get('native')
   const latest = archives.at(-1)
   const valid = latest.cases.includes(requested)
   return {
     open: valid,
-    scenario: valid ? requested : 'mixed-tails',
+    scenario: valid ? requested : 'many-copies',
     archive: archives.find(x => x.id === params.get('revision')) ?? latest,
     size: params.get('rows') === '100000' ? 100000 : 1000000,
   }

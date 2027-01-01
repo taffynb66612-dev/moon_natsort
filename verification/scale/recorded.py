@@ -15,6 +15,7 @@ from run import (CASES, FIRST_BUILD, FIRST_CASES, FIRST_PROBE, HERE, PUBLIC, REF
 RECOVERY_BUILD = '02bc732954fb4d55fadf45d727bcb1fef307301ddb85c8312b9fb849b948eb4d'
 RECOVERY_PROBE = 'a9200183eae0b7d849c22bed48e23a3415ef7018d3e5bcd5ce78cd51c2c383d5'
 REPAIR_BUILD = '12930813b8c22febda75f57a43b9ba93e288743e16385b0ce03aa0dfa914fdfa'
+INDEX_BUILD = 'baf42c7ebf72fbdb3b1de75c3389422fc95b7614b432b95c95829c71cd8314e2'
 
 
 class Study(NamedTuple):
@@ -25,7 +26,7 @@ class Study(NamedTuple):
     cases: tuple[str, ...]
 
 
-# The two final captures exercise one revision in different processes.
+# A dual-reference study captures each baseline in separate processes.
 # The reference determines the interpretation of every timing in its CSV.
 SERIES = {
     'samples': Study('samples', PUBLIC, FIRST_BUILD, FIRST_PROBE, FIRST_CASES),
@@ -33,6 +34,8 @@ SERIES = {
     'recovery': Study('recovery', PUBLIC, RECOVERY_BUILD, RECOVERY_PROBE, CASES),
     'repair-050': Study('repair', PUBLIC, REPAIR_BUILD, RECOVERY_PROBE, CASES),
     'repair': Study('repair', '0.6.0', REPAIR_BUILD, RECOVERY_PROBE, CASES),
+    'index-050': Study('index', PUBLIC, INDEX_BUILD, RECOVERY_PROBE, CASES),
+    'index': Study('index', '0.6.0', INDEX_BUILD, RECOVERY_PROBE, CASES),
 }
 BASE_COMMITS = {
     PUBLIC: '93126e6d1784452724fcb82a11a2baf72a3c81dc',
@@ -49,6 +52,8 @@ ORIGIN = {
     'recovery': ('f02df74803fe7fed6d77d5139cfa1f770820c682', '53100948102', '732176aef6bd4716efb22c53a94e0810daf555dc51f2c406228065130d662a3e'),
     'repair-050': ('584030b3af8df9c938e9c2e865fe7662541d5412', '53136216448', 'e30d4d2bb36109d78d3c4fa2cfeb554b9169d134504b0de9aac91d128614f667'),
     'repair': ('584030b3af8df9c938e9c2e865fe7662541d5412', '53136216448', 'fd86ed0de3bb32240ab2916c6b5c1c2824806429863b97407bcb61e966c21401'),
+    'index-050': ('5a2b987e6daad8836dc6eee6bff85d76fe8004ea', '53143799402', 'd8df36e0cfaf49e931337c8dd641a5d64a24b1833993065cef73f70a3267840f'),
+    'index': ('5a2b987e6daad8836dc6eee6bff85d76fe8004ea', '53143799402', '9f8918b96cb5808f8489086272155b466130787d2f563c23cb9dd772eef907db'),
 }
 
 

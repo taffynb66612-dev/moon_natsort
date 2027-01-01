@@ -5,7 +5,7 @@ const nativeNames = {
   'rare-tails': ['1% 新后缀', '1% new tails', '每 100 个名次替换一项，低于第三轮的 1/64 慢查找上限。', 'One substitution per 100 ranks stays below the third study’s 1-in-64 limit.'],
   'mixed-tails': ['2% 新后缀', '2% new tails', '每 50 个名次把一个 .png 换成 .raw。第三轮超过上限后从头排，第四轮只重排发生替换的编号。', 'One .png becomes .raw per 50 files. Study 3 restarts. Study 4 reorders only the affected IDs.'],
   'over-budget': ['第 65 份副本', '65th duplicate', '最后一行才超出小表容量。对照第一轮和第二轮的处理方式。', 'The last row exceeds the small buffer. Compare studies 1 and 2.'],
-  'many-copies': ['75% 重复', '75% duplicates', '每四个名次都用本组最后一个。检查重复集中出现时的开销。', 'All four ranks in each group use the last filename. This stresses duplicate handling.'],
+  'many-copies': ['75% 重复', '75% duplicates', '每组四个文件名都换成最后一个，模拟同一份附件反复提交。', 'All four ranks in each group use the last filename. This stresses duplicate handling.'],
   collision: ['替换一行', 'One duplicate', '用名次 38 的内容覆盖名次 37，一缺一重，行数不变。', 'Replace rank 37 with rank 38. One missing name, one extra copy.'],
   captions: ['20 种字幕', '20 languages', '每个镜头都附带同样 20 种语言的字幕，例如 shot2.zh.srt。', 'Each shot has the same 20 subtitle tracks, such as shot2.zh.srt.'],
   diverse: ['五种附件', 'Five file types', '每个编号都对应 .exr、.json、.png、.txt、.xml 五种文件。', 'Each ID has five attachments ending in .exr, .json, .png, .txt and .xml.'],
@@ -21,7 +21,7 @@ const machineNames = {
 
 // Render only same-run comparisons. Switching to an older study with
 // no measurement leaves the selection intact and shows an explicit gap.
-function setupNative(archives, params) {
+function setupNative(archives, params, direct) {
   const state = nativeSelection(archives, params)
   // Each study remembers its last reference. Initial visits use the most
   // recent comparison for that revision, unless the URL specifies another.
@@ -83,6 +83,34 @@ function setupNative(archives, params) {
     return el
   }
 
+  function drawDirect() {
+    const { archive, size, scenario } = state
+    const trial = directTrials(direct, archive, scenario, size)
+    $('directPanel').hidden = !trial
+    $('directBars').replaceChildren()
+    $('directDownload').onclick = null
+    if (!trial) return
+    text('directLabel', name(scenario) + ' · ' + rows(size))
+    const labels = [direct.versions[0], t('repair'), t('index')]
+    const max = Math.max(...trial.ms)
+    trial.ms.forEach((ms, i) => {
+      const line = box('div', 'directLine')
+      const meter = box('div', 'nativeBar'), bar = node('i')
+      meter.setAttribute('aria-hidden', 'true')
+      bar.style.width = ms * 100 / max + '%'
+      meter.append(bar)
+      line.append(node('span', labels[i]), meter, node('b', number(ms) + ' ms'))
+      $('directBars').append(line)
+    })
+    const [release, previous] = trial.wins
+    $('directBars').append(node('p', choose(
+      '同机比较 12 次，⑤ 比 0.6.0 快 ' + release + ' 次，比 ④ 快 ' + previous + ' 次。',
+      'In 12 rounds, study 5 beat 0.6.0 in ' + release + ' and study 4 in ' + previous + '.')))
+    $('directSource').href = repo + 'blob/' + direct.head + '/verification/scale/three-way/results.md'
+    $('directDownload').onclick = () => save(
+      'natsort-three-way-' + scenario + '-' + size + '.csv', trial.csv, 'text/csv;charset=utf-8')
+  }
+
   function rawRows(groups) {
     const { baseline } = state.archive
     const table = node('table')
@@ -110,8 +138,10 @@ function setupNative(archives, params) {
     const { archive, size, scenario } = state
     const { entries, slower, total } = nativeMatrix(archive, size)
     const visible = slowerOnly ? entries.filter(row => row.slower) : entries
-    const label = t(archive.revision) + ' / ' + archive.baseline + ' · ' + rows(size)
-    text('matrixTitle', t(slowerOnly ? 'slowerLists' : 'allLists') + ' · ' + label)
+    $('matrixTitle').replaceChildren(
+      node('span', t(slowerOnly ? 'slowerLists' : 'allLists')),
+      node('span', t(archive.revision) + ' / ' + archive.baseline),
+      node('span', rows(size)))
     text('matrixSummary', choose(
       total + ' 个环境与清单组合中，' + slower + ' 个用时更长。显示 ' + visible.length + ' 份清单。',
       'Longer median in ' + slower + ' of ' + total + ' comparisons. Showing ' + visible.length + ' datasets.'))
@@ -120,6 +150,11 @@ function setupNative(archives, params) {
     const headings = box('div', 'matrixHead')
     headings.append(node('span', t('scenario')), ...archive.machines.map(m => node('span', machineLabel(m.id))))
     $('matrix').replaceChildren(headings)
+    if (!visible.length) {
+      $('matrix').replaceChildren(box('p', 'emptyMatrix', choose(
+        '这个版本和行数下，所有清单的耗时中位数都没有变长。',
+        'No dataset has a slower median for this build, reference and row count.')))
+    }
     for (const { key, groups } of visible) {
       const row = box('button', 'matrixRow')
       row.dataset.key = key
@@ -172,12 +207,13 @@ function setupNative(archives, params) {
     const summary = count ? choose(
       '与 ' + archive.baseline + ' 直接比较，' + count + ' 对中有 ' + wins + ' 对用时更短。',
       'Against ' + archive.baseline + ', the selected build was faster in ' + wins + ' of ' + count + ' pairs.'
-    ) : t('oneBaseline')
+    ) : choose('当前组合没有记录。', 'No measurements for this selection.')
     text('pairSummary', summary)
     $('noTrials').hidden = !!groups.length
     $('nativeReport').hidden = $('rawPanel').hidden = !groups.length
     $('nativeCharts').replaceChildren(...groups.map(card))
     rawRows(groups)
+    drawDirect()
     matrix()
     const total = archive.cases.length * 2 * archive.machines.length * 12
     text('nativeStamp', archive.head.slice(0, 7) + ' / ' + archive.baseline + ' · ' + total + choose(' 次独立进程测量', ' process measurements'))
