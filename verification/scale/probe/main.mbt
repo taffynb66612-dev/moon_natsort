@@ -23,12 +23,16 @@ fn row(
   }
   let width = tails.length()
   let group = i / width
-  // Rename just the last input row. At rank 37 the replacement must
-  // stay between .json and .txt so the rank oracle remains independent.
-  let suffix = if label == "late-tail" && rank == 37 {
-    "raw"
-  } else {
-    tails[i % width]
+  // 1034 is the very first input rank (xml), n/2+37 occurs just
+  // before the midpoint, and 37 is last. Replace xml by zip or png by
+  // raw so adjacent ranks stay sorted without consulting the library.
+  let suffix = match label {
+    "first-tail" if rank == 1034 => "zip"
+    "middle-tail" if rank == n / 2 + 37 => "raw"
+    "late-tail" if rank == 37 => "raw"
+    "rare-tails" if rank % 100 == 2 => "raw"
+    "mixed-tails" if rank % 50 == 2 => "raw"
+    _ => tails[i % width]
   }
   match label {
     "captions" => "shot\{group}.\{suffix}.srt"
@@ -68,7 +72,11 @@ async fn main {
     | "collision"
     | "over-budget"
     | "many-copies"
-    | "late-tail" => ()
+    | "late-tail"
+    | "first-tail"
+    | "middle-tail"
+    | "rare-tails"
+    | "mixed-tails" => ()
     _ => abort("invalid workload")
   }
   let n = match args[2] {

@@ -1,0 +1,51 @@
+///|
+/// For a sorted prefix and the next key define boundary as the first
+/// position that compares greater (limit if none). The driver abstracts
+/// just the comparator expression by its monotone truth interval.
+pub fn insertion_end(limit : Int32, boundary : Int32) -> Int32 where {
+  proof_require: 0 <= boundary && boundary <= limit && limit <= 2147483647,
+  proof_ensure: result => result == boundary,
+} {{search_loop}} where {
+    proof_invariant: 0 <= low && low <= boundary && boundary <= high && high <= limit,
+  }
+{{search_result}}
+
+///|
+/// Abstract the moved values as tags. The source of the assignment and
+/// the descending traversal are both taken from the production loop.
+pub fn shift_suffix(
+  out : FixedArray[Int32],
+  snapshot : FixedArray[Int32],
+  start : Int32,
+  stop : Int32,
+  gap : Int32,
+) -> Unit where {
+  proof_require: 0 <= start && start <= stop && stop <= out.length() && out.length() <= 2147483647,
+  proof_require: 0 < gap && gap <= out.length() - stop,
+  proof_require: snapshot.length() == out.length(),
+  proof_require: ∀ x : Int32, 0 <= x && x < out.length() → snapshot[x] == out[x],
+  proof_ensure: ∀ x : Int32, 0 <= x && x < start → out[x] == snapshot[x],
+  proof_ensure: ∀ x : Int32, start <= x && x < stop → out[x + gap] == snapshot[x],
+  proof_ensure: ∀ x : Int32, stop + gap <= x && x < out.length() → out[x] == snapshot[x],
+} {{shift_loop}} where {
+    proof_invariant: 0 <= step && step <= stop - start,
+    proof_invariant: ∀ x : Int32, 0 <= x && x < stop - step → out[x] == snapshot[x],
+    proof_invariant: ∀ x : Int32, stop - step <= x && x < stop → out[x + gap] == snapshot[x],
+    proof_invariant: ∀ x : Int32, stop + gap <= x && x < out.length() → out[x] == snapshot[x],
+  }
+}
+
+///|
+/// At step j the free gap has j + 1 positions. After shifting, the
+/// insertion is adjacent to the shifted range. The next step can only
+/// write below this position, leaving the complete suffix intact.
+pub fn tail_destination(n : Int32, start : Int32, stop : Int32, j : Int32) -> Int32 where {
+  proof_require: 0 <= start && start <= stop && stop < n && n <= 2147483647,
+  proof_require: 0 <= j && j < n - stop,
+  proof_ensure: result => start <= result && result < n,
+  proof_ensure: result => result - start == j && result + 1 == start + (j + 1),
+} {
+  let gap = j + 1
+  proof_assert 0 < gap && gap <= n - stop
+  start + j
+}

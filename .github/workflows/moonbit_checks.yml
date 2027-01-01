@@ -86,7 +86,7 @@ jobs:
       - name: Verify sparse exceptions and over-budget controls
         run: moon run verification/numbered --target wasm --release -- --exceptions --smoke
 
-      - name: Check every row of seven attachment workloads in native release mode
+      - name: Check every row of all attachment workloads in native release mode
         if: runner.os == 'Linux' || runner.os == 'Windows'
         shell: bash
         run: |

@@ -1,0 +1,59 @@
+///|
+/// Assume an independent prefix sum for the original nonnegative widths.
+/// Convert only the requested range. The other part of the circular
+/// sequence must remain unchanged until its own scan.
+pub fn cell_starts(
+  counts : FixedArray[Int32],
+  first : Int32,
+  limit : Int32,
+  base : Int32,
+  prefix : FixedArray[Int32],
+  snapshot : FixedArray[Int32],
+  total : Int32,
+) -> Int32 where {
+  proof_require: 0 <= first && first <= limit && limit <= counts.length() && counts.length() <= 2147483647,
+  proof_require: 0 <= base && base <= total && total <= 2147483647,
+  proof_require: prefix.length() == counts.length() && snapshot.length() == counts.length(),
+  proof_require: ∀ i : Int32, 0 <= i && i < counts.length() → counts[i] == snapshot[i],
+  proof_require: first == limit → base == total,
+  proof_require: first < limit → prefix[first] == base,
+  proof_require: ∀ i : Int32, first <= i && i < limit →
+    (base <= prefix[i] && prefix[i] <= total && 0 <= snapshot[i] && snapshot[i] <= total - prefix[i]),
+  proof_require: ∀ i : Int32, first <= i && i < limit && i + 1 < limit →
+    prefix[i+1] == prefix[i] + snapshot[i],
+  proof_require: first < limit → prefix[limit-1] + snapshot[limit-1] == total,
+  proof_ensure: result => result == total,
+  proof_ensure: result => result >= 0 && (∀ i : Int32, first <= i && i < limit → counts[i] == prefix[i]),
+  proof_ensure: result => result >= 0 && (∀ i : Int32, 0 <= i && i < counts.length() && (i < first || i >= limit) →
+    counts[i] == snapshot[i]),
+} {{counts_loop}} where {
+    proof_invariant: first <= cell && cell <= limit && base <= next && next <= total,
+    proof_invariant: cell < limit → prefix[cell] == next,
+    proof_invariant: cell == limit → next == total,
+    proof_invariant: ∀ i : Int32, first <= i && i < cell → counts[i] == prefix[i],
+    proof_invariant: ∀ i : Int32, 0 <= i && i < counts.length() && (i < first || i >= cell) →
+      counts[i] == snapshot[i],
+  }
+}
+
+///|
+/// If an entry is still due for this cell, its assigned position is
+/// exactly its initial offset plus the number already seen in the cell.
+pub fn next_position(
+  cursors : FixedArray[Int32],
+  cell : Int32,
+  start : Int32,
+  limit : Int32,
+  used : Int32,
+  snapshot : FixedArray[Int32],
+) -> Int32 where {
+  proof_require: 0 <= cell && cell < cursors.length() && cursors.length() <= 2147483647,
+  proof_require: 0 <= start && start < limit && limit <= cursors.length(),
+  proof_require: 0 <= used && used < limit - start && cursors[cell] == start + used,
+  proof_require: snapshot.length() == cursors.length(),
+  proof_require: ∀ i : Int32, 0 <= i && i < cursors.length() → cursors[i] == snapshot[i],
+  proof_ensure: result => start <= result && result < limit && result == start + used,
+  proof_ensure: result => cursors[cell] == result + 1 && cursors[cell] <= limit,
+  proof_ensure: result => result >= 0 && (∀ i : Int32, 0 <= i && i < cursors.length() && i != cell →
+    cursors[i] == snapshot[i]),
+} {{cursor_body}}
