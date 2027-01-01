@@ -84,6 +84,13 @@ function standalone(name, fixtures, engine, entry, scripts) {
   writeFileSync(dest + name + '.html', html)
 }
 
+execFileSync(process.platform === 'win32' ? 'python' : 'python3',
+  ['-B', 'scripts/package-trial.py'], { stdio: 'inherit' })
+standalone('trial', {
+  cases: JSON.parse(readFileSync('web/trial-cases.json', 'utf8')),
+  kit: readFileSync(dest + 'moon_natsort-trial.zip').toString('base64'),
+}, readFileSync(dest + 'engine.mjs'), './engine.mjs', ['trial-copy.mjs', 'trial-logic.mjs', 'trial.mjs'])
+
 standalone('sequence', {
   frames: readFileSync('examples/frames.txt', 'utf8').replaceAll('\r\n', '\n').replace(/\n$/, ''),
   catalogs: JSON.parse(readFileSync('verification/numbered/catalogs.json', 'utf8')),

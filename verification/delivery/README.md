@@ -8,7 +8,7 @@ An archive can have the right number of files and still lack its license. These 
 | --- | --- | --- |
 | Native CLI | [Windows](windows.txt) · [Linux](linux.txt) | 解压实跑之后、上传之前 / After smoke tests and before upload |
 | Mooncakes | [源码与样例 / Package](mooncakes.txt) | 在独立项目安装本地 ZIP 之前 / Before installing the local ZIP |
-| Offline ZIP | [四个页面与说明 / Tools and guide](offline.txt) | 对照页面内容和解压摘要后 / After checking archived bytes and checksums |
+| Offline ZIP | [五个页面与说明 / Tools and guide](offline.txt) | 对照页面内容和解压摘要后 / After checking archived bytes and checksums |
 | Pages | [网页与资源 / Site](site.txt) | 页面构建后、部署之前 / Before deployment |
 
 ## 接入自己的 CI / GitHub Actions

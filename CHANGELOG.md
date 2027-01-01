@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Trace a selected record through a stable natural sort, including identical names, large numeric IDs and page changes. The browser demonstration accepts local lists and ships in the offline ZIP. [#97](https://github.com/taffynb66612-dev/moon_natsort/issues/97)
+- Provide a seven-test Mooncakes 0.7.0 consumer, a pinned opt-in reproduction of three original orders and a privacy-conscious feedback template. No changes to the published library or CLI.
+
 ## [0.7.0] - 2027-01-01
 
 ### Compatibility

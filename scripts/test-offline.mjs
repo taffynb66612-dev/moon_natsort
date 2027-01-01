@@ -115,7 +115,7 @@ try {
     langs.map(lang => 'shot' + id + '.' + lang + '.srt')).flat()
   assert.equal((await sort(captions)).sorted, answer.join('\n'))
   assert.equal((await sort(captions, { reverse: true })).sorted, answer.reverse().join('\n'))
-  console.log('Offline ZIP: all digests, four applications, navigation and ' + id + ' worker runs passed')
+  console.log('Offline ZIP: all digests, five applications, navigation and ' + id + ' worker runs passed')
 } finally {
   await thread.terminate()
 }

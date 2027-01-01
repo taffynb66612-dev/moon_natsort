@@ -160,3 +160,12 @@ pub fn inspect_delivery(
   )
   @json.to_json(review).stringify()
 }
+
+///|
+/// Display row IDs without putting names into the response. Input is one
+/// document with the same newline handling as the other browser tools.
+#export_name("trialRows")
+pub fn trial_rows(text : String, descending : Bool) -> String {
+  let order = @order_trial.row_order(document_lines(text), descending~)
+  @json.to_json(order).stringify()
+}

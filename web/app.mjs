@@ -27,7 +27,8 @@ const output = $('output')
 const maxBytes = 1024 * 1024
 const maxRows = 10000
 const labels = {
-  allTools: ['把四个工具一起带走', 'Take all four tools offline'],
+  allTools: ['把五个工具一起带走', 'Take all five tools offline'],
+  trialLink: ['追踪一行的去向 ↗', 'Trace one row ↗'],
   openTools: ['解压后打开 index.html，断网也能排序、检查帧号、核对交付和测量性能。', 'Unzip and open index.html to sort, audit frames, check deliveries and benchmark offline.'],
   toolkit: ['下载离线包 · ZIP', 'Download tools · ZIP'],
   bench: ['性能对照', 'Benchmark'],
@@ -106,6 +107,7 @@ function toast(text, undo = false) {
 function renderLabels() {
   $('benchLink').href = './benchmark.html' + (lang ? '?lang=en' : '')
   $('deliveryLink').href = './delivery.html' + (lang ? '?lang=en' : '')
+  $('trialLink').href = './trial.html' + (lang ? '?lang=en' : '')
   $('sequenceLink').href = './sequence.html' + (lang ? '?lang=en' : '')
   document.documentElement.lang = lang ? 'en' : 'zh-CN'
   document.title = t('title') + ' · moon_natsort'

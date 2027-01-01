@@ -18,5 +18,5 @@ function showToolkitLink(english) {
     link.download = 'moon_natsort-offline.zip'
     document.querySelector('footer').append(link)
   }
-  link.textContent = english ? 'All four tools · ZIP ↓' : '四合一离线包 · ZIP ↓'
+  link.textContent = english ? 'All five tools · ZIP ↓' : '五合一离线包 · ZIP ↓'
 }

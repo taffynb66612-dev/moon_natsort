@@ -1,6 +1,7 @@
 import {
   "taffynb66612-dev/moon_natsort",
   "taffynb66612-dev/moon_natsort/verification/numbered/trials",
+  "taffynb66612-dev/moon_natsort/examples/order_trial",
   "moonbitlang/core/json",
 }
 

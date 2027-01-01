@@ -24,6 +24,10 @@ Use EN for English. Lists stay on this device. Reports may include private paths
 4. benchmark.html
    性能对照。先看历史结果，再点“在本机运行”生成新的测量。
    Compare historical results or run new measurements on this device.
+5. trial.html
+   排序接入试验。点一行看它排序前后的去向，或粘贴自己的清单。
+   Follow a row across a sort or paste your own list. The downloadable
+   MoonBit project needs network access to Mooncakes on first installation.
 
 文件名检查无法判断文件是否损坏。源码、文档和反馈链接需要联网。
 Names cannot show file corruption. External docs, source and feedback links need internet access.

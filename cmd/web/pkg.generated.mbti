@@ -14,6 +14,8 @@ pub fn inspect_delivery(String, String, Bool, Bool, Bool) -> String
 
 pub fn sort_lines(String, Int32, Bool, Bool, Bool, Bool) -> String
 
+pub fn trial_rows(String, Bool) -> String
+
 // Errors
 
 // Types and methods

@@ -1,0 +1,38 @@
+{
+  "images": {
+    "names": [
+      "cam1-10.jpg",
+      "cam1-11.jpg",
+      "cam10-1.jpg",
+      "cam10-2.jpg",
+      "cam2-10.jpg",
+      "cam2-11.jpg"
+    ],
+    "focus": 4,
+    "source": "https://github.com/riantr/moonbit-labeler/blob/62414af48904e36de325b21630b68a8ba448e61f/extensions/labeler/labeler.mbt#L718-L733"
+  },
+  "pages": {
+    "names": [
+      "p2.jpg",
+      "p10.jpg",
+      "p2147483650.jpg",
+      "p2147483649.jpg",
+      "p2147483648.jpg",
+      "p2147483647.jpg"
+    ],
+    "focus": 5,
+    "source": "https://github.com/UNKN0WNi/moonread/blob/e9fe3ce71124bd972b30226099b927aa40fefe70/src/util/util.mbt#L589-L658"
+  },
+  "media": {
+    "names": [
+      "set1-img10.png",
+      "set10-img1.png",
+      "set10-img2.png",
+      "set11-img1.png",
+      "set2-img10.png",
+      "set2-img11.png"
+    ],
+    "focus": 4,
+    "source": "https://github.com/furukawa1020/MoonPress/blob/c0461bca605dbc1912be1bc0a66a0d30c30727f9/rest_media.mbt#L148-L167"
+  }
+}

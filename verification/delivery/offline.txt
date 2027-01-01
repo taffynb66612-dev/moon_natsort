@@ -5,3 +5,4 @@ delivery.html
 index.html
 licenses.txt
 sequence.html
+trial.html

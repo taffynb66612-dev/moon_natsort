@@ -1,0 +1,11 @@
+///|
+/// Replace the names, keeping one element per record. Sort before slicing.
+fn main {
+  let names = [
+    "cam1-10.jpg", "cam1-11.jpg", "cam10-1.jpg", "cam10-2.jpg", "cam2-10.jpg", "cam2-11.jpg",
+  ]
+  let order = row_order(names)
+  for row, id in order {
+    println("\{row + 1} <- \{id + 1}  \{names[id]}")
+  }
+}
