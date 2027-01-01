@@ -40,8 +40,10 @@ def directory(path):
     return False
 
 
-def inventory(source):
+def inventory(source, zip_links="reject"):
     if directory(source):
+        if zip_links != "reject":
+            raise ValueError("The name-only link policy is for ZIP archives")
         rows = []
         for base, directories, files in os.walk(source, onerror=unreadable):
             for entries, is_dir in ((directories, True), (files, False)):
@@ -61,9 +63,12 @@ def inventory(source):
             name = entry.orig_filename
             kind = stat.S_IFMT(entry.external_attr >> 16)
             is_dir = name.endswith("/")
-            # Permission-only ZIPs have kind 0. Reject links, special file
-            # types and inconsistent markers, even for a directory entry.
-            if (kind not in (0, stat.S_IFDIR if is_dir else stat.S_IFREG)
+            # Permission-only ZIPs have kind 0. Under the opt-in policy,
+            # a marked Unix symlink contributes exactly one
+            # literal path. Do not open the entry or resolve its payload.
+            link_name = (zip_links == "names" and not is_dir and entry.create_system == 3
+                         and kind == stat.S_IFLNK)
+            if ((not link_name and kind not in (0, stat.S_IFDIR if is_dir else stat.S_IFREG))
                     or entry.external_attr & stat.FILE_ATTRIBUTE_REPARSE_POINT
                     or (not is_dir and entry.external_attr & stat.FILE_ATTRIBUTE_DIRECTORY)):
                 raise ValueError(f"Unsupported ZIP entry: {name!r}")
@@ -74,7 +79,7 @@ def inventory(source):
         return rows
 
 
-def check(expected, source, github=False):
+def check(expected, source, github=False, zip_links="reject"):
     if directory(expected):
         raise ValueError("Expected a plain text inventory")
     text = expected.read_text(encoding="utf-8-sig")
@@ -85,7 +90,7 @@ def check(expected, source, github=False):
         validate(name)
     if len(set(wanted)) != len(wanted):
         raise ValueError("Duplicate in expected inventory")
-    actual = inventory(source)
+    actual = inventory(source, zip_links)
     data = "".join(row + "\n" for row in actual).encode("utf-8")
     p = subprocess.run(
         ["moon", "run", "cmd/main", "--target", "wasm", "--release", "--",
@@ -130,12 +135,14 @@ def publish_counts(report):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--zip-links", choices=("reject", "names"), default="reject",
+                        help="optional name-only handling of Unix ZIP symlinks")
     parser.add_argument("--github", action="store_true", help="write counts only to GitHub Actions")
     parser.add_argument("expected", type=Path, help="versioned UTF-8 list, one relative path per line")
     parser.add_argument("source", type=Path, help="ZIP archive or output directory")
     args = parser.parse_args()
     try:
-        sys.exit(check(args.expected, args.source, args.github))
+        sys.exit(check(args.expected, args.source, args.github, args.zip_links))
     except Exception as error:
         if args.github:
             print("Cannot check delivery: verify inputs, Python and MoonBit locally.", file=sys.stderr)

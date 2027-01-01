@@ -3,10 +3,12 @@
 import json
 import os
 from pathlib import Path
+import runpy
 import stat
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 import warnings
 from zipfile import ZipFile, ZipInfo
 
@@ -16,7 +18,7 @@ PRIVATE = 'private-未公开'
 FIELDS = ('expected', 'actual', 'matched', 'missing', 'extra_copies', 'unexpected')
 
 
-def probe(work, source, status, counts=()):
+def probe(work, source, status, counts=(), *options):
     with TemporaryDirectory(dir=work) as temp:
         output = Path(temp) / 'outputs'
         summary = Path(temp) / 'summary'
@@ -24,7 +26,7 @@ def probe(work, source, status, counts=()):
             f.write_bytes(b'existing\n')
         env = dict(os.environ, GITHUB_OUTPUT=str(output), GITHUB_STEP_SUMMARY=str(summary))
         result = subprocess.run(
-            [sys.executable, '-I', '-B', str(ADAPTER), '--github', '--', EXPECTED, source.name],
+            [sys.executable, '-I', '-B', str(ADAPTER), '--github', *options, '--', EXPECTED, source.name],
             cwd=work, env=env, capture_output=True, timeout=240)
         plain = result.stdout.decode('utf-8')
         err = result.stderr.decode('utf-8')
@@ -78,6 +80,39 @@ def run(work):
         entry.create_system = 3
         entry.external_attr = (kind | 0o644) << 16
         probe(work, build('LICENSE', entry), 2)
+    # Neither a dangling link nor a cycle should cause target lookups.
+    def symlink(name):
+        item = ZipInfo(name)
+        item.create_system = 3
+        item.external_attr = (stat.S_IFLNK | 0o777) << 16
+        return item
+
+    names = '--zip-links=names'
+    with ZipFile(archive, 'w') as z:
+        z.writestr(symlink(take), b'LICENSE')
+        z.writestr(symlink('LICENSE'), take.encode())
+    probe(work, archive, 2)
+    probe(work, archive, 0, (2, 2, 2, 0, 0, 0), names)
+    inventory = runpy.run_path(str(ADAPTER))['inventory']
+    with patch.object(ZipFile, 'open', side_effect=AssertionError('ZIP payload read')):
+        if inventory(archive, 'names') != [take, 'LICENSE']:
+            raise ValueError('Link paths were not preserved in archive order')
+    probe(work, build(symlink(take), take), 1, (2, 2, 1, 1, 1, 0), names)
+    probe(work, folder, 2, (), names)
+    for wrong in ('../link', PRIVATE + '/', 'C:/bad', PRIVATE + '\n'):
+        probe(work, build(symlink(wrong)), 2, (), names)
+    # Windows normalizes a backslash while writing a ZIP. Store it in
+    # both records after writing to exercise the actual validation rule.
+    raw = build(symlink('bad@path'))
+    raw.write_bytes(raw.read_bytes().replace(b'bad@path', b'bad\\path'))
+    probe(work, raw, 2, (), names)
+    for invalid in (0, stat.S_IFIFO, stat.S_IFDIR, stat.S_IFCHR):
+        item = symlink(take)
+        if not invalid:
+            item.create_system = 0
+        else:
+            item.external_attr = (invalid | 0o700) << 16
+        probe(work, build(item), 2, (), names)
     if os.name == 'posix':
         linked = work / 'link'
         linked.symlink_to(folder, target_is_directory=True)
