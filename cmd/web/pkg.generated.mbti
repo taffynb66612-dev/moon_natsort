@@ -10,6 +10,8 @@ pub fn compare_lines(String, String, Int32, Bool, Bool, Bool) -> Int32
 
 pub fn compare_manifests(String, String, Bool, Bool, Bool) -> String
 
+pub fn inspect_delivery(String, String, Bool, Bool, Bool) -> String
+
 pub fn sort_lines(String, Int32, Bool, Bool, Bool, Bool) -> String
 
 // Errors

@@ -44,6 +44,9 @@ def unpack_local(folder):
                 raise SystemExit(f"Packaged file differs from source: {name}")
         package.extractall(folder)
     print(f"Verified {len(names)} archive entries against source.")
+    if "GITHUB_OUTPUT" in os.environ:
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as dest:
+            print(f"archive={archive.relative_to(ROOT).as_posix()}", file=dest)
 
 
 def example(readme, section, language):
@@ -95,6 +98,9 @@ def verify(base, registry):
         ("manifest", "### 两份清单的库接口 / Manifest API"),
     ):
         files[f"{stem}_wbtest.mbt"] = example(readme, heading, "moonbit")
+    if not registry:
+        # Available in this checkout but not the published 0.5.0 archive.
+        files["folders_wbtest.mbt"] = example(readme, "### 目录摘要接口 / Folder API", "moonbit")
     for name, text in files.items():
         (consumer / name).write_text(text, encoding="utf-8")
     moon(consumer, "check", "--target", "all", "--deny-warn")

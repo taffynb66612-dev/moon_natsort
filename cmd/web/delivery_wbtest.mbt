@@ -47,3 +47,27 @@ test "two empty delivery editors never produce a successful receipt" {
     @json.to_json(report),
   )
 }
+
+///|
+test "web: folder review wraps the original report and preserves the earliest spelling" {
+  let ref_text = "\u{FEFF}ep1/a\r\nep2\\x10\rep2/x2\n"
+  let input = "EP1/a\n"
+  let ordinary = @json.parse(
+    compare_manifests(ref_text, input, true, true, false),
+  )
+  let expected : Json = {
+    "report": ordinary,
+    "missing_folders": [
+      {
+        "path": "ep2\\",
+        "missing_rows": 2,
+        "distinct_names": 2,
+        "first_line": 2,
+      },
+    ],
+  }
+  assert_eq(
+    @json.parse(inspect_delivery(ref_text, input, true, true, false)),
+    expected,
+  )
+}

@@ -13,6 +13,8 @@ pub fn compare_manifests(Array[String], Array[String], path_aware? : Bool, opts?
 
 pub fn compare_path(String, String, basename? : Bool, opts? : Options) -> Int32
 
+pub fn inspect_delivery(Array[String], Array[String], path_aware? : Bool, opts? : Options) -> DeliveryReview
+
 pub fn inspect_sequences(Array[String], expected? : SequenceRange) -> SequenceReport
 
 pub fn sort_in_place(Array[String], opts? : Options) -> Unit
@@ -33,6 +35,12 @@ pub fn sorted_paths(Array[String], basename? : Bool, opts? : Options) -> Array[S
 
 // Types and methods
 #derive(Eq, @debug.Debug, @json.ToJson)
+pub struct DeliveryReview {
+  report : ManifestReport
+  missing_folders : Array[MissingFolder]
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
 pub struct ManifestReport {
   clean : Bool
   expected_rows : Int32
@@ -52,6 +60,14 @@ pub struct ManifestReport {
 pub struct ManifestRow {
   line : Int32
   name : String
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub struct MissingFolder {
+  path : String
+  missing_rows : Int32
+  distinct_names : Int32
+  first_line : Int32
 }
 
 type NaturalKey

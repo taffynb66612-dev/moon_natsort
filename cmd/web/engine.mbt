@@ -141,3 +141,22 @@ pub fn caption_example() -> String {
   let (rows, _) = @trials.corpus(10_000, "captions")
   rows.join("\n")
 }
+
+///|
+/// Opt-in wrapper for folder hints. Keep compareManifests stable for existing clients.
+#export_name("inspectDelivery")
+pub fn inspect_delivery(
+  expected : String,
+  actual : String,
+  paths : Bool,
+  ignore_case : Bool,
+  descending : Bool,
+) -> String {
+  let review = @moon_natsort.inspect_delivery(
+    document_lines(expected),
+    document_lines(actual),
+    path_aware=paths,
+    opts=@moon_natsort.Options::new(ignore_case~, descending~),
+  )
+  @json.to_json(review).stringify()
+}

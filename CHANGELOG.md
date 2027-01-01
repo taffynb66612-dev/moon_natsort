@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Find absent directory groups with `inspect_delivery`, `--against FILE --folders` and the `inspectDelivery` web export. Preserve the original row-level verdict, names, copy counts and strict exit status. Test eight option combinations against an independent prefix scan and run the new example from an isolated source package.
 - Support name-only Unix symlink entries in ZIPs with explicit opt-in. Keep strict defaults and [replay three public source archives](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/delivery).
 - Check ZIP or directory inventories in other repositories with the [delivery action](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/delivery). Report only aggregate counts and fail on mismatches.
 - [Verify placement arithmetic](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/placement) over mathematical and machine integers, exercise a broken variant on Wasm and recompute all three paired native replays offline.
