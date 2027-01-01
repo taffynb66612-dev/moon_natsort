@@ -162,7 +162,11 @@ test "grid: a valid suffix first seen after sampling must not get a guessed rank
   assert_true(
     attachment_ranks(rows, "clip", true, Options::default()) is Some(_),
   )
-  check_grid(rows, "clip", false, paths=true)
+  let sampled = attachment_ranks(rows, "clip", true, Options::default()).unwrap()
+  let (_, end) = primary_number("clip", rows[last])
+  assert_false(sampled.contains(rows[last][end:]))
+  check_grid(rows, "clip", true, paths=true)
+  assert_eq(sorted_paths(rows).filter(name => name == rows[last]).length(), 1)
 }
 
 ///|
@@ -351,15 +355,16 @@ test "grid: a single hot cell with a long chain among sparse columns" {
 }
 
 ///|
-test "grid: the final row still rejects unknown, padded, oversized and distant keys after overflow" {
+test "grid: after overflow repair a new tail but reject padded, oversized and distant keys" {
   let files = attachment_list(five_files())
   for i in 64..<3000 {
     files[i] = files[i % 17]
   }
   check_grid(files, "clip", true)
+  files[files.length() - 1] = "clip100009.new"
+  check_grid(files, "clip", true)
   for
     name in [
-      "clip100009.new",
       "clip0100007.png",
       "clip100007" + "x".repeat(97),
       "clip101007.txt",
@@ -397,4 +402,263 @@ test "grid: late switch uses only 65 links and restores all tagged rows" {
     expected.push(source[n - 65 + 2 * j])
   }
   assert_eq(out, expected)
+}
+
+///|
+test "grid: a singleton in the sample or anywhere else keeps the same order" {
+  let original = attachment_list(five_files())
+  for at in [0, 1, 31, 32, 156, 2500, 4836, 4999] {
+    let rows = original.copy()
+    rows[at] += ".raw"
+    let sample = attachment_ranks(rows, "clip", false, Options::default()).unwrap()
+    assert_eq(sample.length(), 5)
+    check_grid(rows, "clip", true, opts=Options::new(descending=at % 2 == 0))
+  }
+}
+
+///|
+test "grid: the exact rare lookup limit and the next lookup" {
+  let rows = attachment_list(five_files(), height=1024)
+  let limit = rows.length() / 64
+  assert_eq(limit, 80)
+  for i in 0..<limit {
+    rows[33 + i] += ".e\{limit - i}"
+  }
+  check_grid(rows, "clip", true)
+  check_grid(rows, "clip", true, opts=Options::new(descending=true))
+  rows[33 + limit] += ".raw"
+  check_grid(rows, "clip", false)
+}
+
+///|
+test "grid: unseen case and separator aliases must join the right chain" {
+  let tails = ["/a", "/b", "/c", "/d", "/e"]
+  let rows = attachment_list(tails)
+  for j in 200..<400 {
+    rows[j] = "clip100007/b"
+  }
+  // Alias before, between and after the sampled spelling. Rare tails
+  // can also tie each other, but never a row from the regular prefix.
+  for j in [42, 199, 201, 231, 271, 317, 401, 4998] {
+    rows[j] = if j % 2 == 0 { "clip100007\\B" } else { "clip100007/B" }
+  }
+  rows[69] = "clip100008\\额外2"
+  rows[71] = "clip100008/额外2"
+  rows[73] = "clip100008\\额外02"
+  rows[111] = "clip100009/b"
+  for paths in [false, true] {
+    for ignore_case in [true, false] {
+      for descending in [true, false] {
+        check_grid(
+          rows,
+          "clip",
+          true,
+          paths~,
+          opts=Options::new(ignore_case~, descending~),
+        )
+      }
+    }
+  }
+}
+
+///|
+test "grid: count aliases toward the cap even if all resolve to a known column" {
+  let rows = attachment_list(five_files(), height=1024)
+  let folded = Options::new(ignore_case=true)
+  for i in 33..<113 {
+    rows[i] = "clip100007.PNG"
+  }
+  check_grid(rows, "clip", true, opts=folded)
+  rows[113] = "clip100007.PNG"
+  check_grid(rows, "clip", false, opts=folded)
+}
+
+///|
+test "grid: long and empty suffixes, unseen extensions and duplicates across a cut" {
+  let prefix = "素材🎞/片场0003/镜头"
+  let rows = attachment_list(five_files(), prefix~)
+  for j in 0..<17 {
+    rows[120 + j] = rows[13 + j % 2]
+  }
+  rows[40] = prefix + "100007"
+  rows[127] = prefix + "100007/镜头" + "8".repeat(93)
+  rows[43] = prefix + "101006.🎬"
+  rows[211] = prefix + "100007/镜头" + "9".repeat(91)
+  for descending in [false, true] {
+    check_grid(rows, prefix, true, paths=true, opts=Options::new(descending~))
+  }
+  rows[127] += "x"
+  check_grid(rows, prefix, false, paths=true)
+}
+
+///|
+test "grid: binary insertion before, within and beyond the active prefix" {
+  let rows = ["f2", "f4", "f4", "f6", "unread"]
+  let rank = (a, b) => compare(a, b)
+  assert_eq(insertion_end(rows, 0, "x", rank), 0)
+  assert_eq(insertion_end(rows, 4, "f1", rank), 0)
+  assert_eq(insertion_end(rows, 4, "f3", rank), 1)
+  assert_eq(insertion_end(rows, 4, "f4", rank), 3)
+  assert_eq(insertion_end(rows, 4, "f10", rank), 4)
+  assert_eq(insertion_end(rows, 2, "f10", rank), 2)
+  shift_suffix(rows, 1, 4, 1)
+  assert_eq(rows, ["f2", "f4", "f4", "f4", "f6"])
+}
+
+///|
+/// Compare against explicit numeric buckets. Code 5 leaves a hole for
+/// a rare value. The other five choices may independently collide.
+/// Alternate the small-table budget to cover both expansion paths.
+test "grid: every five-row mixture of sampled cells and rare tails" {
+  let mut checked = 0
+  let extra = [11, 3, 5, 3, 1]
+  for assignment in 0..<7776 {
+    for cut in 0..<5 {
+      let out = Array::make(5, "")
+      let source = []
+      let early = []
+      let rare = []
+      let buckets : Array[Array[String]] = Array::makei(12, _ => [])
+      let mut spill : FixedArray[Int32] = []
+      let mut code = assignment
+      for row in 0..<5 {
+        let slot = code % 6
+        code /= 6
+        let value = if slot == 5 {
+          extra[row]
+        } else {
+          ((slot + 5 - cut) % 5 + 1) * 2
+        }
+        let name = (if row % 2 == 0 { "r" } else { "R" }) + value.to_string()
+        buckets[value].push(name)
+        source.push(name)
+        if slot == 5 {
+          rare.push(name)
+        } else if out[slot].is_empty() {
+          out[slot] = name
+        } else if early.length() < cut {
+          early.push((slot, name))
+        } else {
+          if spill.length() == 0 {
+            spill = start_spill(5, row, early)
+          }
+          spill[row - (5 - spill.length())] = slot
+        }
+      }
+      if spill.length() > 0 {
+        finish_grid(
+          out,
+          cut,
+          early,
+          overflow=(source, spill),
+          reserved=rare.length(),
+        )
+      } else {
+        finish_grid(out, cut, early, reserved=rare.length())
+      }
+      merge_tails(out, rare, false, Options::new(ignore_case=true))
+      let expected = []
+      for group in buckets {
+        for name in group {
+          expected.push(name)
+        }
+      }
+      assert_eq(out, expected)
+      checked += 1
+    }
+  }
+  assert_eq(checked, 38880)
+}
+
+///|
+test "grid: early counts and late links preserve the same case and path ties" {
+  let original = attachment_list(["/a", "/b", "/c", "/d", "/e"], height=1024)
+  let cutoff = original.length() / 4
+  // Reach collision 65 exactly before or exactly at the strategy cut.
+  for at in [cutoff - 1, cutoff] {
+    let rows = original.copy()
+    // Keep all sampled columns observable. The replacement already
+    // exists before this contiguous block, even at its first position.
+    for j in 0..<65 {
+      rows[at - 64 + j] = original[1]
+    }
+    for i in 0..<70 {
+      rows[1300 + i] = "clip100007/a"
+    }
+    rows[1401] = "clip100007\\A"
+    rows[1402] = "clip100007/A"
+    rows[1403] = "clip100007/B"
+    rows[1404] = "clip100007/Z"
+    rows[1405] = "clip100007\\z"
+    for descending in [true, false] {
+      check_grid(
+        rows,
+        "clip",
+        true,
+        paths=true,
+        opts=Options::new(ignore_case=true, descending~),
+      )
+    }
+  }
+}
+
+///|
+test "grid: validate every row after an early switch to counting" {
+  let rows = attachment_list(five_files())
+  for i in 45..<122 {
+    rows[i] = rows[i % 5]
+  }
+  rows[rows.length() - 1] = "clip100008.missing"
+  check_grid(rows, "clip", true)
+  for
+    bad in [
+      "",
+      "clip101007.xml",
+      "clip0100007.xml",
+      "clip1.aa",
+      "clip100007" + "x".repeat(97),
+    ] {
+    rows[rows.length() - 1] = bad
+    check_grid(rows, "clip", false)
+  }
+}
+
+///|
+/// Each of five rows is assigned to one of five cells or held aside.
+/// Check the order of all distinct input IDs independently of the keys.
+test "grid: forward placement with every cut, occupancy and omitted row" {
+  let input = ["A", "B", "C", "D", "E"]
+  let mut verified = 0
+  for assignment in 0..<7776 {
+    let cells = FixedArray::make(5, -1)
+    let counts = FixedArray::make(5, 0)
+    let mut code = assignment
+    for i in 0..<5 {
+      let slot = code % 6
+      code /= 6
+      if slot < 5 {
+        cells[i] = slot
+        counts[slot] += 1
+      }
+    }
+    for cut in 0..<5 {
+      let out = Array::make(5, "unassigned")
+      let expected = []
+      for rank in 0..<5 {
+        let slot = (rank + cut) % 5
+        for i, cell in cells {
+          if cell == slot {
+            expected.push(input[i])
+          }
+        }
+      }
+      while expected.length() < 5 {
+        expected.push("unassigned")
+      }
+      place_cells(out, cut, input, cells, counts.copy())
+      assert_eq(out, expected)
+      verified += 1
+    }
+  }
+  assert_eq(verified, 38880)
 }

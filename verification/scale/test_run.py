@@ -5,8 +5,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from run import (CASES, FIRST_CASES, FIRST_PROBE, HERE, MODULE, PROBE, artifact, fingerprint,
-                 schedule, summarize)
+from run import (CASES, FIRST_CASES, FIRST_PROBE, HERE, MODULE, PROBE, SECOND_BUILD,
+                 SECOND_CASES, SECOND_PROBE, artifact, fingerprint, schedule, summarize)
 
 
 def message(path, package='probe', target='native'):
@@ -43,9 +43,11 @@ class Measurements(unittest.TestCase):
         env = json.loads((archive / 'environment.json').read_text('utf8'))
         self.assertEqual(env['probe'], FIRST_PROBE)
         self.assertNotEqual(fingerprint(PROBE), FIRST_PROBE)
-        self.assertEqual(CASES, FIRST_CASES + ('many-copies', 'late-tail'))
+        self.assertEqual(SECOND_CASES, FIRST_CASES + ('many-copies', 'late-tail'))
+        self.assertEqual(CASES, SECOND_CASES + ('first-tail', 'middle-tail', 'rare-tails', 'mixed-tails'))
         self.assertEqual(len(list(schedule(FIRST_CASES))), 168)
-        self.assertEqual(len(list(schedule())), 216)
+        self.assertEqual(len(list(schedule(SECOND_CASES))), 216)
+        self.assertEqual(len(list(schedule())), 312)
         with TemporaryDirectory() as tmp:
             result = Path(tmp)
             (result / 'trials.csv').write_bytes((archive / 'trials.csv').read_bytes())
@@ -54,6 +56,36 @@ class Measurements(unittest.TestCase):
                 (result / 'environment.json').write_text(json.dumps({**env, **changes}), 'utf8')
                 with self.assertRaises(ValueError):
                     summarize(result)
+
+    def test_second_series_cannot_be_relabelled(self):
+        folder = HERE / 'spill/windows-zig'
+        metadata = json.loads((folder / 'environment.json').read_bytes())
+        self.assertEqual((metadata['checkout_sources'], metadata['probe']), (SECOND_BUILD, SECOND_PROBE))
+        self.assertNotEqual(fingerprint(PROBE), SECOND_PROBE)
+        self.assertEqual(summarize(folder), (folder / 'results.md').read_text('utf8'))
+        with TemporaryDirectory() as tmp:
+            result = Path(tmp)
+            (result / 'trials.csv').write_bytes((folder / 'trials.csv').read_bytes())
+            for changes in ({'probe': FIRST_PROBE}, {'checkout_sources': 'relabelled'},
+                            {'probe': fingerprint(PROBE)}):
+                (result / 'environment.json').write_text(json.dumps({**metadata, **changes}), 'utf8')
+                with self.assertRaises(ValueError):
+                    summarize(result)
+
+    def test_integer_ranks_leave_both_neighbors_in_order(self):
+        # Check the permutation independently of the MoonBit benchmark.
+        for n in (10000, 100000, 1000000):
+            def rank(index):
+                return (1034 + 997 * index) % n
+            self.assertEqual(rank(0), 1034)
+            self.assertEqual(rank(n // 2 - 1), n // 2 + 37)
+            self.assertEqual(rank(n - 1), 37)
+            self.assertEqual(1034 % 5, 4)
+            self.assertEqual((n // 2 + 37) % 5, 2)
+            self.assertEqual(37 % 5, 2)
+            self.assertLess(n // 100, n // 64)
+            self.assertGreater(n // 50, n // 64)
+        self.assertTrue('json' < 'raw' < 'txt' < 'zip')
 
     def test_require_all_pairs_in_recorded_order(self):
         samples = HERE / 'samples/windows-zig'

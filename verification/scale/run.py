@@ -27,7 +27,10 @@ ARCHIVE = '40f4c9494c13a2e340719bed531288a70ba11fbe42a456d815da972990b3ae95'
 FIRST_CASES = ('captions', 'diverse', 'nested', 'collision', 'over-budget', 'sparse', 'two-fields')
 FIRST_PROBE = '58ed1f0cbc120bc6934cbb13b4505a75ff911b3d6e5890f95ae8d6bbaf088e92'
 FIRST_BUILD = 'fa59d484711ff9febf81feb7d38fe61b99d9522a7f68a876331cc2c1f368ac9d'
-CASES = FIRST_CASES + ('many-copies', 'late-tail')
+SECOND_CASES = FIRST_CASES + ('many-copies', 'late-tail')
+SECOND_PROBE = '1947ed814aec7dce5a934381be9a56eae28d5d80a8a20e549cc0466bef020922'
+SECOND_BUILD = 'f72ba5aa221c112877042e61f34342db42721307866f030166a313567b135127'
+CASES = SECOND_CASES + ('first-tail', 'middle-tail', 'rare-tails', 'mixed-tails')
 RELEASE_SOURCES = 'ab3d234894573866bba65ff70dbda9afd84f7db05e2041bb28cd1a61ba8ed8ac'
 ROUNDS = 6
 PROBE = (HERE / 'probe/moon.pkg', HERE / 'probe/main.mbt')
@@ -200,6 +203,8 @@ def summarize(folder):
         cases = CASES
     elif env['probe'] == FIRST_PROBE and env['checkout_sources'] == FIRST_BUILD:
         cases = FIRST_CASES
+    elif env['probe'] == SECOND_PROBE and env['checkout_sources'] == SECOND_BUILD:
+        cases = SECOND_CASES
     else:
         raise ValueError('Unknown measurement program or archived build')
     records = {}

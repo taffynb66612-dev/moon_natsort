@@ -11,9 +11,10 @@ from tempfile import TemporaryDirectory
 HERE = Path(__file__).resolve().parent
 GRID = HERE.parents[1] / 'grid.mbt'
 TARGETS = {
-    'order': ('grid_row rotated_slot one_turn span index_of block cells position mirror reverse_blocks rank_order link_copies'),
+    'order': ('grid_row rotated_slot one_turn span index_of block cells position mirror reverse_blocks rank_order link_copies '
+              'insertion_end shift_suffix tail_destination cell_starts next_position'),
     'machine': ('grid_row rotated_slot raw_index machine_cell backfill off_by_one '
-                'spill_index source_row spill_write link_copies'),
+                'spill_index source_row spill_write link_copies insertion_end shift_suffix tail_destination cell_starts next_position'),
 }
 PROVER = '4.15.3'
 
@@ -32,6 +33,20 @@ def sources():
     # Catch changes in the glue between the extracted functions and the arithmetic models.
     compact = re.sub(r'\s+', '', re.sub(r'//.*', '', code))
     for fragment in (
+        'guardmisses<n/64else{returnNone}misses+=1',
+        'guardalias_column(name[end:],ranks,paths,opts)isSome(equivalent)else{rare.push(name)continue}',
+        'restore_spill(out,cut,copies,source,spill,n-reserved)',
+        'restore_copies(out,cut,copies,n-reserved)',
+        'rare.mut_view().stable_sort_by(rank)letmutstop=out.length()-rare.length()',
+        'forj=rare.length()-1;j>=0;j=j-1{letstart=insertion_end(out,stop,rare[j],rank)',
+        'shift_suffix(out,start,stop,j+1)out[start+j]=rare[j]stop=start',
+        'if!rare.is_empty(){merge_tails(out,rare,paths,opts)}',
+        'elseifrow<n/4&&misses==0{spill=FixedArray::make(n,-1)counts=FixedArray::make(n,0)',
+        'seed_cells(items,prefix,ranks,opts.descending,row,spill,counts)counts[index]+=1spill[row]=index',
+        'ifcounts.length()!=0{counts[index]+=1spill[row]=index}',
+        'letcell=grid_row(id,rows,descending)*columns+columncells[i]=cellcounts[cell]+=1',
+        'letboundary=cell_starts(counts,cut,out.length(),0)let_=cell_starts(counts,0,cut,boundary)',
+        'fori,cellincells{ifcell>=0{out[next_position(counts,cell)]=source[i]}}',
         'letrows=n/columns',
         'guardhigh-low<rowselse',
         'letindex=grid_row(id,rows,opts.descending)*columns+column',
@@ -81,6 +96,53 @@ def insert_link_loop(source, model):
         if source.count(marker) != 1:
             raise ValueError(f'Expected one {marker}')
         source = source.replace(marker, value)
+    return source
+
+
+def tail_sources():
+    """Keep the search and overlapping shift loops synchronized with the library."""
+    code = GRID.read_text('utf-8')
+    (search,) = re.findall(
+        r'^fn insertion_end\([^{}]*?\) -> Int32 (\{.*?^\})', code, re.M | re.S)
+    (shift,) = re.findall(
+        r'^fn shift_suffix\([^{}]*?\) -> Unit (\{.*?^\})', code, re.M | re.S)
+    return search, shift
+
+
+def insert_tail_loops(source):
+    search, shift = tail_sources()
+    pivot = 'if rank(out[mid], value) <= 0 {'
+    condition = 'if mid < boundary {'
+    if search.count(pivot) != 1 or search.count('low < high;') != 1:
+        raise ValueError('Review the monotone comparator abstraction')
+    search = search.replace(pivot, 'proof_assert low <= mid && mid < high\n    ' + condition)
+    loop, result, suffix = search.rpartition('\n}')
+    if not result or suffix or not shift.endswith('\n}') or shift.count('for step = ') != 1:
+        raise ValueError('Review the rare-tail proof loops')
+    for label, code in (('search_loop', loop), ('search_result', result[1:]),
+                        ('shift_loop', shift[:-2])):
+        marker = '{{' + label + '}}'
+        if source.count(marker) != 1:
+            raise ValueError(f'Expected one {marker}')
+        source = source.replace(marker, code)
+    return source
+
+
+def count_sources():
+    code = GRID.read_text('utf-8')
+    (counts,) = re.findall(r'^fn cell_starts\([^{}]*?\) -> Int32 (\{.*?^\})', code, re.M | re.S)
+    (cursor,) = re.findall(r'^fn next_position\([^{}]*?\) -> Int32 (\{.*?^\})', code, re.M | re.S)
+    if not counts.endswith('\n}') or counts.count('for cell = ') != 1:
+        raise ValueError('Review the forward placement loop')
+    return counts[:-2], cursor
+
+
+def insert_count_loops(source):
+    loop, cursor = count_sources()
+    for marker, body in (('{{counts_loop}}', loop), ('{{cursor_body}}', cursor)):
+        if source.count(marker) != 1:
+            raise ValueError(f'Expected one {marker}')
+        source = source.replace(marker, body)
     return source
 
 
@@ -188,6 +250,10 @@ def main():
         for model in TARGETS:
             source = contracts + '\n' + (HERE / f'{model}.mbt.in').read_text('utf-8')
             source = insert_link_loop(source, model)
+            extra = (HERE / 'merge.mbt.in').read_text('utf-8')
+            source += '\n' + insert_tail_loops(extra)
+            counts = (HERE / 'counts.mbt.in').read_text('utf-8')
+            source += '\n' + insert_count_loops(counts)
             source = source.replace('{{mutant_header}}', 'pub ' + header)
             source = source.replace('{{mutant_body}}', '{' + body)
             if 'proof_axiomatized' in source:
@@ -202,9 +268,22 @@ def main():
         lost = signature.replace('link_copies(', 'lost_link(') + ' ' + implementation.replace(
             'slots[node] = heads[cell]', 'slots[node] = -1')
         test = test.replace('{{lost_link}}', lost)
+        _, shift = tail_sources()
+        correct = 'let i = stop - 1 - step'
+        if shift.count(correct) != 1:
+            raise ValueError('Review the overlap witness')
+        wrong = shift.replace(correct, 'let i = start + step')
+        signature = 'fn overwrite(out : FixedArray[Int32], start : Int32, stop : Int32, gap : Int32) -> Unit '
+        test = test.replace('{{overwrite}}', signature + wrong)
+        _, cursor = count_sources()
+        if cursor.count('cursors[cell] = index + 1') != 1:
+            raise ValueError('Review the cursor witness')
+        broken = cursor.replace('cursors[cell] = index + 1', 'cursors[cell] = index')
+        signature = 'fn duplicate_slot(cursors : FixedArray[Int32], cell : Int32) -> Int32 '
+        test = test.replace('{{duplicate_slot}}', signature + broken)
         (root / 'order/witness_wbtest.mbt').write_text(test, encoding='utf-8')
         subprocess.run(['moon', 'test', '--target', 'wasm'], cwd=root / 'order', check=True)
-        print('Executable counterexamples: cell 4096 instead of 4064, and a dropped predecessor.')
+        print('Executable counterexamples: cell 4096 instead of 4064, a dropped predecessor, an overwritten tag and a stalled cursor.')
 
 
 if __name__ == '__main__':

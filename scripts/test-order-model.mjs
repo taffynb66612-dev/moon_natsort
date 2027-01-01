@@ -221,4 +221,38 @@ for (const tails of [
     checkBatch(scattered)
   }
 }
-console.log('BigInt order model matched', { seed, attachmentSeed, spillSeed, pairs, lists, rows })
+// Keep rank discovery separate from the comparator. Perturb an actual
+// probe, the exact slow-lookup boundary and both sides of a spill. Unknown
+// tails may tie each other or known ones only under a subset of options.
+const recoverySeed = 20270103
+state = recoverySeed
+for (const root of ['镜头', '🎬/场008/seq']) {
+  const tails = ['/A', '\\b', '/de2', '.png', '.txt']
+  const n = 5120
+  const regular = Array.from({ length: n }, (_, i) => {
+    const rank = (997 * i + 1034) % n
+    return root + (999998976 + Math.floor(rank / 5)) + tails[rank % 5]
+  })
+  const replacement = [
+    '\\a', '/a', '\\B', '.PNG', '/de02', '/DE2', '/c0', '\\C0', '.新12', '',
+  ]
+  for (const at of [0, 160, n - 1]) {
+    const rows = regular.slice()
+    rows[at] += '.raw'
+    checkBatch(rows)
+  }
+  for (const changes of [1, n / 64, n / 64 + 1]) {
+    const rows = regular.slice()
+    for (let i = 0; i < changes; i++) {
+      rows[33 + i] = root + (999998976 + random(3)) + pick(replacement)
+    }
+    checkBatch(rows)
+  }
+  const collision = regular.slice()
+  for (let i = 200; i < 4500; ++i) collision[i] = regular[random(24)]
+  const base = root + '999998976'
+  const variants = ['/a', '/A', '\\A', '/b', '/de02', '/De2', '/q2', '\\q2']
+  for (let i = 0; i < 69; ++i) collision[n - 1 - i] = base + variants[i % variants.length]
+  checkBatch(collision)
+}
+console.log('BigInt order model matched', { seed, attachmentSeed, spillSeed, recoverySeed, pairs, lists, rows })

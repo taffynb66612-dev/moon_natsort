@@ -627,11 +627,11 @@ The sorter can rank suffixes as a column, or sort two to four validated layouts 
 
 For 1,024 or more rows, an identical prefix followed by a varying 1–9 digit field can split the work into smaller stable sorts. Files in a group can have arbitrary suffixes, including long numbers and subdirectories. A mismatch or an unsuitable sample falls back to normal comparison. [五种附件、字幕与极端输入 / Timings and limits](https://github.com/taffynb66612-dev/moon_natsort/blob/main/verification/numbered/PARTITION.md).
 
-**成套附件 / Attachment sets** · 当前源码在分组前还会尝试直接定位。对至少 4,096 行、每个编号通常配有同一组 5–32 种附件的输入，先验证编号跨度、补零和后缀规则。前 64 份额外副本用小表保存，更多副本按槽连接，仍按原顺序输出。验证失败会回到原排序流程。[算法与百万行对照](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/scale)。
+**成套附件 / Attachment sets** · 当前源码对至少 4,096 行、每个编号通常配有同一组 5–32 种附件的输入，先验证编号跨度、补零和后缀规则。重复较少时用小表，早期大量重复可按槽计数，后期再出现大量副本就用前驱链恢复。少量新后缀可以单独稳定合并。未命中后缀表的行数超过总行数的 1/64，或不符合结构要求时，回到原排序流程。[算法与百万行对照](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/scale)。
 
-The checkout can place regular attachment sets directly in their output slots, preserving all copies in input order. A small table covers the first 64 duplicates. Larger groups use two additional index buffers totaling at most `2n` 32-bit entries for `n` input rows. The [paired native replay](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/scale) checks both speedups and fallback costs against the published 0.5.0 archive. No public API changes.
+For regular attachment sets, the checkout places each name by its ID and extension, preserving every spelling in input order on ties. Extra copies can use up to `2n` additional 32-bit indices for `n` rows. At most `floor(n/64)` raw tail lookups can miss. Resolve aliases first, then merge the remaining `r` names stably with `O(r)` additional references. The [paired native replay](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/scale) checks speedups and fallback costs against 0.5.0.
 
-[定位验证 / Placement proof](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/placement) · MoonBit 与 Z3 检查升降序位置、下标安全与副本前驱，附越界和丢失副本反例。 [首轮三套环境 / First 504 runs](https://github.com/taffynb66612-dev/moon_natsort/blob/main/verification/scale/samples/comparison.md) · In the first iteration a million captions sorted 6.94–8.26× faster. A 65th extra copy on the last row used to trigger a restart and cost 24–31% more time. The current implementation continues without restarting on this input.
+[定位验证 / Placement proof](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/placement) · MoonBit 与 Z3 检查升降序位置、下标安全、副本前驱、二分插入、重叠搬移与写入偏移，附四个可执行反例。 [首轮三套环境 / First 504 runs](https://github.com/taffynb66612-dev/moon_natsort/blob/main/verification/scale/samples/comparison.md) · In the first iteration a million captions sorted 6.94–8.26× faster. A 65th extra copy on the last row used to trigger a restart and cost 24–31% more time. The [next 648 runs](https://github.com/taffynb66612-dev/moon_natsort/blob/main/verification/scale/spill/comparison.md) confirmed the 65-copy improvement and revealed a late-extension slowdown. Both control cases remain in the current protocol.
 
 [多字段实测与 Linux 文件名验证 / Multi-field timings and Linux filename replay](https://github.com/taffynb66612-dev/moon_natsort/blob/main/verification/numbered/FIELDS.md) · `python3 -B verification/numbered/kernel.py`
 
@@ -778,13 +778,13 @@ python3 verification/release.py --registry
 
 | Target | Library | CLI | Log index | Web adapter | Trial protocol | File browser | Total |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Wasm | 252 | 49 | 5 | 10 | 3 | 11 | 330 |
-| Native | 252 | 49 | — | — | 3 | 11 | 315 |
-| Wasm-GC | 252 | — | — | — | 3 | 11 | 266 |
-| JS | 252 | — | — | 10 | 3 | 11 | 276 |
+| Wasm | 262 | 49 | 5 | 10 | 3 | 11 | 340 |
+| Native | 262 | 49 | — | — | 3 | 11 | 325 |
+| Wasm-GC | 262 | — | — | — | 3 | 11 | 276 |
+| JS | 262 | — | — | 10 | 3 | 11 | 286 |
 
-共 330 个不同测试，四后端合计执行 1187 次。排序库支持全部四个后端，主命令行支持 Wasm 和 Native，独立日志索引示例使用 Wasm。
-There are 330 distinct tests and 1187 executions. All four targets run the library tests. The sorting CLI runs on Wasm and Native. The separate log index example targets Wasm.
+共 340 个不同测试，四后端合计执行 1227 次。排序库支持全部四个后端，主命令行支持 Wasm 和 Native，独立日志索引示例使用 Wasm。
+There are 340 distinct tests and 1227 executions. All four targets run the library tests. The sorting CLI runs on Wasm and Native. The separate log index example targets Wasm.
 
 ```sh
 moon test scale_test.mbt --target wasm

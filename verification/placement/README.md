@@ -27,17 +27,25 @@ The [Linux CI step](../../.github/workflows/moonbit_checks.yml) pins and verifie
 
 [副本循环](../../grid.mbt)同样从实际代码提取，两套模型都使用 `link_copies` 的循环体。数学模型额外接收一份只读的旋转后槽号，空位为 −1。这份数组只用来陈述规格，不进入正式程序。对每个槽，表头既属于该槽又不早于任何已处理副本。每个前驱若存在，必须是同一槽的更早副本，且不能早于其他候选前驱。因此它正好是最近的那一份。另一个 Wasm 反例把前驱写成 −1，即使表头一样、下标都合法，中间的连接仍会丢失。
 
-The mathematical model checks that every head names the latest record for its cell and every link selects the immediately preceding record for that cell. The machine model checks the same executable loop for safe indexing and strictly decreasing links, plus the offset mapping and a single backward expansion step. It uses no reference array. The reverse list is read newest first and written from right to left.
+The mathematical model checks that every head names the latest record for its cell and every link selects the immediately preceding record for that cell. The machine model checks the same executable loop for safe indexing and strictly decreasing links, plus the offset mapping and a single backward expansion step. The machine link model needs no reference array. The reverse list is read newest first and written from right to left.
 
-两组正向验证分别有 12 和 10 个函数目标，后者含一个专门证明错误上界的对照。任何未完成的正向目标都会使脚本失败。错误版本必须无法通过原契约。求解超时本身不能证明错，独立的越界定理和运行时反例都必须通过。
+[新后缀合并](merge.mbt.in)有三项检查。第一项直接提取二分循环，将比较表达式抽象成 `mid < boundary`，假设已排序前缀存在一个分界点。对每个合法分界点检查返回值和下标。第二项把移动对象抽象为整数标签，独立快照只用于证明，实际读写语句和遍历方向直接取自生产代码。检查整个右移区间与原值逐一对应，未读前缀和已完成后缀保持原值。第三项检查插入点与下一轮的剩余空间。故意把移动方向改反时，Wasm 实测会把 `[1, 2, 3, -1]` 变成 `[1, 1, 1, 1]`。
+
+The binary search assumes a monotone comparator boundary. The shift proof uses integer tags and a logical snapshot to model data movement. It proves preservation of each moved value even when source and destination overlap. The model does not prove comparator monotonicity, alias classification or the complete outer merge.
+
+[早期重复项的计数与写入](counts.mbt.in)用一份独立的前缀和作为规格。提取实际的 `cell_starts` 循环，证明起始位置与规格逐项相等，扫描范围之外的值保持原样。另提取 `next_position`，验证一次写入的下标等于起点加已放入的份数，只有对应游标前进一位。故意让游标停在原处，会把两条记录放到同一位置。
+
+For a given set of nonnegative counts with bounded prefix sums, both models check each offset, the untouched range and the returned end. A separate contract checks a single cursor advance when a record is due. These claims assume correct widths and membership. The independent enumeration checks the combined routine.
+
+两组正向验证分别有 17 和 15 个函数目标，后者含一个专门证明错误上界的对照。任何未完成的正向目标都会使脚本失败。错误版本必须无法通过原契约。求解超时本身不能证明错，独立的越界定理和运行时反例都必须通过。
 
 The proof assumes the admitted bounds and a valid column rank. It does not verify string parsing, sampling, the surrounding scatter and expansion loops, end-to-end duplicate stability or the whole library. The text checks on call sites detect changes but do not prove semantics. The negative control must fail the original contract. An inconclusive solver result alone cannot establish a bug. A separate positive theorem and a compiled witness establish the violation.
 
 ## 从数学到真实输入 / Checking the implementation
 
-[MoonBit 白盒测试](../../grid_wbtest.mbt)用不同标签穷举 15,625 种小规模分配与切分组合，检查小表副本顺序。再遍历所有能发生切换的时机与切分点，额外核对 25,600 种带标签输出。独立的 [BigInt 模型](../../scripts/test-order-model.mjs) 用正则切段，比对实际编译出来的网页引擎。覆盖 2,345,520 次两两比较和 2,424 次整表输出，共 6,879,096 行次，包含重复模式和不同选项下的同一输入。
+[MoonBit 白盒测试](../../grid_wbtest.mbt)用不同标签穷举 15,625 种小规模分配与切分组合，检查小表副本顺序。再遍历所有能发生切换的时机与切分点，额外核对 25,600 种带标签输出。另外两轮各有 38,880 种五行组合。一轮用整数分组核对含新后缀的合并，一轮用独立身份标签核对每个槽的写入顺序。独立的 [BigInt 模型](../../scripts/test-order-model.mjs) 用正则切段，比对实际编译出来的网页引擎。覆盖 2,849,520 次两两比较和 2,760 次整表输出，共 8,599,416 行次，包含重复模式和不同选项下的同一输入。
 
-The three deterministic seeds exercise 0 and 999,999,999, leading zeros, Unicode, long tails, slash variants, stable ties and both sides of the small-table transition, high repetition and late rejection. The counts refer to executions across modes. Run from the repository root with Node.js.
+The four deterministic seeds exercise 0 and 999,999,999, leading zeros, Unicode, long tails, slash variants, stable ties and both sides of the small-table transition, high repetition, unseen spellings, interleaved aliases and late rejections. The counts refer to executions across modes. Run from the repository root with Node.js.
 
 ```sh
 moon test --target all

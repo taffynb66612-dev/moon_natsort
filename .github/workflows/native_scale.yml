@@ -7,6 +7,7 @@ on:
       - .github/workflows/native_scale.yml
       - scripts/setup-msvc.ps1
       - grid.mbt
+      - moon.mod
       - verification/scale/probe/**
       - verification/scale/run.py
 

@@ -40,3 +40,46 @@ test "a missing predecessor silently drops one of two extra copies" {
   assert_eq(real, [-1, -1, 0])
   assert_eq(broken, [-1, -1, -1])
 }
+
+///|
+{{overwrite}}
+
+///|
+test "moving in increasing order overwrites an unread tag" {
+  let original : FixedArray[Int32] = [1,2,3,-1]
+  let real = original.copy()
+  let broken = original.copy()
+  shift_suffix(real,original,0,3,1)
+  overwrite(broken,0,3,1)
+  assert_eq(real,[1,1,2,3])
+  assert_eq(broken,[1,1,1,1])
+}
+
+///|
+test "binary search returns every valid split, including Int32 edges" {
+  for n in 0..=128 {
+    for b in 0..=n {
+      assert_eq(insertion_end(n,b),b)
+    }
+  }
+  for b in [0,1,1073741823,2147483646,2147483647] {
+    assert_eq(insertion_end(2147483647,b),b)
+  }
+}
+
+///|
+{{duplicate_slot}}
+
+///|
+test "a stalled cursor loses a record despite correct initial offsets" {
+  let starts : FixedArray[Int32] = [1,0,2]
+  let reference : FixedArray[Int32] = [2,3,0]
+  let turn = cell_starts(starts,2,3,0,reference,starts.copy(),2)
+  assert_eq(cell_starts(starts,0,2,turn,reference,starts.copy(),3),3)
+  assert_eq(starts,reference)
+  let broken = starts.copy()
+  assert_eq(next_position(starts,2,0,2,0,starts.copy()),0)
+  assert_eq(next_position(starts,2,0,2,1,starts.copy()),1)
+  assert_eq(duplicate_slot(broken,2),0)
+  assert_eq(duplicate_slot(broken,2),0)
+}

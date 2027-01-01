@@ -22,15 +22,29 @@ fn attachment_ranks(
     low = low.min(id)
     high = high.max(id)
     let tail = name[end:]
-    if !ranks.contains(tail) {
+    if ranks.get(tail) is Some(first) {
+      // The first row is sampled twice. Only distinct rows provide
+      // support for a tail on a second attempt.
+      if first != row {
+        ranks[tail] = -1
+      }
+    } else {
       guard names.length() < 32 else { return None }
-      ranks[tail] = 0
+      ranks[tail] = row
       names.push(tail.to_owned())
     }
   }
-  let k = names.length()
-  guard k >= 5 && items.length() % k == 0 && high - low < items.length() / k else {
-    return None
+  let n = items.length()
+  let fits = (k : Int32) => k >= 5 && n % k == 0 && high - low < n / k
+  // A singleton at a sampled position must not poison the entire batch.
+  // If the full proposal fails, try only tails seen on two or more rows.
+  let selected = if fits(names.length()) {
+    names
+  } else {
+    let repeated = names.filter(tail => ranks[tail[:]] < 0)
+    guard fits(repeated.length()) else { return None }
+    ranks.clear()
+    repeated
   }
   let rank = (left, right) => {
     if paths {
@@ -39,11 +53,11 @@ fn attachment_ranks(
       compare(left, right, opts~)
     }
   }
-  names.sort_by(rank)
-  for i, tail in names {
+  selected.sort_by(rank)
+  for i, tail in selected {
     // Distinct spellings may tie after case folding or slash normalization.
     // A unique raw spelling is insufficient to justify reordering ties.
-    guard i == 0 || rank(names[i - 1], tail) != 0 else { return None }
+    guard i == 0 || rank(selected[i - 1], tail) != 0 else { return None }
     ranks[tail[:]] = i
   }
   Some(ranks)
@@ -80,13 +94,14 @@ fn rotated_slot(total : Int32, cut : Int32, pos : Int32) -> Int32 {
 }
 
 ///|
-/// There is exactly one empty cell per extra copy. Compact the ordered
+/// Each extra copy or unsampled tail leaves one hole. Compact the ordered
 /// cells to the left, recording the new positions of duplicate groups.
 /// Then insert from the right so unread cells can never be overwritten.
 fn restore_copies(
   out : Array[String],
   cut : Int32,
   copies : Array[(Int32, String)],
+  limit : Int32,
 ) -> Unit {
   let n = out.length()
   for i, pair in copies {
@@ -108,7 +123,7 @@ fn restore_copies(
     }
     used += 1
   }
-  let mut end = n
+  let mut end = limit
   for i = copies.length() - 1; i >= 0; i = i - 1 {
     let (base, name) = copies[i]
     while used > base + 1 {
@@ -168,6 +183,7 @@ fn restore_spill(
   copies : Array[(Int32, String)],
   source : Array[String],
   links : FixedArray[Int32],
+  limit : Int32,
 ) -> Unit {
   let n = out.length()
   let offset = n - links.length()
@@ -182,7 +198,7 @@ fn restore_spill(
       used += 1
     }
   }
-  let mut end = n
+  let mut end = limit
   for i = used - 1; i >= 0 && end > i + 1; i = i - 1 {
     let mut node = heads[i]
     while node >= 0 {
@@ -197,6 +213,164 @@ fn restore_spill(
     // end - (i + 1) is the count of copies in still earlier groups.
     end -= 1
     out[end] = out[i]
+  }
+}
+
+///|
+/// Missing spellings may still equal a sampled extension. Use the same
+/// equality as sorting, so even earlier aliases retain their input order.
+/// The call site caps misses. At most 32 bounded tails are compared here.
+fn alias_column(
+  tail : StringView,
+  ranks : Map[StringView, Int32],
+  paths : Bool,
+  opts : Options,
+) -> Int32? {
+  guard paths || opts.ignore_case else { return None }
+  if paths {
+    let name = tail.to_owned()
+    for key, column in ranks {
+      if path_asc(name, key.to_owned(), opts) == 0 {
+        return Some(column)
+      }
+    }
+  } else {
+    for key, column in ranks {
+      if compare_asc(tail, key, opts) == 0 {
+        return Some(column)
+      }
+    }
+  }
+  None
+}
+
+///|
+/// Locate the end of the prefix that can stay before the next insertion.
+/// The unread part is sorted and the high endpoint is exclusive.
+fn insertion_end(
+  out : Array[String],
+  limit : Int32,
+  value : String,
+  rank : (String, String) -> Int32,
+) -> Int32 {
+  for low = 0, high = limit; low < high; {
+    let mid = low + (high - low) / 2
+    if rank(out[mid], value) <= 0 {
+      continue mid + 1, high
+    } else {
+      continue low, mid
+    }
+  } nobreak {
+    low
+  }
+}
+
+///|
+/// Only cells strictly to the right are overwritten, even on overlap.
+fn shift_suffix(
+  out : Array[String],
+  start : Int32,
+  stop : Int32,
+  gap : Int32,
+) -> Unit {
+  for step = 0; step < stop - start; step = step + 1 {
+    let i = stop - 1 - step
+    out[i + gap] = out[i]
+  }
+}
+
+///|
+/// Sorted regular rows occupy the prefix. No rare value ties a regular
+/// one, and stable sorting retains ties within the rare group. Each
+/// regular row moves at most once, even if many new tails interleave.
+fn merge_tails(
+  out : Array[String],
+  rare : Array[String],
+  paths : Bool,
+  opts : Options,
+) -> Unit {
+  let rank = (left, right) => {
+    if paths {
+      compare_path(left, right, opts~)
+    } else {
+      compare(left, right, opts~)
+    }
+  }
+  rare.mut_view().stable_sort_by(rank)
+  let mut stop = out.length() - rare.length()
+  for j = rare.length() - 1; j >= 0; j = j - 1 {
+    let start = insertion_end(out, stop, rare[j], rank)
+    shift_suffix(out, start, stop, j + 1)
+    out[start + j] = rare[j]
+    stop = start
+  }
+}
+
+///|
+/// Revisit only a short, fully validated prefix. There have been no
+/// raw lookup misses, so every index here has an exact column. Replaying
+/// from input preserves the original slot for every individual row.
+fn seed_cells(
+  items : Array[String],
+  prefix : StringView,
+  ranks : Map[StringView, Int32],
+  descending : Bool,
+  stop : Int32,
+  cells : FixedArray[Int32],
+  counts : FixedArray[Int32],
+) -> Unit {
+  let columns = ranks.length()
+  let rows = items.length() / columns
+  for i in 0..<stop {
+    let (id, end) = primary_number(prefix, items[i])
+    let column = ranks[items[i][end:]]
+    let cell = grid_row(id, rows, descending) * columns + column
+    cells[i] = cell
+    counts[cell] += 1
+  }
+}
+
+///|
+/// Replace widths by starting positions in a half-open range. Process
+/// the two sides of the rotation consecutively, without rotating names.
+fn cell_starts(
+  counts : FixedArray[Int32],
+  first : Int32,
+  limit : Int32,
+  base : Int32,
+) -> Int32 {
+  for cell = first, next = base; cell < limit; {
+    let width = counts[cell]
+    counts[cell] = next
+    continue cell + 1, next + width
+  } nobreak {
+    next
+  }
+}
+
+///|
+/// Each bucket owns a disjoint interval. Claim the next free position
+/// while walking the input forward, including aliases and duplicates.
+fn next_position(cursors : FixedArray[Int32], cell : Int32) -> Int32 {
+  let index = cursors[cell]
+  cursors[cell] = index + 1
+  index
+}
+
+///|
+fn place_cells(
+  out : Array[String],
+  cut : Int32,
+  source : Array[String],
+  cells : FixedArray[Int32],
+  counts : FixedArray[Int32],
+) -> Unit {
+  let boundary = cell_starts(counts, cut, out.length(), 0)
+  let _ = cell_starts(counts, 0, cut, boundary)
+  for i, cell in cells {
+    if cell >= 0 {
+      out[next_position(counts, cell)] = source[i]
+    }
   }
 }
 
@@ -219,8 +393,11 @@ fn grid_copy(
   // cannot be a legitimate file, so no occupancy bitmap is needed.
   let out = Array::make(n, "")
   let copies = []
+  let rare = []
+  let mut misses = 0
   let budget = exception_limit(n)
   let mut spill : FixedArray[Int32] = []
+  let mut counts : FixedArray[Int32] = []
   let mut low = 999999999
   let mut high = 0
   let mut fixed = true
@@ -238,14 +415,39 @@ fn grid_copy(
     fixed = fixed && end == initial_end
     padded = padded || (end - start > 1 && name[start] == '0')
     guard fixed || !padded else { return None }
-    guard ranks.get(name[end:]) is Some(column) else { return None }
+    let column = match ranks.get(name[end:]) {
+      Some(column) => column
+      None => {
+        // Charge all slow lookups, including aliases. The residual sort
+        // and binary searches together cost O(misses * log n) comparisons.
+        guard misses < n / 64 else { return None }
+        misses += 1
+        guard alias_column(name[end:], ranks, paths, opts) is Some(equivalent) else {
+          rare.push(name)
+          continue
+        }
+        equivalent
+      }
+    }
     let index = grid_row(id, rows, opts.descending) * columns + column
-    if out[index].is_empty() {
+    if counts.length() != 0 {
+      counts[index] += 1
+      spill[row] = index
+    } else if out[index].is_empty() {
       out[index] = name
     } else if copies.length() < budget {
       // Within a span shorter than rows, equal residues imply equal IDs.
-      // Same column and validated widths then imply identical spelling.
+      // Width validation and alias resolution imply equal comparison keys.
       copies.push((index, name))
+    } else if row < n / 4 && misses == 0 {
+      // An early overflow leaves at least three quarters of the work
+      // ahead. Bound the re-read and use sequential source access.
+      // A later switch keeps the smaller, offset-based chain.
+      spill = FixedArray::make(n, -1)
+      counts = FixedArray::make(n, 0)
+      seed_cells(items, prefix, ranks, opts.descending, row, spill, counts)
+      counts[index] += 1
+      spill[row] = index
     } else {
       if spill.length() == 0 {
         spill = start_spill(n, row, copies)
@@ -253,14 +455,25 @@ fn grid_copy(
       spill[row - (n - spill.length())] = index
     }
   }
-  // Unwrap the occupied cells in cyclic order starting at the first
-  // ID for this direction. Three reversals exchange the two intact blocks.
+  // Start at the extreme ID for this direction. The count scan visits
+  // both blocks in order. The other strategies rotate the slots first.
   let first = if opts.descending { high } else { low }
   let cut = grid_row(first, rows, opts.descending) * columns
-  if spill.length() == 0 {
-    finish_grid(out, cut, copies)
+  if counts.length() != 0 {
+    place_cells(out, cut, items, spill, counts)
+  } else if spill.length() == 0 {
+    finish_grid(out, cut, copies, reserved=rare.length())
   } else {
-    finish_grid(out, cut, copies, overflow=(items, spill))
+    finish_grid(
+      out,
+      cut,
+      copies,
+      overflow=(items, spill),
+      reserved=rare.length(),
+    )
+  }
+  if !rare.is_empty() {
+    merge_tails(out, rare, paths, opts)
   }
   Some(out)
 }
@@ -271,6 +484,7 @@ fn finish_grid(
   cut : Int32,
   copies : Array[(Int32, String)],
   overflow? : (Array[String], FixedArray[Int32]),
+  reserved~ : Int32 = 0,
 ) -> Unit {
   let n = out.length()
   if cut != 0 {
@@ -279,8 +493,8 @@ fn finish_grid(
     grid_reverse(out, 0, n)
   }
   if overflow is Some((source, spill)) {
-    restore_spill(out, cut, copies, source, spill)
-  } else if !copies.is_empty() {
-    restore_copies(out, cut, copies)
+    restore_spill(out, cut, copies, source, spill, n - reserved)
+  } else if !copies.is_empty() || reserved > 0 {
+    restore_copies(out, cut, copies, n - reserved)
   }
 }
