@@ -176,4 +176,23 @@ for (const n of [1023, 1024, 1025, 2047]) {
   files[n - 2] = n % 2 ? '素材/f2027/d1234567890.jpg' : '素材/F2027/d2.exr'
   checkBatch(files)
 }
+// Complete grids, a collision just inside/outside the repair budget,
+// and a normalized tie. All expectations still come from BigInt keys.
+for (const tails of [
+  ['.xml', '.PNG', '.json', '.exr', '.txt'],
+  ['/a10', '\\a2', '.v02/a1', '.v2/b4', '', '/字幕2', '/字幕10', '🎬'],
+]) {
+  const n = tails.length * 1000
+  const files = Array.from({ length: n }, (_, i) => {
+    const rank = (7919 * i + 37) % n
+    return '素材/seq8/clip' + (100007 + Math.floor(rank / tails.length)) + tails[rank % tails.length]
+  })
+  checkBatch(files)
+  for (let i = 1; i <= 65; i++) {
+    files[n - i] = files[i % 7]
+    if (i === 1 || i === 64 || i === 65) checkBatch(files)
+  }
+}
+checkBatch(Array.from({ length: 5000 }, (_, i) =>
+  'clip' + Math.floor(i / 5) + ['/a', '\\A', '.x', '.y', '.z'][i % 5]))
 console.log('BigInt order model matched', { seed, pairs, lists, rows })

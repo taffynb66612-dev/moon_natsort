@@ -27,6 +27,8 @@ examples/received.txt
 examples/versions.txt
 exceptions.mbt
 exceptions_wbtest.mbt
+grid.mbt
+grid_wbtest.mbt
 keyed_bench_test.mbt
 manifest.mbt
 manifest_test.mbt
