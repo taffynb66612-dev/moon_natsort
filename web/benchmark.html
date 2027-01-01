@@ -168,6 +168,20 @@
           </div>
         </div>
       </div>
+      <details id="directPanel" class="panel" open hidden>
+        <summary data-t="directTitle"></summary>
+        <div class="directBody">
+          <div>
+            <h3 id="directLabel"></h3>
+            <p data-t="directMethod"></p>
+          </div>
+          <div id="directBars"></div>
+        </div>
+        <div class="bottom">
+          <a id="directSource" target="_blank" rel="noopener noreferrer" data-t="directSource"></a>
+          <div class="exports"><button id="directDownload"><svg><use href="#download"/></svg><span data-t="directDownload"></span></button></div>
+        </div>
+      </details>
       <div class="notes">
         <section>
           <h2 data-t="howToRead"></h2>
@@ -200,6 +214,7 @@
         <a id="nativeCode" target="_blank" rel="noopener noreferrer" data-t="testCode"></a>
         <p data-t="terminalReplay"></p>
         <div class="command"><code>python -B verification/scale/recorded.py</code></div>
+        <div class="command"><code>python -B verification/scale/three_way.py</code></div>
       </details>
     </section>
     <details><summary data-t="licenses">开源许可与声明</summary><pre>{{licenses}}</pre></details>

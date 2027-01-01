@@ -8,7 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- Compare the same checkout directly with Mooncakes 0.5.0 or 0.6.0 in the online and offline Native viewer. The four studies retain 3,960 process measurements. Filter slower medians before rounding and export either comparison with its source revision. [#89](https://github.com/taffynb66612-dev/moon_natsort/issues/89)
+- Include the fifth study on three machines. Keep all 5,832 individual timings and make the independent 252-process Windows 11 comparison available on the seven matching million-row datasets. Download the two CSVs separately. [#93](https://github.com/taffynb66612-dev/moon_natsort/issues/93)
+- Compare the same checkout directly with Mooncakes 0.5.0 or 0.6.0 in the online and offline Native viewer. The first four studies retain 3,960 process measurements. Filter slower medians before rounding and export either comparison with its source revision. [#89](https://github.com/taffynb66612-dev/moon_natsort/issues/89)
 - Run the Wasm and Native CLI against integer-ranked paths at ten offsets. Check stable ties, unique representatives, reverse order, mixed separators, BOM and cross-file diagnostics in CI.
 
 ### Changed

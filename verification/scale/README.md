@@ -4,7 +4,28 @@
 
 A numbered shot may have the same 20 language tracks as every other shot. The checkout ranks the distinct tails once and writes each name to a slot. Both builds use the public sorted-copy API. Library consumers need no additional tools or dependencies.
 
-[实现 / Implementation](../../grid.mbt) · [边界和穷举测试 / Tests](../../grid_wbtest.mbt) · [独立 BigInt 校验 / Differential model](../../scripts/test-order-model.mjs) · [三套环境 / Recorded trials](repair/comparison.md)
+[实现 / Implementation](../../grid.mbt) · [边界和穷举测试 / Tests](../../grid_wbtest.mbt) · [独立 BigInt 校验 / Differential model](../../scripts/test-order-model.mjs) · [三套环境 / Recorded trials](index/comparison.md)
+
+## 第五轮，重新检查重复文件 / Study 5, revisiting duplicate files
+
+[在线复核](https://taffynb66612-dev.github.io/moon_natsort/benchmark.html?native=many-copies&revision=index) · [0.6.0 对照](index/comparison.md) · [0.5.0 对照](index-050/comparison.md) · [受测源码 5a2b987](https://github.com/taffynb66612-dev/moon_natsort/tree/5a2b987e6daad8836dc6eee6bff85d76fe8004ea/verification/scale) · [托管环境日志](https://github.com/taffynb66612-dev/moon_natsort/actions/runs/53143799402)
+
+上轮的重复清单在两套 Windows 环境中变慢。第五轮把解析到的数字和结束位置按值返回，减少临时分配。如果一个字符的位置足以区分已采样的后缀，就先用该位置筛选，再核对完整后缀。找不到合适位置时仍使用原来的查找表。
+
+2027-01-01，Native release。每格依次给出 0.6.0 和第五轮的排序耗时中位数（毫秒），随后为第五轮用时更短的对数。每台机器、每种输入、每个参照版都独立计时。
+
+| 合成清单 | [Ubuntu](index/github-linux/results.md) | [Windows Server](index/github-windows/results.md) | [Windows 11](index/windows-zig/results.md) |
+| --- | ---: | ---: | ---: |
+| [75% 重复 · 100 万行](https://taffynb66612-dev.github.io/moon_natsort/benchmark.html?native=many-copies&revision=index&rows=1000000) | 47.16 → 33.40 · 6/6 | 136.70 → 82.70 · 6/6 | 237.22 → 168.88 · 6/6 |
+| [2% 换后缀 · 100 万行](https://taffynb66612-dev.github.io/moon_natsort/benchmark.html?native=mixed-tails&revision=index&rows=1000000) | 198.99 → 35.78 · 6/6 | 533.13 → 81.34 · 6/6 | 573.41 → 162.73 · 6/6 |
+| [20 种字幕 · 100 万行](https://taffynb66612-dev.github.io/moon_natsort/benchmark.html?native=captions&revision=index&rows=1000000) | 37.57 → 33.26 · 6/6 | 118.14 → 89.85 · 6/6 | 209.52 → 180.91 · 5/6 |
+| [双编号 · 10 万行](https://taffynb66612-dev.github.io/moon_natsort/benchmark.html?native=two-fields&revision=index&rows=100000) | 4.13 → 4.24 · 1/6 | 7.14 → 7.01 · 4/6 | 9.59 → 8.97 · 5/6 |
+
+与 0.6.0 比较，13 种清单 × 2 种规模 × 3 套环境共 78 个组合中，77 个中位耗时更短。唯一较慢的是 Ubuntu 上 10 万行双编号，六对中仅一对更快。改用 0.5.0 重新计时，73 个组合中位耗时更短。小幅差异可能来自运行波动。峰值内存也随输入变化，例如 Ubuntu 百万行中有 2% 换后缀时从 79.48 降至 65.24 MiB，1% 换后缀时却从 64.54 升至 64.95 MiB。
+
+[同机三版复测](three-way/results.md)单独使用七份百万行清单。即使上方改选 0.5.0，该图仍展示 0.6.0、第四轮和第五轮各自的 12 次测量。图中每根条形表示中位数，三版共用刻度。没有对应测量的组合不显示此图。两处下载按钮分别导出当前清单的 36 条记录。
+
+Study 5 reduces temporary allocations and checks the whole suffix after a one-position lookup. Against 0.6.0, median sort time fell in 77 of 78 cells. The exception was the 100,000-row two-field dataset on Ubuntu. Against 0.5.0, a separate comparison improved in 73 of 78 cells. The online and offline viewers preserve 5,832 process measurements across five studies. The direct Windows 11 experiment rotates three builds over 252 additional processes. It has its own scale and CSV. Do not divide ratios from different runs.
 
 ## 第四轮，两次独立对照 / Study 4, two separate baselines
 
@@ -23,7 +44,7 @@ A numbered shot may have the same 20 language tracks as every other shot. The ch
 
 两种规模、13 种合成清单、三套环境共 78 个组合。对照 0.6.0，42 个组合的中位数更短，36 个更长。两套 Windows 环境中，75% 重复这一组在百万行时 12 对全部更慢。对照 [0.5.0](https://taffynb66612-dev.github.io/moon_natsort/benchmark.html?native=mixed-tails&revision=repair-050)，71 个更短，7 个更长。两个版本各自重跑 936 个进程，不能用跨轮比值推算两版差距。接近 1× 的差别可能只是波动。
 
-Study 4 measures the same checkout twice. Each release has its own paired timings, including fresh runs of the checkout. On synthetic lists with 2% changed extensions, sort time fell from 251.61 to 66.48 ms on Ubuntu, 419.51 to 125.86 ms on Windows Server and 833.67 to 249.38 ms on Windows 11 versus 0.6.0. The million-row [75% duplicates case](https://taffynb66612-dev.github.io/moon_natsort/benchmark.html?lang=en&native=many-copies&revision=repair) lost every Windows pair. Across both sizes the checkout had a lower median in 42 of 78 cells against 0.6.0 and 71 of 78 against 0.5.0. No timing threshold gates CI. The online and offline viewers keep all 3,960 observations from all four studies. The slower-case filter compares unrounded medians and shows a dataset if any machine slowed down.
+Study 4 measures the same checkout twice. Each release has its own paired timings, including fresh runs of the checkout. On synthetic lists with 2% changed extensions, sort time fell from 251.61 to 66.48 ms on Ubuntu, 419.51 to 125.86 ms on Windows Server and 833.67 to 249.38 ms on Windows 11 versus 0.6.0. The million-row [75% duplicates case](https://taffynb66612-dev.github.io/moon_natsort/benchmark.html?lang=en&native=many-copies&revision=repair) lost every Windows pair. Across both sizes the checkout had a lower median in 42 of 78 cells against 0.6.0 and 71 of 78 against 0.5.0. No timing threshold gates CI. The online and offline viewers keep all 3,960 observations from the first four studies. The slower-case filter compares unrounded medians and shows a dataset if any machine slowed down.
 
 ## 第三轮的收益与边界 / Third paired study
 
@@ -86,7 +107,7 @@ python3 -B verification/scale/run.py --baseline 0.6.0 --capture _build/my-run
 python3 -B verification/scale/run.py --baseline 0.6.0 --check _build/my-run
 ```
 
-完整克隆可再运行 `python3 -B verification/scale/recorded.py --sources`。它从四次受测提交和两个对照版本的 Git 对象重新计算库文件和测量驱动的指纹，不用切分支。普通复算只需当前文件。每轮另按 Ubuntu、Windows Server、Windows 11 的固定顺序，依次拼入环境标识、`environment.json`、`trials.csv`。文本统一为 UTF-8 与 LF，每段后加零字节，再核对 SHA-256。即使中位数不变，也能发现某行被改写。
+完整克隆可再运行 `python3 -B verification/scale/recorded.py --sources`。它从五次受测提交和两个对照版本的 Git 对象重新计算库文件和测量驱动的指纹，不用切分支。普通复算只需当前文件。每轮另按 Ubuntu、Windows Server、Windows 11 的固定顺序，依次拼入环境标识、`environment.json`、`trials.csv`。文本统一为 UTF-8 与 LF，每段后加零字节，再核对 SHA-256。即使中位数不变，也能发现某行被改写。
 
 With full Git history, run `python3 -B verification/scale/recorded.py --sources` to check the actual library and driver bytes at each recorded commit. In shallow clones omit `--sources`. The viewer embeds only the validated records. Its CSV keeps the original times and byte counts, adds the revision and environment, and leaves the hosted run blank for the local machine.
 
@@ -130,7 +151,7 @@ python3 -B verification/scale/three_way.py --capture _build/three-way
 python3 -B verification/scale/three_way.py --check _build/three-way
 ```
 
-This separate experiment uses seven synthetic million-row inputs on one Windows 11 machine. Each of the six orders of the three builds runs twice. Compare times within the same run only. A fresh capture builds the pinned release, the fourth study from Git objects, and your working copy in isolated directories. The stored table refers to the exact source fingerprints in its environment file. These measurements are separate from the two-build archives and do not enter the online chart.
+This separate experiment uses seven synthetic million-row inputs on one Windows 11 machine. Each of the six orders of the three builds runs twice. Compare times within the same run only. A fresh capture builds the pinned release, the fourth study from Git objects, and your working copy in isolated directories. The stored table refers to the exact source fingerprints in its environment file. The viewer shows these measurements in a separate chart, outside the paired comparisons.
 
 ### 重复次数不均匀时 / Uneven copies
 

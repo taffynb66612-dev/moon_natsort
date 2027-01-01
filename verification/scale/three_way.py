@@ -148,16 +148,30 @@ def recorded():
     return report
 
 
+def web_capture():
+    """Keep the direct three-build CSV independent of the two-release series."""
+    recorded()
+    study = SERIES['index']
+    if (study.build != SAVED_BUILD or study.probe != SERIES['repair'].probe or
+            study.baseline != RELEASE):
+        raise ValueError('The paired and three-way studies use different builds')
+    return dict(head=ORIGIN['index'][0], versions=VERSIONS, cases=CASES,
+                csv=(SAVED / 'trials.csv').read_text('utf-8'))
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     cmd = parser.add_mutually_exclusive_group()
+    cmd.add_argument('--web', action='store_true', help='emit checked three-build records')
     cmd.add_argument('--capture', type=Path, help='fresh output directory')
     cmd.add_argument('--check', type=Path, help='check a fresh run against this checkout')
     parser.add_argument('--archive', type=Path, help='original Mooncakes 0.6.0 ZIP')
     args = parser.parse_args()
     if args.archive and not args.capture:
         parser.error('--archive requires --capture')
-    if args.capture:
+    if args.web:
+        result = json.dumps(web_capture(), separators=(',', ':'))
+    elif args.capture:
         capture(args.capture, args.archive)
         result = summary(args.capture, fingerprint(production(ROOT)))
         (args.capture / 'results.md').write_bytes(result.encode('utf-8'))

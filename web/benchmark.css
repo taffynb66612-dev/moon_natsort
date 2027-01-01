@@ -249,7 +249,11 @@ code span { white-space: nowrap }
 #showLatest { background: var(--ink); color: white; padding: 8px 13px }
 #matrixPanel { margin: 26px 0 }
 #matrixPanel h2 { font-size: 17px }
-#matrixTitle, #matrixSummary, #pairSummary, [data-t="lead"] { text-wrap: balance }
+#matrixTitle { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 12px }
+#matrixTitle span + span { color: var(--muted); font-size: 14px; font-weight: 550 }
+#matrixTitle span { white-space: nowrap }
+.emptyMatrix { padding: 10px 14px 14px; text-align: center }
+#matrixSummary, #pairSummary, [data-t="lead"] { text-wrap: balance }
 #matrixPanel p { margin-top: 4px; font-size: 14px; color: var(--muted) }
 #matrix { margin-top: 12px; padding: 6px; border: 1px solid var(--rule); border-radius: 15px; background: white }
 .matrixHead,.matrixRow {
@@ -262,6 +266,25 @@ code span { white-space: nowrap }
 .matrixRow [data-tone] { padding: 6px 1px; border-radius: 5px; background: var(--tint); font: 590 14px/1.3 var(--mono) }
 .matrixRow[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--ink) }
 #nativeRows { overflow-x: auto }
+#directPanel { margin-top: 18px; padding: 0; background: #fcfcf8 }
+#directPanel summary { padding: 16px clamp(16px,2vw,26px); font-size: 16px }
+#directPanel summary:focus-visible { outline-offset: -4px }
+.directBody {
+  display: grid; grid-template-columns: minmax(0,2fr) minmax(0,3fr); gap: 16px 5%;
+  padding: 1px clamp(16px,2vw,26px) 19px;
+}
+.directBody h3 { font-size: 15px }
+.directBody p { margin-top: 6px }
+.directLine {
+  display: grid; align-items: center; gap: 12px;
+  grid-template-columns: 8em minmax(0,1fr) 10ch; min-height: 26px;
+}
+.directLine b { text-align: right; font: 620 14px var(--mono); white-space: nowrap }
+.directLine .nativeBar { margin: 0 }
+.directLine:nth-child(2) i { background: var(--ink) }
+.directLine:nth-child(3) i { background: var(--green) }
+#directPanel .bottom { flex-wrap: wrap; padding-block: 8px }
+#directPanel a { margin: 0; font-size: 13px }
 #nativeRows tbody + tbody { border-top: 2px solid var(--muted) }
 #machineInfo { white-space: pre-line; overflow-wrap: anywhere }
 @media (hover:hover) {
@@ -285,7 +308,7 @@ code span { white-space: nowrap }
   .relative { gap: 6px }
 }
 @media (max-width:720px) {
-  #nativeCharts { grid-template-columns: 1fr }
+  #nativeCharts,.directBody { grid-template-columns: 1fr }
   .nativeCard { padding: 16px 19px }
   .nativeCard + .nativeCard { border-left: none; border-top: 1px solid var(--rule) }
   .machine { flex-direction: row; align-items: center }
@@ -307,6 +330,9 @@ code span { white-space: nowrap }
   .referenceChoice { justify-content: space-between; width: 100%; gap: 6px }
   #baselines button { min-width: 58px; padding-inline: 6px }
   #revisions button { padding-inline: 4px }
+  #revisions button:last-child { grid-column: 1 / -1 }
+  .directLine { grid-template-columns: minmax(0,1fr) auto; gap: 4px; margin-bottom: 9px }
+  .directLine .nativeBar { grid-column: 1 / -1; grid-row: 2 }
   #matrix { padding: 4px }
   .matrixHead,.matrixRow { padding: 3px; gap: 3px; font-size: 12px; line-height: 1.2; min-height: 42px }
   #matrix span:first-child { padding-left: 3px }

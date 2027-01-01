@@ -1,18 +1,25 @@
 const labels = {
   views: ['切换实验', 'Experiment'], strategies: ['四种策略 · 本机运行', 'Run four strategies'],
-  processes: ['Native · 四轮实测', 'Native · Four studies'],
+  processes: ['Native · 五轮实测', 'Native · Five studies'],
   nativeLead: ['同一份清单，三套环境。切换参照版本，找出哪些场景更快，哪些变慢了。', 'Explore paired runs on three machines. See where each change saved time and where it took longer.'],
   nativeTitle: ['Native 实测', 'Native trials'],
   scenario: ['清单', 'Dataset'], size: ['清单行数', 'List size'], revision: ['选择历史实现', 'Recorded revision'],
   samples: ['① 直接定位', '① Direct'], spill: ['② 副本链', '② Linked'], recovery: ['③ 合并与计数', '③ Merge & count'],
-  repair: ['④ 局部重排', '④ Local repair'],
+  repair: ['④ 局部重排', '④ Local repair'], index: ['⑤ 后缀索引', '⑤ Tail index'],
+  directTitle: ['独立复测 · Windows 11 同机三版对照', 'Separate three-build trial on Windows 11'],
+  directMethod: [
+    '这组实验固定使用 0.6.0、第四轮和第五轮，独立于上方的参照选择。三版轮换顺序，各跑 12 次。条形表示耗时中位数，共用一个刻度，越短越快。',
+    'This experiment always uses 0.6.0 and studies 4 and 5, independently of the reference above. Each build ran 12 times in rotating order. Bars share one scale and show median sort time. Shorter is faster.',
+  ],
+  directSource: ['查看七份清单和内存记录 ↗', 'All seven datasets and peak memory ↗'],
+  directDownload: ['下载三版 CSV', 'Export three-build CSV'],
   baseline: ['参照版本', 'Reference release'],
-  oneBaseline: ['前三轮只测了 0.5.0。第四轮可切换版本。', 'Studies 1–3 used 0.5.0 only. Study 4 offers both releases.'],
+  oneBaseline: ['前三轮只测了 0.5.0。第四和第五轮可切换版本。', 'Studies 1–3 used 0.5.0 only. Studies 4 and 5 offer both releases.'],
   showSlower: ['只看有变慢的清单', 'Show slowdowns'],
   showAllLists: ['显示全部清单', 'Show all datasets'],
   slowerLists: ['有变慢情况的清单', 'Datasets with slower results'],
   notRecorded: ['这一轮没有测量这份清单。其他轮次的数字不会填入这里。', 'This dataset was not recorded in the selected study.'],
-  latest: ['查看第四轮', 'Show study 4'], bars: ['用时中位数 · 每组独立刻度 · 越短越快', 'Median time · separate scales · shorter is faster'],
+  latest: ['查看第五轮', 'Show study 5'], bars: ['用时中位数 · 每组独立刻度 · 越短越快', 'Median time · separate scales · shorter is faster'],
   exportTrials: ['下载 36 条记录', 'Download 36 trials'],
   howToRead: ['用时比怎么看？', 'What does the ratio mean?'],
   reading: [
@@ -34,7 +41,7 @@ const labels = {
   csvLink: ['三套环境的原始记录 ↗', 'Original records for all machines ↗'],
   ciLink: ['两套托管环境的运行记录 ↗', 'Hosted run for two machines ↗'],
   testCode: ['查看当时的采集程序 ↗', 'View the exact runner ↗'],
-  terminalReplay: ['在最新仓库根目录离线复算四轮实测，第四轮含两份独立对照。', 'Recompute all four studies offline. The fourth includes two separate comparisons.'],
+  terminalReplay: ['在仓库根目录分别复算五轮成对测量和一次三版同机实验。', 'Recompute the five paired studies and the separate three-build trial offline from the repository root.'],
   measuredBy: ['环境', 'Machine'], prior: ['先运行', 'First'], selected: ['所选实现', 'Selected'], timeRatio: ['用时比', 'Ratio'],
   peak: ['峰值', 'Peak'], allLists: ['全部已测清单', 'All sampled datasets'],
   faster: ['用时更短', 'Faster'], slower: ['用时更长', 'Slower'], equal: ['用时相等', 'Tied'],
@@ -107,7 +114,7 @@ const labels = {
 }
 
 const $ = id => document.getElementById(id)
-const { data, methods, engine, archives } = JSON.parse($('fixtures').textContent)
+const { data, methods, engine, archives, direct } = JSON.parse($('fixtures').textContent)
 const params = new URLSearchParams(location.search)
 const offline = location.protocol === 'file:'
 const backends = { native: 'Native', js: 'JS', wasm: 'Wasm', 'wasm-gc': 'Wasm-GC' }
@@ -134,7 +141,7 @@ function toast(id) {
   toastId = setTimeout(() => text('toast', ''), 2700)
 }
 
-const showNative = setupNative(archives, params)
+const showNative = setupNative(archives, params, direct)
 const chips = Object.keys(data).filter(id => !id.endsWith('-ordered')).map(id => {
   const el = node('button')
   el.dataset.sample = id

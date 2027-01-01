@@ -99,9 +99,13 @@ standalone('delivery', {
 
 execFileSync('moon', ['build', 'cmd/speed', '--target', 'js', '--release', '--deny-warn'], { stdio: 'inherit' })
 const speed = readFileSync('_build/js/release/build/cmd/speed/speed.js')
-const archives = JSON.parse(execFileSync(process.platform === 'win32' ? 'python' : 'python3',
-  ['-B', 'verification/scale/recorded.py', '--web'], { encoding: 'utf8' }))
-standalone('benchmark', { ...records(speed), archives }, speed, './speed.mjs',
+function checkedCapture(script) {
+  return JSON.parse(execFileSync(process.platform === 'win32' ? 'python' : 'python3',
+    ['-B', 'verification/scale/' + script, '--web'], { encoding: 'utf8' }))
+}
+const archives = checkedCapture('recorded.py')
+const direct = checkedCapture('three_way.py')
+standalone('benchmark', { ...records(speed), archives, direct }, speed, './speed.mjs',
   ['benchmark-logic.mjs', 'native-trials.mjs', 'native-view.mjs', 'benchmark.mjs'])
 
 // Freeze the same lab into one file. Leave the site entry point and its
