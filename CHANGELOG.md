@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- [Verify placement arithmetic](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/placement) over mathematical and machine integers, exercise a broken variant on Wasm and recompute all three paired native replays offline.
 - Try an optional natural display order in a [file browser example](https://github.com/taffynb66612-dev/moon_natsort/tree/main/examples/file_browser). Folders stay first and selection follows the record. The release check runs the example against an isolated package.
 
 ### Changed

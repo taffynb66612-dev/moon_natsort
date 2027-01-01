@@ -1,0 +1,64 @@
+///|
+/// Prove availability of every arithmetic operation with the machine
+/// prelude. Start with n instead of assuming the product fits.
+pub fn raw_index(total : Int32, k : Int32, row : Int32, column : Int32) -> Int32 where {
+  proof_require: 4096 <= total && total <= 2147483647,
+  proof_require: 5 <= k && k <= 32 && total % k == 0,
+  proof_require: 0 <= row && row < total/k && 0 <= column && column < k,
+  proof_ensure: result => 0 <= result && result < total,
+} {
+  let h = total/k
+  proof_assert total == h*k
+  proof_assert row*k <= total-k
+  row*k + column
+}
+
+///|
+pub fn machine_cell(first : Int32, id : Int32, n : Int32, k : Int32, column : Int32, descending : Bool) -> Int32 where {
+  proof_require: 4096 <= n && n <= 2147483647,
+  proof_require: 5 <= k && k <= 32 && n % k == 0 && 0 <= column && column < k,
+  proof_require: 0 <= first && first <= 999999999 && 0 <= id && id <= 999999999,
+  proof_ensure: result => 0 <= result && result < n,
+} {
+  let h = n/k
+  proof_assert 0 < h && h <= 429496729
+  let cut = raw_index(n,k,grid_row(first,h,descending),0)
+  let slot = raw_index(n,k,grid_row(id,h,descending),column)
+  rotated_slot(n,cut,slot)
+}
+
+///|
+/// Reverse insertion maintains stop - used == copies remaining. Both a
+/// shift and an insertion must leave the unread prefix [0, used) intact.
+pub fn backfill(
+  used : Int32,
+  stop : Int32,
+  extras : Int32,
+  base : Int32,
+  n : Int32,
+) -> Unit where {
+  proof_require: 0 < used && used <= stop && stop <= n && n <= 2147483647,
+  proof_require: 0 <= base && base < used,
+  proof_require: 0 < extras && extras == stop - used,
+} {
+  let write = stop - 1
+  proof_assert 0 <= write && write < n
+  if used > base + 1 {
+    let read = used - 1
+    proof_assert base < read && read < write
+    proof_assert write - read == extras
+  } else {
+    proof_assert write >= used && used == base + 1
+    proof_assert write - used == extras - 1
+  }
+}
+
+///|
+/// In the deliberately broken variant, every multiple of the height
+/// lands one row past the end, starting with ID zero.
+{{mutant_header}} where {
+  proof_require: 0 <= id && id <= 999999999,
+  proof_require: 0 < height && height <= 429496729,
+  proof_require: descending && id % height == 0,
+  proof_ensure: result => result == height,
+} {{mutant_body}}

@@ -195,4 +195,38 @@ for (const tails of [
 }
 checkBatch(Array.from({ length: 5000 }, (_, i) =>
   'clip' + Math.floor(i / 5) + ['/a', '\\A', '.x', '.y', '.z'][i % 5]))
-console.log('BigInt order model matched', { seed, pairs, lists, rows })
+// Shuffle the attachment vocabulary at both ends of the ID range.
+// Replay with a separate seed so edits to earlier batches do not move it.
+const attachmentSeed = 20270101
+state = attachmentSeed
+for (let iteration = 0; iteration < 21; ++iteration) {
+  const width = [5, 7, 8, 10, 16, 31, 32][iteration % 7]
+  const height = Math.floor(5911 / width)
+  const n = width * height
+  const group = Math.floor(iteration / 7)
+  const start = [0, 917, 1000000000 - height][group]
+  const prefix = pick(['', '生产/镜头8_', 'X/V1/f', '🎞', 'a000/'])
+  const cols = Array.from({ length: width }, (_, col) =>
+    ['Ⓐ', '/x', '\\Y', '.raw-a', '.名字', '🐇'][col % 6] +
+    (width - col) + (col % 4 === 0 ? '.001' : ''))
+  const files = Array.from({ length: n }, (_, i) =>
+    prefix + (start + Math.floor(i / width)) + cols[i % width])
+  for (let i = files.length - 1; i > 0; --i) {
+    const j = random(i + 1)
+    ;[files[i], files[j]] = [files[j], files[i]]
+  }
+  // Keep the consecutive sample complete. Holes and collisions appear
+  // only after thousands of otherwise plausible input rows.
+  for (let i = 0; i < width; i++) {
+    const j = files.findIndex((s, idx) => idx >= i && s.endsWith(cols[i]))
+    assert.ok(j >= i)
+    ;[files[i], files[j]] = [files[j], files[i]]
+  }
+  const count = [0, 1, 7, 19, 32, 63, 64][(iteration + group) % 7]
+  for (let i = 0; i < count; i++) files[n - i - 1] = files[random(width)]
+  if (iteration % 7 === 4) files[n - 3] += 'a'.repeat(97)
+  if (iteration % 7 === 5) files[n - 37] = prefix + '00000000000123' + cols[1]
+  if (iteration % 7 === 6) files[n - 57] = prefix + '１' + cols[2]
+  checkBatch(files)
+}
+console.log('BigInt order model matched', { seed, attachmentSeed, pairs, lists, rows })
