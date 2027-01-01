@@ -69,7 +69,8 @@ def exercise(folder):
             raise ValueError((args, result.returncode, result.stderr[:300]))
         return result.stdout.replace(b"\r\n", b"\n")
 
-    if b"natsort [OPTIONS]" not in run("--help"):
+    help_text = run("--help")
+    if b"natsort [OPTIONS]" not in help_text or b"--folders" not in help_text:
         raise ValueError("Missing standalone usage")
     if run(data=b"file10\r\nfile02\rfile2") != b"file2\nfile02\nfile10\n":
         raise ValueError("Incorrect stdin order")
@@ -104,6 +105,25 @@ def exercise(folder):
     expected = (folder / against[1]).read_bytes()
     if not json.loads(run("--strict", *against, data=expected))["clean"]:
         raise ValueError("Identical lists must pass")
+
+    # Exercise the guide's --folders example using the extracted binary.
+    # It must wrap exactly the old report and preserve its strict status.
+    grouped = run(*against, "--folders", "examples/received.txt")
+    received = (folder / "examples/received.txt").read_bytes()
+    if run("--strict", *against, "--folders", data=received, code=1) != grouped:
+        raise ValueError("File and strict stdin folder reports differ")
+    missing = {"path": "ep2/", "missing_rows": 2, "distinct_names": 2, "first_line": 3}
+    if json.loads(grouped) != {"report": parsed, "missing_folders": [missing]}:
+        raise ValueError("Incorrect folder summary or changed row report")
+    partial = received.replace(b"notes.txt", b"ep2/notes.txt")
+    review = json.loads(run(*against, "--folders", "--strict", data=partial, code=1))
+    if (review["missing_folders"] or review["report"]["missing"] != parsed["missing"] or
+            review["report"]["unexpected"] != [{"line": 5, "name": "ep2/notes.txt"}]):
+        raise ValueError("A present folder must not hide missing files")
+    clean = json.loads(run(*against, "--folders", "--strict", data=expected))
+    if not clean["report"]["clean"] or clean["missing_folders"]:
+        raise ValueError("Matching lists should have no missing folders")
+    print("Extracted CLI: folder guide, stdin, partial delivery and strict exits passed.")
 
 
 def package(target):

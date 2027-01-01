@@ -38,10 +38,10 @@ For whole names, the text run `deep` sorts before `deep.rs`. With `StemFirst`, `
 
 在空目录创建 `moon.mod`，内容为 `name = "trial/browser"`。复制本目录的 `moon.pkg`、`main.mbt`、`names.mbt`、`listing.mbt`、`order_wbtest.mbt` 到同一目录，再运行以下命令。脚本只依赖 MoonBit 与已发布的库。
 
-In an empty directory create `moon.mod` containing `name = "trial/browser"`. Copy `moon.pkg`, `main.mbt`, `names.mbt`, `listing.mbt` and `order_wbtest.mbt` here, then run the commands below. The sample uses only public APIs from [Mooncakes 0.5.0](https://mooncakes.io/docs/taffynb66612-dev/moon_natsort@0.5.0).
+In an empty directory create `moon.mod` containing `name = "trial/browser"`. Copy `moon.pkg`, `main.mbt`, `names.mbt`, `listing.mbt` and `order_wbtest.mbt` here, then run the commands below. The sample uses only public APIs from [Mooncakes 0.6.0](https://mooncakes.io/docs/taffynb66612-dev/moon_natsort@0.6.0).
 
 ```sh
-moon add taffynb66612-dev/moon_natsort@0.5.0
+moon add taffynb66612-dev/moon_natsort@0.6.0
 moon test --target js
 moon run . --target js
 ```
