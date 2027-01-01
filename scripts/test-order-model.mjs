@@ -176,7 +176,7 @@ for (const n of [1023, 1024, 1025, 2047]) {
   files[n - 2] = n % 2 ? '素材/f2027/d1234567890.jpg' : '素材/F2027/d2.exr'
   checkBatch(files)
 }
-// Complete grids, a collision just inside/outside the repair budget,
+// Complete grids, collisions on both sides of the small-table cutoff,
 // and a normalized tie. All expectations still come from BigInt keys.
 for (const tails of [
   ['.xml', '.PNG', '.json', '.exr', '.txt'],
@@ -229,4 +229,28 @@ for (let iteration = 0; iteration < 21; ++iteration) {
   if (iteration % 7 === 6) files[n - 57] = prefix + '１' + cols[2]
   checkBatch(files)
 }
-console.log('BigInt order model matched', { seed, attachmentSeed, pairs, lists, rows })
+// Keep the original cases and RNG stream above intact. Slot collisions now
+// continue beyond the small table, including when an invalid row comes later.
+const spillSeed = 20270102
+state = spillSeed
+for (const tails of [
+  ['.exr', '.json', '.png', '.txt', '.xml'],
+  ['/A', '\\b', '/c2', '/c02', '.v1', '.v10', '', '🎬'],
+]) {
+  const n = tails.length * 1024
+  const name = rank => '素材/seq8/shot' + (999998976 + Math.floor(rank / tails.length)) +
+    tails[rank % tails.length]
+  const files = Array.from({ length: n }, (_, i) => name((997 * i + 1034) % n))
+  const sparse = files.slice()
+  for (let j = 1; j <= 66; ++j) sparse[n - j] = files[random(31)]
+  checkBatch(sparse)
+  const scattered = files.map((file, i) => i < 64 || i % 7 < 2 ? file : files[random(53)])
+  checkBatch(scattered)
+  const dense = files.map((file, i) => i < 64 ? file : files[0])
+  checkBatch(dense)
+  for (const last of [files[0] + '.new', '素材/seq8/shot0999998976' + tails[0]]) {
+    scattered[n - 1] = last
+    checkBatch(scattered)
+  }
+}
+console.log('BigInt order model matched', { seed, attachmentSeed, spillSeed, pairs, lists, rows })

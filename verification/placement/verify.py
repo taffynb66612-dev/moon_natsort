@@ -11,8 +11,9 @@ from tempfile import TemporaryDirectory
 HERE = Path(__file__).resolve().parent
 GRID = HERE.parents[1] / 'grid.mbt'
 TARGETS = {
-    'order': ('grid_row rotated_slot one_turn span index_of block cells position mirror reverse_blocks rank_order'),
-    'machine': ('grid_row rotated_slot raw_index machine_cell backfill off_by_one'),
+    'order': ('grid_row rotated_slot one_turn span index_of block cells position mirror reverse_blocks rank_order link_copies'),
+    'machine': ('grid_row rotated_slot raw_index machine_cell backfill off_by_one '
+                'spill_index source_row spill_write link_copies'),
 }
 PROVER = '4.15.3'
 
@@ -28,7 +29,7 @@ def sources():
         contracts = contracts.replace('{{' + name + '}}', 'pub ' + header)
         contracts = contracts.replace('{{' + name + '_body}}', body)
         bodies[name] = header + ' ' + body
-    # Catch changes in the unproved glue between the two extracted functions.
+    # Catch changes in the glue between the extracted functions and the arithmetic models.
     compact = re.sub(r'\s+', '', re.sub(r'//.*', '', code))
     for fragment in (
         'letrows=n/columns',
@@ -38,11 +39,49 @@ def sources():
         'letcut=grid_row(first,rows,opts.descending)*columns',
         'grid_reverse(out,0,cut)grid_reverse(out,cut,n)grid_reverse(out,0,n)',
         'rotated_slot(n,cut,pair.0)',
+        'letoffset=at-copies.length()letslots=FixedArray::make(n-offset,-1)',
+        'spill=start_spill(n,row,copies)}spill[row-(n-spill.length())]=index',
+        'letoffset=n-links.length()letheads=link_copies(links,n,cut)',
+        'out[used]=out[i]heads[used]=heads[i]',
+        'fori=used-1;i>=0&&end>i+1;i=i-1{letmutnode=heads[i]',
+        'whilenode>=0{end-=1out[end]=ifnode<copies.length(){copies[node].1}'
+        'else{source[offset+node]}node=links[node]}end-=1out[end]=out[i]',
         'whileused>base+1{used-=1end-=1out[end]=out[used]}end-=1out[end]=name',
     ):
         if compact.count(fragment) != 1:
             raise ValueError(f'Review the placement model against grid.mbt: {fragment}')
     return contracts, bodies['grid_row']
+
+
+def link_source():
+    code = GRID.read_text('utf-8')
+    (header, body), = re.findall(
+        r'^(fn link_copies\([^{}]*?\) -> FixedArray\[Int32\]) (\{.*?^\})',
+        code, re.M | re.S)
+    return header, body
+
+
+def insert_link_loop(source, model):
+    """Use the executable loop and result from the library in both models."""
+    header, body = link_source()
+    loop, result, suffix = body.partition('\n  heads\n}')
+    if not result or suffix or loop.count('for node = ') != 1:
+        raise ValueError('Review the loop contract against link_copies')
+    if model == 'order':
+        # The logical reference array is never read by production statements.
+        # Reconstruct its alignment with each slot in the proof itself.
+        header = header.replace('link_copies(', 'link_copies(\n  target : FixedArray[Int32],')
+        line = 'let cell = rotated_slot(n, cut, slot)'
+        if loop.count(line) != 1:
+            raise ValueError('Review the rotated slot definition')
+        loop = loop.replace(line, line + '\n      proof_assert cell == target[node]')
+    for name, value in (('link_signature', 'pub ' + header), ('link_loop', loop),
+                        ('link_result', result[1:])):
+        marker = '{{' + name + '}}'
+        if source.count(marker) != 1:
+            raise ValueError(f'Expected one {marker}')
+        source = source.replace(marker, value)
+    return source
 
 
 def config(home, solver, negative):
@@ -96,7 +135,7 @@ def verify(folder, model, source, solver, compiler):
                    cwd=folder, check=True)
     theory = (folder / 'placement.mlw').read_text('utf-8')
     for tag, clause in (('proof_require:', 'requires'), ('proof_ensure:', 'ensures'),
-                        ('proof_assert ', 'assert')):
+                        ('proof_assert ', 'assert'), ('proof_invariant:', 'invariant')):
         compiled = len(re.findall(r'\b' + clause + r'\s*\{', theory))
         if compiled < source.count(tag):
             raise ValueError(f'Missing {clause} in WhyML output')
@@ -148,6 +187,7 @@ def main():
         root = Path(temp)
         for model in TARGETS:
             source = contracts + '\n' + (HERE / f'{model}.mbt.in').read_text('utf-8')
+            source = insert_link_loop(source, model)
             source = source.replace('{{mutant_header}}', 'pub ' + header)
             source = source.replace('{{mutant_body}}', '{' + body)
             if 'proof_axiomatized' in source:
@@ -156,9 +196,15 @@ def main():
         mutant = contracts.split('///|')[1].replace('height - 1 - row', 'height - row')
         verify(root / 'mutation', 'mutation', mutant, solver, compiler)
         test = (HERE / 'witness.mbt.in').read_text('utf-8').replace('{{mutant}}', witness)
+        signature, implementation = link_source()
+        if implementation.count('slots[node] = heads[cell]') != 1:
+            raise ValueError('Review the lost-link control')
+        lost = signature.replace('link_copies(', 'lost_link(') + ' ' + implementation.replace(
+            'slots[node] = heads[cell]', 'slots[node] = -1')
+        test = test.replace('{{lost_link}}', lost)
         (root / 'order/witness_wbtest.mbt').write_text(test, encoding='utf-8')
         subprocess.run(['moon', 'test', '--target', 'wasm'], cwd=root / 'order', check=True)
-        print('Executable counterexample: cell 4096 instead of 4064 in a 4096-cell array.')
+        print('Executable counterexamples: cell 4096 instead of 4064, and a dropped predecessor.')
 
 
 if __name__ == '__main__':

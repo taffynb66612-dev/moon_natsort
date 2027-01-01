@@ -12,10 +12,24 @@ fn row(
     "over-budget" => rank >= 37 && rank <= 165 && rank % 2 == 1
     _ => false
   }
-  let i = if duplicate { rank + 1 } else { rank }
+  // Groups of four retain the final rank. The five possible extensions
+  // all survive because the group length and vocabulary size are coprime.
+  let i = if label == "many-copies" {
+    rank / 4 * 4 + 3
+  } else if duplicate {
+    rank + 1
+  } else {
+    rank
+  }
   let width = tails.length()
   let group = i / width
-  let suffix = tails[i % width]
+  // Rename just the last input row. At rank 37 the replacement must
+  // stay between .json and .txt so the rank oracle remains independent.
+  let suffix = if label == "late-tail" && rank == 37 {
+    "raw"
+  } else {
+    tails[i % width]
+  }
   match label {
     "captions" => "shot\{group}.\{suffix}.srt"
     "nested" => "片库/season8/episode/seq\{100007 + group}/frame47.\{suffix}"
@@ -52,7 +66,9 @@ async fn main {
     | "two-fields"
     | "diverse"
     | "collision"
-    | "over-budget" => ()
+    | "over-budget"
+    | "many-copies"
+    | "late-tail" => ()
     _ => abort("invalid workload")
   }
   let n = match args[2] {
