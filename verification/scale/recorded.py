@@ -5,17 +5,17 @@ import csv
 import json
 from statistics import median
 
-from run import CASES, HERE, PUBLIC, ROUNDS, summarize
+from run import FIRST_BUILD, FIRST_CASES, FIRST_PROBE, HERE, PUBLIC, ROUNDS, summarize
 
 SAMPLES = HERE / 'samples'
-CHECKOUT = 'fa59d484711ff9febf81feb7d38fe61b99d9522a7f68a876331cc2c1f368ac9d'
 RUNS = {'github-linux': 'Linux', 'github-windows': 'Windows', 'windows-zig': 'Windows'}
 
 
 def records(name, platform):
     folder = SAMPLES / name
     env = json.loads((folder / 'environment.json').read_text('utf-8'))
-    if env['checkout_sources'] != CHECKOUT or env['platform'] != platform:
+    if (env['checkout_sources'] != FIRST_BUILD or env['probe'] != FIRST_PROBE
+            or env['platform'] != platform):
         raise ValueError(f'{name} has a different build or platform')
     if summarize(folder) != (folder / 'results.md').read_text('utf-8'):
         raise ValueError(f'{name} medians differ from the raw trials')
@@ -44,7 +44,7 @@ def compare():
         '| ---: | --- | ---: | ---: | ---: |',
     ]
     for size in (100000, 1000000):
-        for case in CASES:
+        for case in FIRST_CASES:
             cells = []
             for trials in runs:
                 a, b = (trials[size, case, v] for v in (PUBLIC, 'checkout'))

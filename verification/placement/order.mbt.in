@@ -224,3 +224,45 @@ pub fn rank_order(
     proof_assert left * k + k <= right * k
   }
 }
+
+///|
+/// target is a read-only logical snapshot of the rotated slots, including
+/// -1 for holes. It is supplied only to the proof. For every cell we prove
+/// the head is its latest node and each link is its closest predecessor.
+{{link_signature}} where {
+  proof_require: 0 < n && n <= 2147483647 && 0 <= cut && cut < n,
+  proof_require: 0 <= slots.length() && slots.length() <= n,
+  proof_require: ∀ i : Int32, 0 <= i && i < slots.length() → -1 <= slots[i] && slots[i] < n,
+  proof_require: target.length() == slots.length(),
+  proof_require: ∀ i : Int32, 0 <= i && i < slots.length() → -1 <= target[i] && target[i] < n,
+  proof_require: ∀ i : Int32, 0 <= i && i < slots.length() →
+    ((slots[i] == -1 && target[i] == -1) ||
+      (0 <= slots[i] && slots[i] < cut && target[i] == n - cut + slots[i]) ||
+      (cut <= slots[i] && slots[i] < n && target[i] == slots[i] - cut)),
+  proof_ensure: result => ∀ j : Int32, 0 <= j && j < n → -1 <= result[j] && result[j] < slots.length(),
+  proof_ensure: result => result.length() == n &&
+    (∀ j : Int32, 0 <= j && j < slots.length() → -1 <= slots[j] && slots[j] < j),
+  proof_ensure: result => ∀ c : Int32, 0 <= c && c < n → (result[c] < 0 || target[result[c]] == c),
+  proof_ensure: result => ∀ i : Int32, 0 <= i && i < slots.length() && target[i] >= 0 → result[target[i]] >= i,
+  proof_ensure: result => result.length() == n &&
+    (∀ i : Int32, 0 <= i && i < slots.length() → (slots[i] < 0 || (target[i] >= 0 && target[slots[i]] == target[i]))),
+  proof_ensure: result => result.length() == n &&
+    (∀ i : Int32, ∀ j : Int32,
+      0 <= j && j < i && i < slots.length() && target[i] >= 0 && target[i] == target[j] → j <= slots[i]),
+} {{link_loop}} where {
+    proof_invariant: 0 <= node && node <= slots.length(),
+    proof_invariant: heads.length() == n,
+    proof_invariant: ∀ i : Int32, 0 <= i && i < node → -1 <= slots[i] && slots[i] < i,
+    proof_invariant: ∀ i : Int32, node <= i && i < slots.length() → -1 <= slots[i] && slots[i] < n,
+    proof_invariant: ∀ i : Int32, 0 <= i && i < n → -1 <= heads[i] && heads[i] < node,
+    proof_invariant: ∀ i : Int32, node <= i && i < slots.length() →
+      ((slots[i] == -1 && target[i] == -1) ||
+      (0 <= slots[i] && slots[i] < cut && target[i] == n - cut + slots[i]) ||
+      (cut <= slots[i] && slots[i] < n && target[i] == slots[i] - cut)),
+    proof_invariant: ∀ c : Int32, 0 <= c && c < n → (heads[c] < 0 || target[heads[c]] == c),
+    proof_invariant: ∀ i : Int32, 0 <= i && i < node && target[i] >= 0 → heads[target[i]] >= i,
+    proof_invariant: ∀ i : Int32, 0 <= i && i < node → (slots[i] < 0 || (target[i] >= 0 && target[slots[i]] == target[i])),
+    proof_invariant: ∀ i : Int32, ∀ j : Int32,
+      0 <= j && j < i && i < node && target[i] >= 0 && target[i] == target[j] → j <= slots[i],
+  }
+{{link_result}}

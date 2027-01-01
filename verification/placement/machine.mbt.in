@@ -62,3 +62,62 @@ pub fn backfill(
   proof_require: descending && id % height == 0,
   proof_ensure: result => result == height,
 } {{mutant_body}}
+
+///|
+/// Before the switch k copies are already buffered. The next input row
+/// occupies link k. Recovering the offset works even for a last-row spill.
+pub fn spill_index(n : Int32, first : Int32, k : Int32, row : Int32) -> Int32 where {
+  proof_require: 0 < n && n <= 2147483647,
+  proof_require: 0 <= k && k <= first && first <= row && row < n,
+  proof_ensure: result => k <= result && result < n - (first - k),
+  proof_ensure: result => first - k + result == row,
+  proof_ensure: result => first != row || result == k,
+} {
+  let offset = first - k
+  let size = n - offset
+  proof_assert k < size && size <= n
+  row - (n - size)
+}
+
+///|
+/// A link after the small prefix always refers back into the input. No
+/// overflowing sum is needed to compute the maximum allocation length.
+pub fn source_row(n : Int32, size : Int32, k : Int32, node : Int32) -> Int32 where {
+  proof_require: 0 < n && n <= 2147483647,
+  proof_require: 0 <= k && k <= node && node < size && size <= n,
+  proof_ensure: result => n - size + k <= result && result < n,
+  proof_ensure: result => result - (n - size) == node,
+} {
+  n - size + node
+}
+
+///|
+/// stop - (i + 1) counts copies left to write. An extra preserves i, a
+/// first occurrence consumes i. Both writes leave [0, i) intact.
+pub fn spill_write(n : Int32, i : Int32, stop : Int32, remaining : Int32, extra : Bool) -> Int32 where {
+  proof_require: 0 <= i && i < stop && stop <= n && n <= 2147483647,
+  proof_require: remaining == stop - (i + 1) && (!extra || remaining > 0),
+  proof_ensure: result => i <= result && result < n,
+  proof_ensure: result => !extra || (i < result && result - (i + 1) == remaining - 1),
+  proof_ensure: result => extra || result - i == remaining,
+} {
+  stop - 1
+}
+
+///|
+/// Machine bounds on the same loop, with no reference snapshot.
+{{link_signature}} where {
+  proof_require: 0 < n && n <= 2147483647 && 0 <= cut && cut < n,
+  proof_require: 0 <= slots.length() && slots.length() <= n,
+  proof_require: ∀ i : Int32, 0 <= i && i < slots.length() → -1 <= slots[i] && slots[i] < n,
+  proof_ensure: result => ∀ j : Int32, 0 <= j && j < n → -1 <= result[j] && result[j] < slots.length(),
+  proof_ensure: result => result.length() == n &&
+    (∀ j : Int32, 0 <= j && j < slots.length() → -1 <= slots[j] && slots[j] < j),
+} {{link_loop}} where {
+    proof_invariant: 0 <= node && node <= slots.length(),
+    proof_invariant: heads.length() == n,
+    proof_invariant: ∀ i : Int32, 0 <= i && i < node → -1 <= slots[i] && slots[i] < i,
+    proof_invariant: ∀ i : Int32, node <= i && i < slots.length() → -1 <= slots[i] && slots[i] < n,
+    proof_invariant: ∀ i : Int32, 0 <= i && i < n → -1 <= heads[i] && heads[i] < node,
+  }
+{{link_result}}

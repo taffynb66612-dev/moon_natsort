@@ -17,7 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - Reject links, reparse points and special entries in the delivery adapter. Use installed Visual Studio tools directly on both Windows runners.
-- Place eligible numbered attachment sets directly into their result slots. Validate every row, restore up to 64 extra copies stably and keep the existing fallback paths. [Native replay](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/scale) records timings and resident peaks against 0.5.0.
+- Place eligible numbered attachment sets directly into their result slots. Validate every row, keep a small table for the first 64 extra copies and link larger groups without restarting the sort. Verify the predecessor loop against a reference array and exercise a dropped link. Preserve mixed-width and unknown-tail fallbacks. [Native replay](https://github.com/taffynb66612-dev/moon_natsort/tree/main/verification/scale) records timings and resident peaks against 0.5.0.
 
 ## [0.5.0] - 2027-01-01
 

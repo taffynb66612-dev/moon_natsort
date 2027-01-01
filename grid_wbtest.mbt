@@ -194,7 +194,7 @@ test "grid: a suffix at the UTF-16 length cap is checked in full" {
 }
 
 ///|
-test "grid: bounded duplicate repairs preserve order at both ends and across the cut" {
+test "grid: both duplicate repairs preserve order at both ends and across the cut" {
   let rows = attachment_list(five_files())
   let originals = rows.copy()
   for count in [1, 3, 63, 64, 65] {
@@ -202,13 +202,7 @@ test "grid: bounded duplicate repairs preserve order at both ends and across the
       rows[rows.length() - 1 - i] = originals[[0, 3, 27, 8, 11][i % 5]]
     }
     for descending in [true, false] {
-      check_grid(
-        rows,
-        "clip",
-        count <= 64,
-        paths=true,
-        opts=Options::new(descending~),
-      )
+      check_grid(rows, "clip", true, paths=true, opts=Options::new(descending~))
     }
   }
 }
@@ -259,4 +253,148 @@ test "grid: exhaustive small rotations and stable hole repair" {
       assert_eq(out, expected)
     }
   }
+}
+
+///|
+/// Tag equal keys, keep the oracle as five lists, and force every possible
+/// position of the small-table to linked-list transition. Zero capacity
+/// models overflow on the first repeat. All five rotations are exercised.
+test "grid: all five-record spills preserve stable identities at every cut" {
+  let tags = ["A", "B", "C", "D", "E"]
+  let mut checks = 0
+  for code in 0..<3125 {
+    let groups : Array[Array[String]] = Array::makei(5, _ => [])
+    let cells = Array::make(5, "")
+    let collisions = []
+    let mut digits = code
+    for row, tag in tags {
+      let slot = digits % 5
+      digits = digits / 5
+      groups[slot].push(tag)
+      if cells[slot].is_empty() {
+        cells[slot] = tag
+      } else {
+        collisions.push((row, slot))
+      }
+    }
+    let early = []
+    for k, pair in collisions {
+      let (at, first) = pair
+      let slots = start_spill(5, at, early)
+      assert_eq(slots.length(), 5 - at + k)
+      for j in k..<collisions.length() {
+        let (row, slot) = collisions[j]
+        slots[k + (row - at)] = slot
+      }
+      for cut in 0..<5 {
+        let expected = []
+        for i in 0..<5 {
+          for tag in groups[(i + cut) % 5] {
+            expected.push(tag)
+          }
+        }
+        let out = cells.copy()
+        finish_grid(out, cut, early, overflow=(tags, slots.copy()))
+        assert_eq(out, expected)
+        checks += 1
+      }
+      early.push((first, tags[at]))
+    }
+  }
+  // 5 cuts × (5 rows × 5^5 assignments - 5 cells × (5^5 - 4^5)).
+  assert_eq(checks, 25600)
+  assert_eq(tags, ["A", "B", "C", "D", "E"])
+}
+
+///|
+test "grid: links skip untouched rows and stay on their side of the cut" {
+  let links : FixedArray[Int32] = [1, -1, 2, 1, 1, 2, -1, 3]
+  let heads = link_copies(links, 8, 3)
+  assert_eq(heads, [7, -1, -1, -1, -1, -1, 4, 5])
+  assert_eq(links, [-1, -1, -1, 0, 3, 2, -1, -1])
+}
+
+///|
+test "grid: 75 percent duplicates, holes between links, multiple path orders" {
+  let tails = [
+    "/字幕2", "/字幕10", ".v2", ".v02", "/DE", ".a10", "", "/音轨",
+  ]
+  let prefix = "素材🎞/第02场/clip"
+  let files = attachment_list(tails, prefix~)
+  let rows = Array::makei(8000, i => {
+    files[if i < 2000 { i } else { i * 997 % 2000 }]
+  })
+  for paths in [true, false] {
+    for descending in [true, false] {
+      check_grid(
+        rows,
+        prefix,
+        true,
+        paths~,
+        opts=Options::new(ignore_case=true, descending~),
+      )
+    }
+  }
+  let scattered = files.copy()
+  for i in 100..<4000 {
+    scattered[2 * i] = files[i % 17]
+  }
+  check_grid(scattered, prefix, true, paths=true)
+}
+
+///|
+test "grid: a single hot cell with a long chain among sparse columns" {
+  let files = attachment_list(five_files(), low=999999000)
+  let rows = Array::makei(5000, i => files[if i < 5 { i } else { 0 }])
+  check_grid(rows, "clip", true)
+  check_grid(rows, "clip", true, opts=Options::new(descending=true))
+}
+
+///|
+test "grid: the final row still rejects unknown, padded, oversized and distant keys after overflow" {
+  let files = attachment_list(five_files())
+  for i in 64..<3000 {
+    files[i] = files[i % 17]
+  }
+  check_grid(files, "clip", true)
+  for
+    name in [
+      "clip100009.new",
+      "clip0100007.png",
+      "clip100007" + "x".repeat(97),
+      "clip101007.txt",
+      "",
+    ] {
+    files[files.length() - 1] = name
+    check_grid(files, "clip", false)
+  }
+}
+
+///|
+test "grid: late switch uses only 65 links and restores all tagged rows" {
+  let n = 8192
+  let source = Array::makei(n, i => "row\{i}")
+  let out = source.copy()
+  let copies = []
+  for j in 0..<64 {
+    copies.push((j % 2, source[n - 65 + j]))
+    out[n - 65 + j] = ""
+  }
+  out[n - 1] = ""
+  let slots = start_spill(n, n - 1, copies)
+  assert_eq(slots.length(), 65)
+  slots[64] = 0
+  finish_grid(out, 1, copies, overflow=(source, slots))
+  let expected = [source[1]]
+  for j in 0..<32 {
+    expected.push(source[n - 64 + 2 * j])
+  }
+  for j in 2..<(n - 65) {
+    expected.push(source[j])
+  }
+  expected.push(source[0])
+  for j in 0..<33 {
+    expected.push(source[n - 65 + 2 * j])
+  }
+  assert_eq(out, expected)
 }

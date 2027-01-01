@@ -22,16 +22,21 @@ ROOT = HERE.parents[1]
 MODULE = 'taffynb66612-dev/moon_natsort'
 PUBLIC = '0.5.0'
 ARCHIVE = '40f4c9494c13a2e340719bed531288a70ba11fbe42a456d815da972990b3ae95'
-CASES = ('captions', 'diverse', 'nested', 'collision', 'over-budget', 'sparse', 'two-fields')
+# Frozen labels and digests for the original seven-case, 168-process series.
+# Only the archived build may use that shorter schedule.
+FIRST_CASES = ('captions', 'diverse', 'nested', 'collision', 'over-budget', 'sparse', 'two-fields')
+FIRST_PROBE = '58ed1f0cbc120bc6934cbb13b4505a75ff911b3d6e5890f95ae8d6bbaf088e92'
+FIRST_BUILD = 'fa59d484711ff9febf81feb7d38fe61b99d9522a7f68a876331cc2c1f368ac9d'
+CASES = FIRST_CASES + ('many-copies', 'late-tail')
 RELEASE_SOURCES = 'ab3d234894573866bba65ff70dbda9afd84f7db05e2041bb28cd1a61ba8ed8ac'
 ROUNDS = 6
 PROBE = (HERE / 'probe/moon.pkg', HERE / 'probe/main.mbt')
 COLUMNS = ['case', 'rows', 'pair', 'position', 'version', 'sort_ms', 'prepared_bytes', 'peak_bytes']
 
 
-def schedule():
+def schedule(cases=CASES):
     for n in (100000, 1000000):
-        for case in CASES:
+        for case in cases:
             for pair in range(ROUNDS):
                 order = ('checkout', PUBLIC) if pair % 2 else (PUBLIC, 'checkout')
                 for pos, version in enumerate(order, 1):
@@ -189,15 +194,20 @@ def capture(folder, archive):
 
 def summarize(folder):
     env = json.loads((folder / 'environment.json').read_text('utf-8'))
-    if (env['release_zip'] != ARCHIVE or env['release_sources'] != RELEASE_SOURCES
-            or env['probe'] != fingerprint(PROBE)):
-        raise ValueError('Unexpected release, library sources or measurement program')
+    if env['release_zip'] != ARCHIVE or env['release_sources'] != RELEASE_SOURCES:
+        raise ValueError('Unexpected release archive or library sources')
+    if env['probe'] == fingerprint(PROBE):
+        cases = CASES
+    elif env['probe'] == FIRST_PROBE and env['checkout_sources'] == FIRST_BUILD:
+        cases = FIRST_CASES
+    else:
+        raise ValueError('Unknown measurement program or archived build')
     records = {}
     with (folder / 'trials.csv').open(newline='', encoding='utf-8') as stream:
         reader = csv.reader(stream)
         if next(reader) != COLUMNS:
             raise ValueError('Unexpected trial schema')
-        for expected in schedule():
+        for expected in schedule(cases):
             row = next(reader, [])
             if len(row) != len(COLUMNS) or row[:5] != list(map(str, expected)):
                 raise ValueError(f'Missing or unexpected trial at {expected}')
@@ -223,7 +233,7 @@ def summarize(folder):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
-    mode.add_argument('--smoke', action='store_true', help='verify seven 10k lists without a download')
+    mode.add_argument('--smoke', action='store_true', help='verify all 10k lists without a download')
     mode.add_argument('--capture', type=Path, help='run all pairs into a new folder')
     mode.add_argument('--check', type=Path, help='validate an existing report offline')
     parser.add_argument('--archive', type=Path, help='supply the original ZIP instead of using moon add')

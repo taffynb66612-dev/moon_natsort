@@ -5,7 +5,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from run import HERE, MODULE, artifact, summarize
+from run import (CASES, FIRST_CASES, FIRST_PROBE, HERE, MODULE, PROBE, artifact, fingerprint,
+                 schedule, summarize)
 
 
 def message(path, package='probe', target='native'):
@@ -36,6 +37,23 @@ class Measurements(unittest.TestCase):
                            message(Path(__file__))):
                 with self.assertRaises(ValueError):
                     artifact(Path(root), 'probe', output)
+
+    def test_probe_selects_complete_schedule(self):
+        archive = HERE / 'samples/windows-zig'
+        env = json.loads((archive / 'environment.json').read_text('utf8'))
+        self.assertEqual(env['probe'], FIRST_PROBE)
+        self.assertNotEqual(fingerprint(PROBE), FIRST_PROBE)
+        self.assertEqual(CASES, FIRST_CASES + ('many-copies', 'late-tail'))
+        self.assertEqual(len(list(schedule(FIRST_CASES))), 168)
+        self.assertEqual(len(list(schedule())), 216)
+        with TemporaryDirectory() as tmp:
+            result = Path(tmp)
+            (result / 'trials.csv').write_bytes((archive / 'trials.csv').read_bytes())
+            for changes in ({'probe': 'unrecognized'}, {'checkout_sources': 'relabelled'},
+                            {'probe': fingerprint(PROBE)}):
+                (result / 'environment.json').write_text(json.dumps({**env, **changes}), 'utf8')
+                with self.assertRaises(ValueError):
+                    summarize(result)
 
     def test_require_all_pairs_in_recorded_order(self):
         samples = HERE / 'samples/windows-zig'
